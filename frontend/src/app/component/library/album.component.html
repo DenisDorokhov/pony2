@@ -18,12 +18,12 @@
       ('library.album.sizeLabel' | translate:{ songCount: albumSongs.songs.length, duration })
     }}">
       <span class="album-name">{{ albumSongs.album.name | ponyUnknownAlbum }}</span>
+      <small [hidden]="!albumSongs.album.year">{{ albumSongs.album.year }}</small>
       @if (showNewIndicator) {
         <span class="new-indicator-container">
           <span class="new-indicator">{{ 'shared.newLabel' | translate }}</span>
         </span>
       }
-      <small [hidden]="!albumSongs.album.year">{{ albumSongs.album.year }}</small>
       @if (albumSongs.album.discoveryData.effectiveReleaseType !== ReleaseType.UNKNOWN) {
         <span class="release-type" [class]="albumSongs.album.discoveryData.effectiveReleaseType.toLowerCase()">
           <span class="release-type-badge">{{
