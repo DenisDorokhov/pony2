@@ -22,9 +22,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.model.tool.ToolCallLimitExceededException;
 import org.springframework.ai.openai.OpenAiChatModel.ResponseFormat;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -361,6 +363,30 @@ class ArtistDiscoveryServiceIntegrationTest extends IntegrationTest {
             assertThat(log.getLevel()).isEqualTo(LogMessage.Level.ERROR);
             assertThat(log.getText()).isEqualTo("Could not discover Spotify data for artist '" + artist.getName() + "'.");
         });
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3, 4})
+    void shouldCompleteWithoutResultWhenSpotifyStageExceedsToolCallLimit(int limitedStage) {
+        Artist artist = saveArtist("Album");
+        saveIndex(artist);
+        List<ChatResponse> responses = new ArrayList<>(spotifyArtistStageResponses(spotifyArtistData("spotify-artist"))
+                .subList(0, limitedStage).stream().map(this::chatResponse).toList());
+        responses.add(new ChatResponse(List.of(new Generation(new AssistantMessage("Tool call limit reached"),
+                ChatGenerationMetadata.builder().finishReason(ToolCallLimitExceededException.FINISH_REASON).build()))));
+        when(model.call(any(Prompt.class))).thenAnswer(invocation -> responses.removeFirst());
+
+        service.discover(saveJob(), artist, true, null);
+
+        assertThat(artistDataTasks()).singleElement().satisfies(task -> {
+            assertThat(task.getStatus()).isEqualTo(DiscoveryTask.Status.COMPLETE);
+            assertThat(task.getResult()).isNull();
+        });
+        assertThat(artistDiscoveryRepository.findByArtistId(artist.getId())).get()
+                .extracting(ArtistDiscovery::getSpotifyArtistId).isNull();
+        assertTopTracksResult(null);
+        assertThat(cacheRepository.count()).isEqualTo(limitedStage);
+        verify(model, times(limitedStage + 1)).call(any(Prompt.class));
     }
 
     @ParameterizedTest

@@ -18,6 +18,7 @@ import net.dorokhov.pony2.core.llm.service.LlmContextServiceImpl;
 import net.dorokhov.pony2.core.library.service.exception.DiscoveryInterruptedException;
 import net.dorokhov.pony2.core.library.service.exception.LlmFollowUpException;
 import net.dorokhov.pony2.core.library.service.exception.LlmHallucinationException;
+import net.dorokhov.pony2.core.library.service.exception.LlmToolCallLimitException;
 import net.dorokhov.pony2.core.llm.service.exception.LlmContextLimitException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -724,7 +725,7 @@ class DiscoveryTaskLlmExecutorTest {
 
         assertThatThrownBy(() -> operation.call(task, new ToolRequest("auto"), AnswerResponse.class, CACHE_SETTINGS, answer -> {
             throw new AssertionError("A tool call limit response must not reach the response handler.");
-        })).isExactlyInstanceOf(IllegalStateException.class)
+        })).isExactlyInstanceOf(LlmToolCallLimitException.class)
                 .hasMessageContaining(ToolCallLimitExceededException.FINISH_REASON)
                 .hasMessageContaining(totalLimit ? "Total tool call limit (1)" : "Tool call limit (1)");
 
@@ -753,7 +754,8 @@ class DiscoveryTaskLlmExecutorTest {
 
         assertThatThrownBy(() -> operation.call(task, searchRequest(), AnswerResponse.class, CACHE_SETTINGS, answer -> {
             throw new AssertionError("A failed completion must not reach the response handler.");
-        })).isExactlyInstanceOf(IllegalStateException.class)
+        })).isExactlyInstanceOf(ToolCallLimitExceededException.FINISH_REASON.equals(finishReason)
+                        ? LlmToolCallLimitException.class : IllegalStateException.class)
                 .hasMessage("LLM call failed with finish reason '" + finishReason + "': " + content);
 
         verify(model, times(formattingFailure ? 2 : 1)).call(any(Prompt.class));

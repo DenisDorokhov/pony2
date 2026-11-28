@@ -19,6 +19,7 @@ import net.dorokhov.pony2.common.TextTemplate;
 import net.dorokhov.pony2.core.library.service.LibraryJobSynchronizer;
 import net.dorokhov.pony2.core.library.service.exception.LlmFollowUpException;
 import net.dorokhov.pony2.core.library.service.exception.LlmHallucinationException;
+import net.dorokhov.pony2.core.library.service.exception.LlmToolCallLimitException;
 import net.dorokhov.pony2.core.llm.service.exception.LlmContextLimitException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,11 +47,11 @@ import java.util.Optional;
 import java.util.function.Function;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.springframework.ai.model.tool.ToolCallLimitExceededException.FINISH_REASON;
 
 @Component
 public class DiscoveryTaskLlmExecutor {
 
-    private static final String FINISH_REASON_TOOL_CALL_LIMIT_EXCEEDED = "toolCallLimitExceeded";
     private static final String FINISH_REASON_CONTENT_FILTER = "CONTENT_FILTER";
     private static final String METADATA_REFUSAL = "refusal";
 
@@ -280,8 +281,11 @@ public class DiscoveryTaskLlmExecutor {
             return null;
         }
         String finishReason = generation.getMetadata().getFinishReason();
-        if (FINISH_REASON_TOOL_CALL_LIMIT_EXCEEDED.equals(finishReason) ||
-                FINISH_REASON_CONTENT_FILTER.equals(finishReason)) {
+        if (FINISH_REASON.equals(finishReason)) {
+            throw new LlmToolCallLimitException("LLM call failed with finish reason '" + finishReason + "': "
+                    + generation.getOutput().getText());
+        }
+        if (FINISH_REASON_CONTENT_FILTER.equals(finishReason)) {
             throw new IllegalStateException("LLM call failed with finish reason '" + finishReason + "': "
                     + generation.getOutput().getText());
         }

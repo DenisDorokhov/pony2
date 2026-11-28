@@ -162,7 +162,9 @@ public class ArtistDiscoveryService {
         LocalDateTime entityDate = dependencyDate.isAfter(artistDate) ? dependencyDate : artistDate;
         return discoveryTaskRepository.findLatestCompletedCreationDateByArtistIdAndType(
                         artist.getId(), type, Limit.of(1))
-                .map(taskDate -> shouldDiscoverTask(artist.getId(), type, entityDate, taskDate))
+                .map(taskDate -> shouldDiscoverTask(artist.getId(), type, entityDate, taskDate) &&
+                        (type != DiscoveryTaskType.SPOTIFY_ARTIST_DATA ||
+                                discoveryTaskRepository.findLatestCompletedResultByArtistIdAndType(artist.getId(), type, Limit.of(1)).isEmpty()))
                 .orElse(true);
     }
 

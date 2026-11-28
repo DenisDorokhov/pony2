@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -101,8 +102,9 @@ class ArtistDiscoveryServiceTest {
                 .hasSize(avatarImageRequired ? 1 : 0);
     }
 
-    @Test
-    public void shouldDiscoverOutdatedArtistEvenWhenTasksAreComplete() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void shouldRediscoverSpotifyDataForOutdatedArtistOnlyWhenResultWasEmpty(boolean hasResult) {
         LocalDateTime now = LocalDateTime.now();
         DiscoveryJob job = discoveryJob();
         Artist artist = artist().setUpdateDate(now.plusMinutes(1));
@@ -110,11 +112,15 @@ class ArtistDiscoveryServiceTest {
         when(discoveryTaskRepository.findLatestCompletedCreationDateByArtistIdAndType(
                 "artist1", DiscoveryTaskType.SPOTIFY_ARTIST_DATA, Limit.of(1)))
                 .thenReturn(Optional.of(now));
+        when(discoveryTaskRepository.findLatestCompletedResultByArtistIdAndType(
+                "artist1", DiscoveryTaskType.SPOTIFY_ARTIST_DATA, Limit.of(1)))
+                .thenReturn(hasResult ? Optional.of("{\"artist\":{}}") : Optional.empty());
 
         artistDiscoveryService.discover(job, artistDiscoveryService.plan(artist, List.of()), true, null);
 
-        assertThat(executedTasks).containsExactly(DiscoveryTaskType.SPOTIFY_ARTIST_DATA, DiscoveryTaskType.SPOTIFY_TOP_TRACKS,
-                DiscoveryTaskType.ARTIST_AVATAR_IMAGE, DiscoveryTaskType.ARTIST_BIO_IMAGE, DiscoveryTaskType.ARTIST_BIO_IMAGE_FACES);
+        assertThat(executedTasks).containsExactlyElementsOf(hasResult ? List.of() : List.of(
+                DiscoveryTaskType.SPOTIFY_ARTIST_DATA, DiscoveryTaskType.SPOTIFY_TOP_TRACKS, DiscoveryTaskType.ARTIST_AVATAR_IMAGE,
+                DiscoveryTaskType.ARTIST_BIO_IMAGE, DiscoveryTaskType.ARTIST_BIO_IMAGE_FACES));
     }
 
     @ParameterizedTest
