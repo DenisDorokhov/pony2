@@ -1,0 +1,164 @@
+@if (song; as currentSong) {
+  <div class="mini-player">
+    <button type="button" class="btn mini-player-song" aria-haspopup="dialog" [attr.aria-expanded]="expanded"
+            (click)="openPlayer.emit()">
+      <pony-image-loader class="mini-artwork" [url]="currentSong.album.smallArtworkUrl"/>
+      <span class="mini-song-info">
+        <strong class="d-block text-truncate">{{ currentSong.name | ponyUnknownSong }}</strong>
+        <span class="d-block text-truncate text-body-secondary">{{ currentSong.artistName | ponyUnknownArtist }}</span>
+      </span>
+    </button>
+    <button type="button" class="btn btn-light icon-button mini-control" [disabled]="isLoading" (click)="playOrPause()">
+      <ng-container [ngTemplateOutlet]="playIcon"/>
+    </button>
+    <button type="button" class="btn btn-light icon-button mini-control" [disabled]="!hasNextSong" (click)="switchToNextSong()">
+      <i class="bi bi-skip-forward-fill" aria-hidden="true"></i>
+    </button>
+    <div class="progress mini-progress" aria-hidden="true">
+      <div class="progress-bar" [style.width.%]="progress * 100"></div>
+    </div>
+  </div>
+}
+
+<ng-template #player>
+  <div class="now-playing">
+    <header class="offcanvas-header">
+      <button type="button" class="btn now-playing-back" ngbAutofocus (click)="closePlayer.emit()">
+        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        <span id="mobile-player-title">{{ 'mobile.nowPlaying' | translate }}</span>
+      </button>
+    </header>
+
+    <div class="offcanvas-body">
+      @if (song; as currentSong) {
+        <div class="now-playing-artwork">
+          <button type="button" class="btn artwork-button" [disabled]="!currentSong.album.largeArtworkUrl"
+                  (click)="openArtwork(artwork, currentSong.album.largeArtworkUrl)">
+            <pony-image-loader [url]="currentSong.album.largeArtworkUrl" [fit]="true"/>
+          </button>
+        </div>
+
+        <div class="now-playing-controls">
+          <div class="song-heading">
+            <div class="song-info">
+              <h2 class="mb-1 text-truncate">{{ currentSong.name | ponyUnknownSong }}</h2>
+              <div class="d-flex align-items-center gap-1 text-body-secondary">
+                <span class="text-truncate">{{ currentSong.artistName | ponyUnknownArtist }} ·
+                  {{ currentSong.album.name | ponyUnknownAlbum }}{{ currentSong.album.year ? ' (' + currentSong.album.year + ')' : '' }}</span>
+                @if (isTopTrack) {
+                  <i class="bi bi-fire top-track-icon" aria-hidden="true"></i>
+                }
+              </div>
+            </div>
+            <button type="button" class="btn icon-button favorite-button" [class.liked]="isLikedSong"
+                    [disabled]="favoritePending" [attr.aria-pressed]="isLikedSong" (click)="toggleFavorite(currentSong)">
+              <i class="bi" [class.bi-star-fill]="isLikedSong" [class.bi-star]="!isLikedSong" aria-hidden="true"></i>
+            </button>
+            <div class="d-flex" ngbDropdown placement="top-end">
+              <button type="button" class="btn border-0 bg-transparent icon-button" ngbDropdownToggle>
+                <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+              </button>
+              <div ngbDropdownMenu>
+                <button type="button" ngbDropdownItem (click)="playNext(currentSong)">
+                  <i class="bi bi-play-circle-fill me-2" aria-hidden="true"></i>{{ 'library.song.playNext' | translate }}
+                </button>
+                <button type="button" ngbDropdownItem (click)="switchQueue(currentSong)">
+                  <i class="bi bi-sign-merge-right-fill me-2" aria-hidden="true"></i>{{ 'library.song.switchQueue' | translate }}
+                </button>
+                <button type="button" ngbDropdownItem (click)="addToQueue(currentSong)">
+                  <i class="bi bi-plus-circle-fill me-2" aria-hidden="true"></i>{{ 'library.song.addToQueue' | translate }}
+                </button>
+                <button type="button" ngbDropdownItem (click)="createQueue(currentSong)">
+                  <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>{{ 'library.song.createQueue' | translate }}
+                </button>
+                <button type="button" ngbDropdownItem (click)="download(currentSong)">
+                  <i class="bi bi-download me-2" aria-hidden="true"></i>{{ 'library.song.download' | translate }}
+                </button>
+                <hr class="dropdown-divider">
+                @for (playlist of topPlaylists; track playlist.id) {
+                  <button type="button" class="text-truncate" ngbDropdownItem (click)="addToPlaylist(playlist, currentSong)">
+                    <i class="bi bi-file-plus me-2" aria-hidden="true"></i>{{ 'library.song.addToPlaylist' | translate:{name: playlist.name} }}
+                  </button>
+                }
+                <button type="button" ngbDropdownItem (click)="selectOrCreatePlaylist(currentSong)">
+                  <i class="bi bi-music-note-list me-2" aria-hidden="true"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          @if (isError) {
+            <pony-error-indicator role="status"/>
+          }
+
+          <div class="seek">
+            <input #seekRange class="form-range" type="range" min="0" max="1" step="0.001" [value]="rangeProgress"
+                   [style.--seek-fill]="(rangeProgress * 100) + '%'" [disabled]="isLoading || isError"
+                   (input)="previewSeek(seekRange.valueAsNumber)" (change)="seek(seekRange.valueAsNumber)"
+                   (pointercancel)="cancelSeekPreview()">
+            <div class="d-flex justify-content-between text-body-secondary small playback-time">
+              <span>{{ currentSong.getRelativeDurationInMinutes(rangeProgress) }}</span>
+              <span>{{ currentSong.durationInMinutes }}</span>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <p class="text-body-secondary now-playing-empty">{{ 'queue.emptyQueueLabel' | translate }}</p>
+      }
+
+      <div class="transport">
+        <div ngbDropdown placement="top-start">
+          <button type="button" class="btn btn-light icon-button" ngbDropdownToggle>
+            <i class="bi" [class]="mode.icon" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu role="menu">
+            @for (entry of modes; track entry.value) {
+              <button type="button" ngbDropdownItem role="menuitemradio" [class.active]="mode === entry"
+                      [attr.aria-checked]="mode === entry" (click)="setPlaybackMode(entry.value)">
+                <i class="bi me-2" [class]="entry.icon" aria-hidden="true"></i>{{ entry.label | translate }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-light icon-button" [disabled]="!hasPreviousSong" (click)="switchToPreviousSong()">
+          <i class="bi bi-skip-backward-fill" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="btn btn-light icon-button full-play" [disabled]="isLoading || (!song && !hasNextSong)"
+                (click)="playOrPause()">
+          <ng-container [ngTemplateOutlet]="playIcon"/>
+        </button>
+        <button type="button" class="btn btn-light icon-button" [disabled]="!hasNextSong" (click)="switchToNextSong()">
+          <i class="bi bi-skip-forward-fill" aria-hidden="true"></i>
+        </button>
+        <a class="btn btn-light icon-button" routerLink="/library/mobile/queue" (click)="closePlayer.emit()">
+          <i class="bi bi-list-ol" aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <ng-template #artwork let-dialog>
+    <div class="modal-header">
+      <h2 id="mobile-player-artwork-title" class="modal-title fs-4">
+        <i class="bi bi-image me-2" aria-hidden="true"></i>{{ 'artwork.header' | translate }}
+      </h2>
+      <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="dialog.close()"></button>
+    </div>
+    <div class="modal-body">
+      <pony-image-loader class="artwork-preview" [url]="artworkUrl" [fit]="true"/>
+    </div>
+  </ng-template>
+</ng-template>
+
+<ng-template #playIcon>
+  @if (isLoading) {
+    <span class="spinner-border spinner-border-sm" role="status">
+      <span class="visually-hidden">{{ 'shared.loadingIndicatorLabel' | translate }}</span>
+    </span>
+  } @else if (isError) {
+    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+  } @else {
+    <i class="bi" [class.bi-pause-fill]="isPlaying" [class.bi-play-fill]="!isPlaying" aria-hidden="true"></i>
+  }
+</ng-template>
