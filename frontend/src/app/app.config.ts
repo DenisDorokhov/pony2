@@ -20,6 +20,7 @@ import {provideToastr} from 'ngx-toastr';
 import {provideAnimations} from '@angular/platform-browser/animations';
 import {NgbDateAdapter, NgbDateNativeAdapter} from '@ng-bootstrap/ng-bootstrap';
 import {provideHighlightOptions} from 'ngx-highlightjs';
+import {isPhoneBrowser} from './utils/mobile.utils';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -35,7 +36,7 @@ export const appConfig: ApplicationConfig = {
     provideAnimations(),
     provideToastr({
       timeOut: 1500,
-      positionClass: 'toast-top-left',
+      positionClass: isPhoneBrowser() ? 'toast-top-right' : 'toast-top-left',
     }),
     importProvidersFrom(
       ReactiveFormsModule,

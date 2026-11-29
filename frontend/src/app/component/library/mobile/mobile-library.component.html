@@ -1,0 +1,9 @@
+<main class="container-fluid p-3">
+  <header class="d-flex align-items-center justify-content-between gap-3">
+    <h1 class="h5 d-flex align-items-center gap-2 mb-0">
+      <img src="./favicon.ico" alt="" width="26" height="26">
+      {{ 'mobile.title' | translate }}
+    </h1>
+    <button type="button" class="btn btn-light" (click)="signOut()">{{ 'library.toolbar.logOutButton' | translate }}</button>
+  </header>
+</main>

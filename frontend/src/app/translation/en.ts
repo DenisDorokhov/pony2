@@ -24,6 +24,9 @@ export default {
     passwordLabel: 'Password:',
     loginButton: 'Login',
   },
+  mobile: {
+    title: 'Pony · Music Streamer',
+  },
   library: {
     toolbar: {
       settingsButton: 'Settings',
