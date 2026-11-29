@@ -1,0 +1,112 @@
+<div class="d-flex align-items-center justify-content-between gap-3">
+  <div>
+    <h2 class="mb-0">{{ 'mobile.library' | translate }}</h2>
+    @if (active && scanStatistics; as statistics) {
+      <p class="small text-body-secondary mb-0">{{ 'mobile.libraryCounts' | translate:statistics }}</p>
+    }
+  </div>
+  @if (active) {
+    <button type="button" class="btn btn-light filter-button" [class.has-filter]="hasFilter"
+            aria-haspopup="dialog" [attr.aria-label]="(hasFilter ? 'mobile.artistFilterActive' : 'mobile.artistFilter') | translate"
+            (click)="showFilters(filterSheet)">
+      <i class="bi bi-sliders" aria-hidden="true"></i>
+    </button>
+  }
+</div>
+
+<ng-content />
+
+<div class="artist-content" [hidden]="!active">
+  @if (hasFilter) {
+    <div class="mb-2">
+      <button type="button" class="btn btn-light active active-filter" [title]="'library.artist.resetButton' | translate" (click)="clearFilter()">
+        {{ selectedFilter?.title }} <i class="bi bi-x" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+
+  @switch (loadingState) {
+    @case (LoadingState.LOADING) {
+      <pony-loading-indicator></pony-loading-indicator>
+    }
+    @case (LoadingState.ERROR) {
+      <pony-error-indicator></pony-error-indicator>
+    }
+    @case (LoadingState.EMPTY) {
+      <pony-no-content-indicator [message]="'library.noMusicLabel' | translate"></pony-no-content-indicator>
+    }
+    @case (LoadingState.LOADED) {
+      @if (filteredArtists.length === 0) {
+        <pony-no-content-indicator [message]="'library.artist.noFilteredArtistsLabel' | translate"></pony-no-content-indicator>
+      }
+    }
+  }
+
+  <cdk-virtual-scroll-viewport class="artists-viewport" [hidden]="filteredArtists.length === 0"
+                              [itemSize]="rowHeight" data-pony-image-loader-scroller>
+    <div class="list-group" role="list">
+      <div *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist"
+           class="artist-row list-group-item border-0" role="listitem" [style.height.px]="rowHeight">
+        <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
+                           [rounded]="!!artist.discoveryData?.avatarExternalImageUrl"></pony-image-loader>
+        <div class="artist-label">
+          <div class="d-flex align-items-center gap-1">
+            <strong class="artist-name text-truncate">{{ artist.name | ponyUnknownArtist }}</strong>
+            @if (showNewIndicator(artist)) {
+              <span class="new-indicator">{{ 'shared.newLabel' | translate }}</span>
+            }
+          </div>
+          @let genreName = artist.genres.at(0)?.name;
+          @let countryName = artistCountry(artist);
+          @if (genreName || countryName) {
+            <div class="artist-details small text-body-secondary text-truncate">{{ genreName }}@if (genreName && countryName) { · }{{ countryName }}</div>
+          }
+        </div>
+      </div>
+    </div>
+  </cdk-virtual-scroll-viewport>
+</div>
+
+<ng-template #filterSheet let-panel>
+  <div class="offcanvas-header">
+    <h2 id="mobile-artist-filter-title" class="offcanvas-title h5">{{ 'mobile.artistFilter' | translate }}</h2>
+    <button type="button" class="btn-close" [attr.aria-label]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+  </div>
+  <div class="offcanvas-body filter-sheet">
+    <form (ngSubmit)="applyFilters(panel)">
+      <div class="mb-3">
+        <label for="mobile-artist-filter" class="form-label">{{ 'mobile.filter' | translate }}</label>
+        <select id="mobile-artist-filter" name="artistFilter" class="form-select" [(ngModel)]="draftFilterId">
+          @for (option of commonOptions; track option.id) {
+            <option [value]="option.id">{{ option.menuEntry }}</option>
+          }
+          @if (genreOptions.length > 0) {
+            <optgroup [label]="'mobile.genres' | translate">
+              @for (option of genreOptions; track option.id) {
+                <option [value]="option.id">{{ option.menuEntry }}</option>
+              }
+            </optgroup>
+          }
+          @if (countryOptions.length > 0) {
+            <optgroup [label]="'mobile.countries' | translate">
+              @for (option of countryOptions; track option.id) {
+                <option [value]="option.id">{{ option.menuEntry }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </div>
+      <div class="mb-3">
+        <label for="mobile-artist-sort" class="form-label">{{ 'mobile.sortBy' | translate }}</label>
+        <select id="mobile-artist-sort" name="artistSort" class="form-select" [(ngModel)]="draftSortingOrder">
+          <option [ngValue]="ArtistSortingOrder.NAME_ASCENDING">{{ 'library.artist.sortByNameAsc' | translate }}</option>
+          <option [ngValue]="ArtistSortingOrder.MODIFICATION_DESCENDING">{{ 'library.artist.sortByModificationDesc' | translate }}</option>
+        </select>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-light" (click)="resetFilters(panel)">{{ 'mobile.reset' | translate }}</button>
+        <button type="submit" class="btn btn-primary">{{ 'mobile.apply' | translate }}</button>
+      </div>
+    </form>
+  </div>
+</ng-template>

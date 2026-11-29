@@ -1,0 +1,285 @@
+import {AfterViewInit, Component, DestroyRef, inject, Input, OnDestroy, OnInit, TemplateRef, ViewChild} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {FormsModule} from '@angular/forms';
+import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
+import {NgbActiveOffcanvas, NgbOffcanvas} from '@ng-bootstrap/ng-bootstrap';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {combineLatest} from 'rxjs';
+import {LoadingState} from '../../../domain/common.model';
+import {ScanStatisticsDto} from '../../../domain/library.dto';
+import {Artist, Genre} from '../../../domain/library.model';
+import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
+import {CountryService} from '../../../service/country.service';
+import {InstallationService} from '../../../service/installation.service';
+import {LibraryScanService} from '../../../service/library-scan.service';
+import {ArtistSortingOrder, LibraryService} from '../../../service/library.service';
+import {shouldShowNewIndicator} from '../../../utils/indicator.utils';
+import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
+import {ImageLoaderComponent} from '../../common/image-loader.component';
+import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
+import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
+
+const ALL_ARTISTS = 'all';
+const UPDATED_ARTISTS = 'updated';
+const UNKNOWN_COUNTRY = 'country:unknown';
+
+interface ArtistFilterOption {
+  id: string;
+  title: string;
+  menuEntry: string;
+  countryCode?: string;
+}
+
+@Component({
+  imports: [
+    CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport, FormsModule, TranslateModule,
+    ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, NoContentIndicatorComponent, UnknownArtistPipe
+  ],
+  selector: 'pony-mobile-artists',
+  templateUrl: './mobile-artists.component.html',
+  styleUrl: './mobile-artists.component.scss'
+})
+export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy {
+
+  private readonly libraryService = inject(LibraryService);
+  private readonly libraryScanService = inject(LibraryScanService);
+  private readonly countryService = inject(CountryService);
+  private readonly installationService = inject(InstallationService);
+  private readonly translateService = inject(TranslateService);
+  private readonly offcanvas = inject(NgbOffcanvas);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly ArtistSortingOrder = ArtistSortingOrder;
+  protected readonly LoadingState = LoadingState;
+  protected readonly rowHeight = 51;
+
+  @ViewChild(CdkVirtualScrollViewport, {static: true})
+  private viewport!: CdkVirtualScrollViewport;
+
+  private artists: Artist[] = [];
+  private sortingOrder = ArtistSortingOrder.NAME_ASCENDING;
+  private scrollOffset = 0;
+  private scrollRestoreFrame: number | undefined;
+  private _active = true;
+
+  protected loadingState = LoadingState.LOADING;
+  protected scanStatistics: ScanStatisticsDto | null | undefined;
+  protected commonOptions: ArtistFilterOption[] = [];
+  protected genreOptions: ArtistFilterOption[] = [];
+  protected countryOptions: ArtistFilterOption[] = [];
+  protected selectedFilter: ArtistFilterOption | undefined;
+  protected filteredArtists: Artist[] = [];
+  protected draftFilterId = ALL_ARTISTS;
+  protected draftSortingOrder = ArtistSortingOrder.NAME_ASCENDING;
+
+  @Input()
+  get active(): boolean {
+    return this._active;
+  }
+
+  set active(active: boolean) {
+    if (this._active === active) {
+      return;
+    }
+    if (!active && this.viewport?.elementRef.nativeElement.clientHeight) {
+      this.scrollOffset = this.viewport.measureScrollOffset();
+    }
+    this._active = active;
+    if (active) {
+      this.restoreScrollPosition();
+    }
+  }
+
+  protected get hasFilter(): boolean {
+    return this.selectedFilter !== undefined && this.selectedFilter.id !== ALL_ARTISTS;
+  }
+
+  ngOnInit(): void {
+    combineLatest([this.libraryService.observeArtists(), this.libraryService.observeGenres()])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ([artists, genres]) => {
+          this.artists = artists;
+          this.loadingState = artists.length ? LoadingState.LOADED : LoadingState.EMPTY;
+          this.reloadFilterOptions(genres);
+          this.selectFilter(this.selectedFilter?.id ?? ALL_ARTISTS);
+        },
+        error: () => this.loadingState = LoadingState.ERROR,
+      });
+    this.libraryService.observeArtistSortingOrder().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(order => {
+      this.sortingOrder = order;
+    });
+    this.libraryScanService.observeScanStatistics().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(statistics => {
+      this.scanStatistics = statistics;
+    });
+  }
+
+  ngAfterViewInit(): void {
+    this.viewport.elementScrolled().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.active && this.viewport.elementRef.nativeElement.clientHeight) {
+        this.scrollOffset = this.viewport.measureScrollOffset();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.scrollRestoreFrame !== undefined) {
+      cancelAnimationFrame(this.scrollRestoreFrame);
+    }
+  }
+
+  protected trackByArtist(_: number, artist: Artist): string {
+    return artist.id;
+  }
+
+  protected artistCountry(artist: Artist): string | undefined {
+    return this.countryService.getName(this.artistCountryCode(artist));
+  }
+
+  private artistCountryCode(artist: Artist): string | undefined {
+    return this.countryService.getFlagCode(artist.discoveryData?.effectiveCountryCode);
+  }
+
+  protected showNewIndicator(artist: Artist): boolean {
+    const status = this.installationService.installationStatus;
+    return shouldShowNewIndicator(artist.updateDate, status) || shouldShowNewIndicator(artist.creationDate, status);
+  }
+
+  protected showFilters(template: TemplateRef<unknown>): void {
+    this.draftFilterId = this.selectedFilter?.id ?? ALL_ARTISTS;
+    this.draftSortingOrder = this.sortingOrder;
+    this.offcanvas.open(template, {
+      position: 'bottom',
+      ariaLabelledBy: 'mobile-artist-filter-title',
+      panelClass: 'h-auto rounded-top-4',
+    });
+  }
+
+  protected applyFilters(panel: NgbActiveOffcanvas): void {
+    this.selectFilter(this.draftFilterId);
+    this.libraryService.updateArtistSortingOrder(this.draftSortingOrder);
+    this.resetScrollPosition();
+    panel.close();
+  }
+
+  protected resetFilters(panel: NgbActiveOffcanvas): void {
+    this.draftFilterId = ALL_ARTISTS;
+    this.draftSortingOrder = ArtistSortingOrder.NAME_ASCENDING;
+    this.applyFilters(panel);
+  }
+
+  protected clearFilter(): void {
+    this.selectFilter(ALL_ARTISTS);
+    this.resetScrollPosition();
+  }
+
+  private reloadFilterOptions(genres: Genre[]): void {
+    const genreCounts = new Map<string, number>();
+    const countryCounts = new Map<string, number>();
+    let updatedCount = 0;
+    let unknownCountryCount = 0;
+    for (const artist of this.artists) {
+      for (const genre of artist.genres) {
+        genreCounts.set(genre.id, (genreCounts.get(genre.id) ?? 0) + 1);
+      }
+      const countryCode = this.artistCountryCode(artist);
+      if (countryCode) {
+        countryCounts.set(countryCode, (countryCounts.get(countryCode) ?? 0) + 1);
+      } else {
+        unknownCountryCount++;
+      }
+      if (this.showNewIndicator(artist)) {
+        updatedCount++;
+      }
+    }
+    this.commonOptions = [
+      {
+        id: ALL_ARTISTS,
+        title: this.translateService.instant('library.artist.allArtistsTitleLabel'),
+        menuEntry: this.translateService.instant('library.artist.allArtistsLabel', {artistCount: this.artists.length}),
+      },
+      {
+        id: UPDATED_ARTISTS,
+        title: this.translateService.instant('library.artist.updatedArtistsTitleLabel'),
+        menuEntry: this.translateService.instant('library.artist.updatedArtistsLabel', {artistCount: updatedCount}),
+      },
+    ];
+    this.genreOptions = [...genres]
+      .sort((left, right) => Number(left.name == null) - Number(right.name == null))
+      .map(genre => {
+        const genreName = genre.name ?? this.translateService.instant('library.genre.unknownLabel');
+        return {
+          id: genre.id,
+          title: genreName,
+          menuEntry: this.translateService.instant('library.artist.genreNavigationLabel', {
+            genreName, artistCount: genreCounts.get(genre.id) ?? 0,
+          }),
+        };
+      });
+    this.countryOptions = [...countryCounts]
+      .map(([countryCode, artistCount]) => {
+        const countryName = this.countryService.getName(countryCode)!;
+        return {
+          id: 'country:' + countryCode,
+          title: countryName,
+          countryCode,
+          menuEntry: this.translateService.instant('library.artist.countryNavigationLabel', {countryName, artistCount}),
+        };
+      })
+      .sort((left, right) => left.title.localeCompare(right.title));
+    if (this.countryOptions.length && unknownCountryCount) {
+      const countryName = this.translateService.instant('library.artist.unknownCountryLabel');
+      this.countryOptions.push({
+        id: UNKNOWN_COUNTRY,
+        title: countryName,
+        menuEntry: this.translateService.instant('library.artist.countryNavigationLabel', {countryName, artistCount: unknownCountryCount}),
+      });
+    }
+  }
+
+  private selectFilter(id: string): void {
+    this.selectedFilter = [...this.commonOptions, ...this.genreOptions, ...this.countryOptions]
+      .find(option => option.id === id) ?? this.commonOptions[0];
+    const wasEmpty = this.filteredArtists.length === 0;
+    this.filteredArtists = this.filterArtists();
+    if (wasEmpty && this.filteredArtists.length) {
+      this.restoreScrollPosition();
+    }
+  }
+
+  private filterArtists(): Artist[] {
+    const filter = this.selectedFilter;
+    if (!filter || filter.id === ALL_ARTISTS) {
+      return this.artists;
+    }
+    if (filter.id === UPDATED_ARTISTS) {
+      return this.artists.filter(artist => this.showNewIndicator(artist));
+    }
+    if (filter.id === UNKNOWN_COUNTRY) {
+      return this.artists.filter(artist => !this.artistCountryCode(artist));
+    }
+    if (filter.countryCode) {
+      return this.artists.filter(artist => this.artistCountryCode(artist) === filter.countryCode);
+    }
+    return this.artists.filter(artist => artist.genres.some(genre => genre.id === filter.id));
+  }
+
+  private resetScrollPosition(): void {
+    this.scrollOffset = 0;
+    this.viewport.scrollToOffset(0);
+    this.restoreScrollPosition();
+  }
+
+  private restoreScrollPosition(): void {
+    if (this.scrollRestoreFrame !== undefined) {
+      cancelAnimationFrame(this.scrollRestoreFrame);
+    }
+    this.scrollRestoreFrame = requestAnimationFrame(() => {
+      this.scrollRestoreFrame = undefined;
+      if (this.active && this.viewport.elementRef.nativeElement.clientHeight) {
+        this.viewport.checkViewportSize();
+        this.viewport.scrollToOffset(this.scrollOffset);
+      }
+    });
+  }
+}

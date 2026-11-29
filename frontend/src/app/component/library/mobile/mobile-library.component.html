@@ -1,9 +1,51 @@
-<main class="container-fluid p-3">
-  <header class="d-flex align-items-center justify-content-between gap-3">
-    <h1 class="h5 d-flex align-items-center gap-2 mb-0">
+<main class="mobile-library">
+  <header class="mobile-header d-flex align-items-center justify-content-between gap-3">
+    <h1 class="h6 fw-bold d-flex align-items-center gap-2 mb-0">
       <img src="./favicon.ico" alt="" width="26" height="26">
       {{ 'mobile.title' | translate }}
     </h1>
-    <button type="button" class="btn btn-light" (click)="signOut()">{{ 'library.toolbar.logOutButton' | translate }}</button>
+    <div ngbDropdown placement="bottom-end">
+      <button type="button" class="btn btn-light settings-button" ngbDropdownToggle
+              [attr.aria-label]="'library.toolbar.settingsButton' | translate">
+        <i class="bi bi-gear-fill" aria-hidden="true"></i>
+      </button>
+      <div ngbDropdownMenu>
+        <button type="button" ngbDropdownItem (click)="signOut()">
+          <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>{{ 'library.toolbar.logOutButton' | translate }}
+        </button>
+      </div>
+    </div>
   </header>
+
+  <pony-mobile-artists class="mobile-content fade show" [class.d-none]="!isLibrarySection" [active]="section === ''">
+    <nav class="btn-group library-sections" [attr.aria-label]="'mobile.librarySections' | translate">
+      <a class="btn btn-light" routerLink="/library/mobile" [class.active]="section === ''"
+         [attr.aria-current]="section === '' ? 'page' : null">{{ 'fastSearch.foundArtistsHeader' | translate }}</a>
+      <a class="btn btn-light" routerLink="/library/mobile/playlists" [class.active]="section === 'playlists'"
+         [attr.aria-current]="section === 'playlists' ? 'page' : null">{{ 'mobile.playlist' | translate }}</a>
+      <a class="btn btn-light" routerLink="/library/mobile/history" [class.active]="section === 'history'"
+         [attr.aria-current]="section === 'history' ? 'page' : null">{{ 'library.toolbar.historyButton' | translate }}</a>
+    </nav>
+  </pony-mobile-artists>
+
+  @if (!isLibrarySection) {
+    <section class="mobile-content fade show">
+      <h2 class="mb-0">{{ (section === 'search' ? 'mobile.search' : 'queue.header') | translate }}</h2>
+    </section>
+  }
+
+  <nav class="nav nav-fill mobile-navigation" [attr.aria-label]="'mobile.mainNavigation' | translate">
+    <a class="nav-link" routerLink="/library/mobile" [class.active]="isLibrarySection"
+       [attr.aria-current]="isLibrarySection ? 'page' : null">
+      <i class="bi bi-list" aria-hidden="true"></i>{{ 'mobile.library' | translate }}
+    </a>
+    <a class="nav-link" routerLink="/library/mobile/search" [class.active]="section === 'search'"
+       [attr.aria-current]="section === 'search' ? 'page' : null">
+      <i class="bi bi-search" aria-hidden="true"></i>{{ 'mobile.search' | translate }}
+    </a>
+    <a class="nav-link" routerLink="/library/mobile/queue" [class.active]="section === 'queue'"
+       [attr.aria-current]="section === 'queue' ? 'page' : null">
+      <i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'library.toolbar.queueButton' | translate }}
+    </a>
+  </nav>
 </main>

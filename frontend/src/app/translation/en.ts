@@ -26,6 +26,20 @@ export default {
   },
   mobile: {
     title: 'Pony · Music Streamer',
+    library: 'Library',
+    libraryCounts: '{artistCount, plural, one {# artist} other {# artists}} · {albumCount, plural, one {# album} other {# albums}} · {songCount, plural, one {# song} other {# songs}}',
+    librarySections: 'Library sections',
+    mainNavigation: 'Main navigation',
+    playlist: 'Playlist',
+    search: 'Search',
+    artistFilter: 'Filters and sorting',
+    artistFilterActive: 'Filters and sorting (filters active)',
+    filter: 'Filter',
+    sortBy: 'Sort by',
+    genres: 'Genres',
+    countries: 'Countries',
+    reset: 'Reset',
+    apply: 'Apply',
   },
   library: {
     toolbar: {
