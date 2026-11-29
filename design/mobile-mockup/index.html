@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Interactive mockups of Pony for mobile in two themes">
+  <title>Pony · Mobile mockups</title>
+  <link rel="icon" href="pony.png">
+  <link rel="stylesheet" href="bootstrap.min.css">
+  <link rel="stylesheet" href="toasts.css">
+  <link rel="stylesheet" href="mockup.css">
+  <link rel="stylesheet" href="icons.css">
+  <script src="bootstrap.bundle.min.js" defer></script>
+  <script src="catalog.js" defer></script>
+  <script src="mockup.js" defer></script>
+</head>
+<body>
+  <header class="review">
+    <div class="review-brand"><img src="pony.png" alt="" width="29" height="29"> Pony</div>
+    <h1>Pony for mobile</h1>
+    <p>Select a screen to compare themes. Both previews are interactive.</p>
+    <nav class="review-tabs" aria-label="Preview screens" id="review-tabs"></nav>
+  </header>
+  <main class="comparison" aria-label="Mobile mockups">
+    <section class="sample">
+      <h2 class="sample-label"><span></span> Dark theme</h2>
+      <div class="phone" id="dark-phone" data-bs-theme="dark"></div>
+    </section>
+    <section class="sample">
+      <h2 class="sample-label"><span></span> Light theme</h2>
+      <div class="phone" id="light-phone" data-bs-theme="light"></div>
+    </section>
+  </main>
+  <noscript>JavaScript is required to navigate these mockups.</noscript>
+</body>
+</html>
