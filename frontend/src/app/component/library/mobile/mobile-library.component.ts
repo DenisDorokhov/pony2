@@ -8,9 +8,10 @@ import {AuthenticationService} from '../../../service/authentication.service';
 import {BrowserNotificationService} from '../../../service/browser-notification.service';
 import {LibraryScanService} from '../../../service/library-scan.service';
 import {MobileArtistsComponent} from './mobile-artists.component';
+import {MobilePlayerComponent} from './mobile-player.component';
 
 @Component({
-    imports: [TranslateModule, RouterLink, NgbDropdownModule, MobileArtistsComponent],
+    imports: [TranslateModule, RouterLink, NgbDropdownModule, MobileArtistsComponent, MobilePlayerComponent],
     selector: 'pony-mobile-library',
     templateUrl: './mobile-library.component.html',
     styleUrl: './mobile-library.component.scss',
@@ -25,6 +26,7 @@ export class MobileLibraryComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected section = this.route.firstChild?.snapshot.routeConfig?.path ?? '';
+  protected playerExpanded = false;
 
   protected get isLibrarySection(): boolean {
     return this.section !== 'search' && this.section !== 'queue';
@@ -34,7 +36,10 @@ export class MobileLibraryComponent implements OnInit {
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => this.section = this.route.firstChild?.snapshot.routeConfig?.path ?? '');
+    ).subscribe(() => {
+      this.section = this.route.firstChild?.snapshot.routeConfig?.path ?? '';
+      this.playerExpanded = false;
+    });
     this.authenticationService.observeLogout().pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(user => {
         console.info(`User ${user?.email} has been logged out.`);

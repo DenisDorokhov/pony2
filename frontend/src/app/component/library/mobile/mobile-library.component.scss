@@ -1,5 +1,6 @@
 .mobile-library {
   --side-padding: 17px;
+  --content-fade-height: 24px;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -42,7 +43,7 @@
 
 .library-sections {
   align-self: flex-start;
-  margin-block: 15px;
+  margin-top: 15px;
 
   .btn {
     display: grid;
@@ -53,6 +54,20 @@
     --bs-btn-active-color: var(--color-selection-text);
     --bs-btn-active-bg: var(--color-selection-background);
     --bs-btn-active-border-color: var(--color-selection-background);
+  }
+}
+
+.mobile-footer {
+  position: relative;
+  z-index: 1;
+
+  &::before {
+    position: absolute;
+    inset: auto 0 100%;
+    height: var(--content-fade-height);
+    background: linear-gradient(to top, var(--bs-body-bg), transparent);
+    pointer-events: none;
+    content: '';
   }
 }
 

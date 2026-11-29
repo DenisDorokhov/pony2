@@ -1,7 +1,7 @@
 import {AfterViewInit, Component, DestroyRef, inject, Input, OnDestroy, OnInit, TemplateRef, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
-import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
+import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {NgbActiveOffcanvas, NgbOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {combineLatest} from 'rxjs';
@@ -32,7 +32,7 @@ interface ArtistFilterOption {
 
 @Component({
   imports: [
-    CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport, FormsModule, TranslateModule,
+    CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport, FormsModule, TranslateModule,
     ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, NoContentIndicatorComponent, UnknownArtistPipe
   ],
   selector: 'pony-mobile-artists',
@@ -55,6 +55,9 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
 
   @ViewChild(CdkVirtualScrollViewport, {static: true})
   private viewport!: CdkVirtualScrollViewport;
+
+  @ViewChild(CdkVirtualScrollableElement, {static: true})
+  private artistScroll!: CdkVirtualScrollableElement;
 
   private artists: Artist[] = [];
   private sortingOrder = ArtistSortingOrder.NAME_ASCENDING;
@@ -81,8 +84,8 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
     if (this._active === active) {
       return;
     }
-    if (!active && this.viewport?.elementRef.nativeElement.clientHeight) {
-      this.scrollOffset = this.viewport.measureScrollOffset();
+    if (!active && this.artistScroll?.getElementRef().nativeElement.clientHeight) {
+      this.scrollOffset = this.artistScroll.measureScrollOffset('top');
     }
     this._active = active;
     if (active) {
@@ -115,9 +118,9 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   ngAfterViewInit(): void {
-    this.viewport.elementScrolled().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.active && this.viewport.elementRef.nativeElement.clientHeight) {
-        this.scrollOffset = this.viewport.measureScrollOffset();
+    this.artistScroll.elementScrolled().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.active && this.artistScroll.getElementRef().nativeElement.clientHeight) {
+        this.scrollOffset = this.artistScroll.measureScrollOffset('top');
       }
     });
   }
@@ -276,7 +279,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
     }
     this.scrollRestoreFrame = requestAnimationFrame(() => {
       this.scrollRestoreFrame = undefined;
-      if (this.active && this.viewport.elementRef.nativeElement.clientHeight) {
+      if (this.active && this.artistScroll.getElementRef().nativeElement.clientHeight) {
         this.viewport.checkViewportSize();
         this.viewport.scrollToOffset(this.scrollOffset);
       }

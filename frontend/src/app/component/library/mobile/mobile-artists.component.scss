@@ -8,6 +8,7 @@
 
 .filter-button {
   position: relative;
+  top: 2px;
   flex: 0 0 44px;
   height: 44px;
   padding: 0;
@@ -35,10 +36,33 @@
   min-height: 0;
 }
 
-.artists-viewport {
+.artists-list {
+  position: relative;
+  display: flex;
   flex: 1 1 auto;
   min-height: 0;
+  margin-inline: calc(-1 * var(--side-padding));
+
+  &::before {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: var(--content-fade-height);
+    background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
+    pointer-events: none;
+    content: '';
+  }
+}
+
+.artists-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-block: var(--side-padding);
   scrollbar-gutter: stable;
+}
+
+.list-group {
+  padding-inline: var(--side-padding);
 }
 
 .artist-row {

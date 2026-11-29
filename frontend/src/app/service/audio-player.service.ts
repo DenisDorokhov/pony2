@@ -33,6 +33,8 @@ export class AudioPlayer {
 
   private lastSeekValue: number | undefined;
 
+  private wakeLock: Promise<WakeLockSentinel | undefined> | undefined;
+
   constructor() {
     this.playbackEventSubject = new BehaviorSubject<PlaybackEvent>(new PlaybackEvent(PlaybackState.STOPPED));
     interval(250).subscribe(() => this.fireSongProgressPlaybackEvent());
@@ -157,6 +159,12 @@ export class AudioPlayer {
   }
 
   private firePlaybackEvent(state: PlaybackState, song?: Song, progress?: number) {
+    if (this.howl?.playing()) {
+      this.wakeLock ??= navigator.wakeLock?.request('screen').catch(() => undefined);
+    } else {
+      void this.wakeLock?.then(lock => lock?.release()).catch(() => undefined);
+      this.wakeLock = undefined;
+    }
     this.playbackEventSubject.next(new PlaybackEvent(state, song, progress));
   }
 

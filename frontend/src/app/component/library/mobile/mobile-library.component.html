@@ -34,18 +34,22 @@
     </section>
   }
 
-  <nav class="nav nav-fill mobile-navigation" [attr.aria-label]="'mobile.mainNavigation' | translate">
-    <a class="nav-link" routerLink="/library/mobile" [class.active]="isLibrarySection"
-       [attr.aria-current]="isLibrarySection ? 'page' : null">
-      <i class="bi bi-list" aria-hidden="true"></i>{{ 'mobile.library' | translate }}
-    </a>
-    <a class="nav-link" routerLink="/library/mobile/search" [class.active]="section === 'search'"
-       [attr.aria-current]="section === 'search' ? 'page' : null">
-      <i class="bi bi-search" aria-hidden="true"></i>{{ 'mobile.search' | translate }}
-    </a>
-    <a class="nav-link" routerLink="/library/mobile/queue" [class.active]="section === 'queue'"
-       [attr.aria-current]="section === 'queue' ? 'page' : null">
-      <i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'library.toolbar.queueButton' | translate }}
-    </a>
-  </nav>
+  <footer class="mobile-footer">
+    <pony-mobile-player [expanded]="playerExpanded" (openPlayer)="playerExpanded = true" (closePlayer)="playerExpanded = false" />
+
+    <nav class="nav nav-fill mobile-navigation" [attr.aria-label]="'mobile.mainNavigation' | translate">
+      <a class="nav-link" routerLink="/library/mobile" [class.active]="isLibrarySection"
+         [attr.aria-current]="isLibrarySection ? 'page' : null">
+        <i class="bi bi-list" aria-hidden="true"></i>{{ 'mobile.library' | translate }}
+      </a>
+      <a class="nav-link" routerLink="/library/mobile/search" [class.active]="section === 'search'"
+         [attr.aria-current]="section === 'search' ? 'page' : null">
+        <i class="bi bi-search" aria-hidden="true"></i>{{ 'mobile.search' | translate }}
+      </a>
+      <a class="nav-link" routerLink="/library/mobile/queue" [class.active]="section === 'queue'"
+         [attr.aria-current]="section === 'queue' ? 'page' : null">
+        <i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'library.toolbar.queueButton' | translate }}
+      </a>
+    </nav>
+  </footer>
 </main>

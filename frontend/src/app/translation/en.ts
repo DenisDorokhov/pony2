@@ -32,6 +32,7 @@ export default {
     mainNavigation: 'Main navigation',
     playlist: 'Playlist',
     search: 'Search',
+    nowPlaying: 'Now Playing',
     artistFilter: 'Filters and sorting',
     artistFilterActive: 'Filters and sorting (filters active)',
     filter: 'Filter',
