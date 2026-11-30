@@ -20,6 +20,7 @@ public interface ArtistGenreRepository extends JpaRepository<ArtistGenre, String
             """)
     List<Genre> findGenresForEvaluation(String artistId, String afterGenreId, Pageable pageable);
 
+    List<ArtistGenre> findByGenreId(String genreId);
+
     void deleteByArtistId(String genreId);
-    void deleteByGenreId(String genreId);
 }

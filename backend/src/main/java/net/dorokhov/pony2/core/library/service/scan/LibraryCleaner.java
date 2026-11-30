@@ -4,6 +4,7 @@ import net.dorokhov.pony2.api.library.domain.Album;
 import net.dorokhov.pony2.api.library.domain.AlbumDiscovery;
 import net.dorokhov.pony2.api.library.domain.Artist;
 import net.dorokhov.pony2.api.library.domain.ArtistDiscovery;
+import net.dorokhov.pony2.api.library.domain.ArtistGenre;
 import net.dorokhov.pony2.api.library.domain.Artwork;
 import net.dorokhov.pony2.api.library.domain.ExternalImage;
 import net.dorokhov.pony2.api.library.domain.Genre;
@@ -15,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.stream.Stream;
 
 @Component
@@ -132,7 +134,10 @@ public class LibraryCleaner {
     @Transactional
     public boolean deleteGenreIfUnused(Genre genre) {
         if (songRepository.countByGenreId(genre.getId()) == 0) {
-            artistGenreRepository.deleteByGenreId(genre.getId());
+            List<ArtistGenre> artistGenres = artistGenreRepository.findByGenreId(genre.getId());
+            // Remove links from artists before flush to avoid a null genre_id.
+            artistGenres.forEach(artistGenre -> artistGenre.getArtist().getGenres().remove(artistGenre));
+            artistGenreRepository.deleteAll(artistGenres);
             discoveryTaskRepository.clearGenreByGenreId(genre.getId());
             discoveryJobRepository.clearGenreByGenreId(genre.getId());
             genreRepository.deleteById(genre.getId());

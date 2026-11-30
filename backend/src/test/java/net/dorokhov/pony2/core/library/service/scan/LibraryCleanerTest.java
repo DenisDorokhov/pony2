@@ -2,6 +2,7 @@ package net.dorokhov.pony2.core.library.service.scan;
 
 import net.dorokhov.pony2.api.library.domain.Album;
 import net.dorokhov.pony2.api.library.domain.Artist;
+import net.dorokhov.pony2.api.library.domain.ArtistGenre;
 import net.dorokhov.pony2.api.library.domain.Artwork;
 import net.dorokhov.pony2.api.library.domain.Genre;
 import net.dorokhov.pony2.core.library.repository.*;
@@ -14,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.stream.Stream;
 
 import static net.dorokhov.pony2.test.ArtworkFixtures.artwork;
@@ -110,16 +112,21 @@ public class LibraryCleanerTest {
 
         Genre genre1 = new Genre().setId("1");
         Genre genre2 = new Genre().setId("2");
+        Artist artist = new Artist();
+        ArtistGenre artistGenre = new ArtistGenre().setArtist(artist).setGenre(genre1);
+        artist.getGenres().add(artistGenre);
 
         when(songRepository.countByGenreId("1")).thenReturn(0L);
         when(songRepository.countByGenreId("2")).thenReturn(1L);
+        when(artistGenreRepository.findByGenreId("1")).thenReturn(List.of(artistGenre));
 
         assertThat(libraryCleaner.deleteGenreIfUnused(genre1)).isTrue();
-        verify(artistGenreRepository).deleteByGenreId("1");
+        assertThat(artist.getGenres()).isEmpty();
+        verify(artistGenreRepository).deleteAll(List.of(artistGenre));
         verify(genreRepository).deleteById("1");
 
         assertThat(libraryCleaner.deleteGenreIfUnused(genre2)).isFalse();
-        verify(artistGenreRepository, never()).deleteByArtistId("2");
+        verify(artistGenreRepository, never()).findByGenreId("2");
         verify(genreRepository, never()).deleteById("2");
     }
 

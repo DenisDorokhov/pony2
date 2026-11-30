@@ -186,14 +186,7 @@ public class LibraryImporter {
                         albumRepository.save(song.getAlbum().setYear(song.getYear())));
             }
             if (overriddenGenre != null) {
-                if (libraryCleaner.deleteGenreIfUnused(overriddenGenre)) {
-                    Genre deletedGenre = overriddenGenre;
-                    // Remove from the artist as well, otherwise Hibernate will complain on commit.
-                    album.getArtist().getGenres().stream()
-                            .filter(artistGenre -> Objects.equals(artistGenre.getGenre().getId(), deletedGenre.getId()))
-                            .findFirst()
-                            .ifPresent(artistGenre -> album.getArtist().getGenres().remove(artistGenre));
-                }
+                libraryCleaner.deleteGenreIfUnused(overriddenGenre);
             }
             if (
                     overriddenArtwork != null &&
