@@ -4,7 +4,9 @@
                      (switchQueueRequested)="switchQueue($event)" />
 } @else {
   <pony-mobile-artist [artistSongs]="artistSongs" [loadingState]="loadingState" [sort]="sort"
+                      [likeCount]="likeCount" [likedAndTopSongs]="likedAndTopSongs"
                       [(artistScrollOffset)]="artistScrollOffset" (sortChange)="changeSort($event)"
                       (playRequested)="playArtist()" (shuffleRequested)="startArtistShuffle()"
-                      (radioRequested)="startArtistRadio()" />
+                      (radioRequested)="startArtistRadio()" (playArtistLikeRequested)="playArtistLike($event)"
+                      (switchArtistLikesQueueRequested)="switchArtistLikesQueue($event)" />
 }

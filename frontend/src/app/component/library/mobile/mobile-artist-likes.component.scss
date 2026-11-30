@@ -1,0 +1,135 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.artist-likes-header {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 4px;
+
+  &::after {
+    position: absolute;
+    inset: 100% calc(-1 * var(--side-padding)) auto;
+    height: var(--content-fade-height);
+    background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
+    pointer-events: none;
+    content: '';
+  }
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: 0 8px;
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
+
+.artist-likes-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-inline: calc(-1 * var(--side-padding));
+  padding: var(--content-fade-height) var(--side-padding);
+  scroll-padding-block: var(--content-fade-height);
+  scrollbar-gutter: stable;
+
+  h2 {
+    overflow-wrap: anywhere;
+  }
+}
+
+.artist-likes-statistics {
+  font-size: 13px;
+}
+
+.artist-likes-rows {
+  contain: inline-size;
+}
+
+.artist-likes-row {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  border-radius: 9px;
+
+  &.current {
+    background-color: var(--color-current-item-background);
+  }
+}
+
+.artist-likes-song {
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 0 0 2px;
+  text-align: start;
+  font-size: 14px;
+
+  pony-image-loader {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+  }
+}
+
+.track-label {
+  min-width: 0;
+}
+
+.track-artist, .track-duration {
+  font-size: 12px;
+}
+
+.track-duration {
+  flex: 0 0 5ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-track-icon {
+  color: var(--color-top-track-icon);
+}
+
+.favorite-button, .options-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--color-text-muted);
+}
+
+.favorite-button.liked {
+  color: var(--color-like-icon);
+}
+
+.sheet-artwork {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+}
+
+.actions-sheet {
+  padding-top: 0;
+  padding-bottom: max(var(--bs-offcanvas-padding-y), env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+
+.action-option {
+  min-height: 44px;
+}

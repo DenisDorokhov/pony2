@@ -43,6 +43,7 @@ export default {
     play: 'Play',
     pause: 'Pause',
     sortAlbums: 'Sort albums',
+    topTracks: 'Top Tracks',
     artistActions: 'Artist actions',
     albumActions: 'Actions for {name}',
     songActions: 'Actions for {name}',

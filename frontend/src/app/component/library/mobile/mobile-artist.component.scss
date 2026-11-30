@@ -89,6 +89,24 @@
   padding: 0;
 }
 
+.artist-likes-button {
+  min-height: 44px;
+}
+
+.artist-detail-panel {
+  --side-padding: 17px;
+  --content-fade-height: 24px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) var(--side-padding) env(safe-area-inset-bottom, 0px);
+
+  @media (max-width: 350px) {
+    --side-padding: 12px;
+  }
+}
+
 .artist-sheet-header {
   pony-image-loader, .btn-close {
     flex: none;

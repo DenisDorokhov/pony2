@@ -55,6 +55,19 @@
       </div>
 
       <div class="d-flex align-items-center gap-1 mb-3">
+        @if (discoveryEnabled && artistSongs.artist.discoveryData?.spotifyArtistId) {
+          <button type="button" class="btn btn-light artist-control" [title]="'artistBiography.header' | translate"
+                  (click)="showDetails(biography, 'mobile-artist-biography-title')">
+            <i class="bi bi-book" aria-hidden="true"></i>
+          </button>
+        }
+        @if (likedAndTopSongs.length) {
+          <button type="button" class="btn btn-light artist-likes-button d-inline-flex align-items-center gap-1"
+                  [title]="'mobile.topTracks' | translate" (click)="showDetails(topTracks, 'mobile-artist-likes-title')">
+            <i class="bi" [class.bi-star-fill]="likeCount > 0" [class.bi-fire]="likeCount === 0"></i>
+            {{ likedAndTopSongs.length }}
+          </button>
+        }
         <button type="button" class="btn btn-light artist-control" [title]="'mobile.sortAlbums' | translate"
                 (click)="showSheet(sortSheet)">
           <i class="bi bi-sort-alpha-down" aria-hidden="true"></i>
@@ -99,6 +112,20 @@
           <li class="album-grid-empty"><pony-no-content-indicator [message]="'mobile.noAlbums' | translate" /></li>
         }
       </ul>
+
+      <ng-template #biography let-panel>
+        <div class="artist-detail-panel">
+          <pony-mobile-artist-biography [artistId]="artistSongs.artist.id" (closeRequested)="panel.close()" />
+        </div>
+      </ng-template>
+
+      <ng-template #topTracks let-panel>
+        <div class="artist-detail-panel">
+          <pony-mobile-artist-likes [artistSongs]="artistSongs" [songs]="likedAndTopSongs" [likeCount]="likeCount"
+                                   (closeRequested)="panel.close()" (playRequested)="playArtistLikeRequested.emit($event)"
+                                   (switchQueueRequested)="switchArtistLikesQueueRequested.emit($event)" />
+        </div>
+      </ng-template>
 
       <ng-template #actionsSheet let-panel>
         <div class="offcanvas-header artist-sheet-header gap-2">

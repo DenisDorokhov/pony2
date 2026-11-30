@@ -1,0 +1,161 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.biography-topbar {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 4px;
+
+  &::after {
+    position: absolute;
+    inset: 100% calc(-1 * var(--side-padding)) auto;
+    height: var(--content-fade-height);
+    background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
+    pointer-events: none;
+    content: '';
+  }
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: 0 8px;
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
+
+.biography-scroll {
+  flex: 1;
+  overflow-y: auto;
+  margin-inline: calc(-1 * var(--side-padding));
+  padding: var(--content-fade-height) var(--side-padding);
+  scroll-padding-block: var(--content-fade-height);
+  scrollbar-gutter: stable;
+
+  h1 {
+    overflow-wrap: anywhere;
+  }
+}
+
+.artist-details {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.country-flag {
+  margin-inline-start: 4px;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 22px;
+}
+
+.biography-image {
+  position: relative;
+  height: min(235px, 38vh);
+  overflow: hidden;
+
+  img {
+    position: absolute;
+    left: 50%;
+    width: 100%;
+    height: auto;
+    transform: translateX(-50%);
+  }
+
+  &.pending img {
+    visibility: hidden;
+  }
+}
+
+.biography-preview {
+  color: var(--bs-secondary-color);
+  font-size: 14px;
+  line-height: 1.6;
+
+  &.collapsed {
+    position: relative;
+    max-height: 14.4em;
+    overflow: hidden;
+
+    &::after {
+      position: absolute;
+      inset: auto 0 0;
+      height: 3.5em;
+      background: linear-gradient(to bottom, transparent, var(--bs-body-bg));
+      pointer-events: none;
+      content: '';
+    }
+  }
+}
+
+.biography-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  + .biography-text {
+    margin-top: 14px;
+  }
+}
+
+.content-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding-inline: 0;
+  color: var(--bs-body-color);
+  font-size: 14px;
+  text-decoration: none;
+
+  &:hover, &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+.similar-artists-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.similar-artist {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--bs-body-color);
+  font-size: 14px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+
+  &:hover, &:focus-visible, &:active {
+    background-color: var(--bs-secondary-bg);
+  }
+
+  pony-image-loader {
+    width: min(86px, 100%);
+    aspect-ratio: 1;
+  }
+}

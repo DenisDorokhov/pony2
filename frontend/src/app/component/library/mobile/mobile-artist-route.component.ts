@@ -3,9 +3,10 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationEnd, NavigationSkipped, NavigationSkippedCode, Router} from '@angular/router';
 import {catchError, EMPTY, filter, map, merge, Observable, startWith, switchMap} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
-import {AlbumSongs, ArtistSongs, Song} from '../../../domain/library.model';
+import {AlbumSongs, ArtistSongs, PlaylistSongs, Song} from '../../../domain/library.model';
 import {AlbumSortingOrder, LibraryService} from '../../../service/library.service';
 import {PlaybackMode, PlaybackService} from '../../../service/playback.service';
+import {PlaylistService} from '../../../service/playlist.service';
 import {MobileAlbumComponent} from './mobile-album.component';
 import {MobileArtistComponent} from './mobile-artist.component';
 
@@ -20,8 +21,10 @@ export class MobileArtistRouteComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly libraryService = inject(LibraryService);
   private readonly playbackService = inject(PlaybackService);
+  private readonly playlistService = inject(PlaylistService);
   private readonly destroyRef = inject(DestroyRef);
   private requestedSongId: string | undefined;
+  private likePlaylist: PlaylistSongs | undefined;
 
   protected artistSongs: ArtistSongs | undefined;
   protected albumSongs: AlbumSongs | undefined;
@@ -31,6 +34,8 @@ export class MobileArtistRouteComponent implements OnInit {
   protected loadingState = LoadingState.LOADING;
   protected sort = AlbumSortingOrder.YEAR_DESCENDING;
   protected artistScrollOffset = 0;
+  protected likedAndTopSongs: Song[] = [];
+  protected likeCount = 0;
 
   ngOnInit(): void {
     this.libraryService.observeAlbumSortingOrder().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(sort => {
@@ -38,6 +43,10 @@ export class MobileArtistRouteComponent implements OnInit {
       if (this.artistSongs) {
         this.libraryService.sortArtistSongs(this.artistSongs);
       }
+    });
+    this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(likePlaylist => {
+      this.likePlaylist = likePlaylist;
+      this.updateArtistLikes();
     });
     this.router.events.pipe(
       filter((event): event is NavigationSkipped => event instanceof NavigationSkipped &&
@@ -62,6 +71,7 @@ export class MobileArtistRouteComponent implements OnInit {
       const albumWasLoaded = !!this.albumSongs;
       this.artistSongs = artistSongs;
       this.updateAlbumSongs();
+      this.updateArtistLikes();
       if (!albumWasLoaded) {
         this.selectSong();
       }
@@ -89,6 +99,7 @@ export class MobileArtistRouteComponent implements OnInit {
       this.artistSongs = undefined;
       this.albumSongs = undefined;
       this.selectedSongId = null;
+      this.updateArtistLikes();
     }
     const request = albumId ? this.libraryService.getArtistSongsByAlbumId(albumId) :
       this.libraryService.getArtistSongs(artistId!);
@@ -100,6 +111,27 @@ export class MobileArtistRouteComponent implements OnInit {
 
   private updateAlbumSongs(): void {
     this.albumSongs = this.artistSongs?.albumSongs.find(album => album.album.id === this.albumId);
+  }
+
+  private updateArtistLikes(): void {
+    if (!this.artistSongs) {
+      this.likeCount = 0;
+      this.likedAndTopSongs = [];
+      return;
+    }
+    const artistId = this.artistSongs.artist.id;
+    const likedSongs = (this.likePlaylist?.songs ?? [])
+      .filter(entry => entry.song.album.artist.id === artistId)
+      .sort((entry1, entry2) => entry1.creationDate.getTime() - entry2.creationDate.getTime())
+      .map(entry => entry.song);
+    const likedSongIds = new Set(likedSongs.map(song => song.id));
+    const songs = this.collectArtistSongs();
+    const topSongs = (this.artistSongs.artist.discoveryData?.topSongIds ?? [])
+      .filter(songId => !likedSongIds.has(songId))
+      .map(songId => songs.find(song => song.id === songId))
+      .filter((song): song is Song => song !== undefined);
+    this.likeCount = likedSongs.length;
+    this.likedAndTopSongs = [...likedSongs, ...topSongs];
   }
 
   private selectSong(): void {
@@ -130,6 +162,24 @@ export class MobileArtistRouteComponent implements OnInit {
     const index = songs.findIndex(next => next.id === song.id);
     if (index >= 0) {
       this.playbackService.switchListQueueTail(songs, index);
+    }
+  }
+
+  protected playArtistLike(song: Song): void {
+    const index = this.likedAndTopSongs.findIndex(next => next.id === song.id);
+    if (index >= 0) {
+      this.playbackService.switchQueue(this.collectArtistLikesQueue(), index);
+    }
+  }
+
+  private collectArtistLikesQueue(): Song[] {
+    return [...this.likedAndTopSongs, ...this.collectArtistSongs()];
+  }
+
+  protected switchArtistLikesQueue(song: Song): void {
+    const index = this.likedAndTopSongs.findIndex(next => next.id === song.id);
+    if (index >= 0) {
+      this.playbackService.switchListQueueTail(this.collectArtistLikesQueue(), index);
     }
   }
 
