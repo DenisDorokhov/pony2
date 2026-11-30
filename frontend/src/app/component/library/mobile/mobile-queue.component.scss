@@ -1,0 +1,118 @@
+:host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.queue-header {
+  margin-bottom: 8px;
+}
+
+.scroll-to-current-song {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(var(--content-fade-height) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background-color: var(--color-floating-action-background);
+
+  .btn {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+}
+
+cdk-virtual-scroll-viewport {
+  flex: 1 1 auto;
+  margin: 0 calc(-1 * var(--side-padding)) var(--content-fade-height);
+  scrollbar-gutter: stable;
+}
+
+.queue-rows {
+  contain: inline-size;
+  padding-inline: var(--side-padding);
+}
+
+.queue-row {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  border-radius: 9px;
+  background-color: var(--bs-body-bg);
+  user-select: none;
+
+  &.current {
+    background-color: var(--color-current-item-background);
+  }
+}
+
+.queue-song {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 4px;
+  text-align: start;
+  font-size: 14px;
+}
+
+.queue-position {
+  flex: 0 0 3ch;
+  color: var(--color-text-muted);
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.queue-song-label {
+  min-width: 0;
+}
+
+.queue-artist, .queue-duration {
+  font-size: 12px;
+}
+
+.queue-duration {
+  flex: 0 0 5ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-track-icon {
+  color: var(--color-top-track-icon);
+}
+
+.favorite-button, .options-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--color-text-muted);
+}
+
+.favorite-button.liked {
+  color: var(--color-like-icon);
+}
+
+.options-button::after {
+  display: none;
+}
+
+.cdk-drag-placeholder {
+  visibility: hidden;
+}
+
+.cdk-drag-preview {
+  box-shadow: var(--bs-box-shadow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cdk-drop-list-dragging .queue-row, .cdk-drag-animating {
+    transition: transform 100ms cubic-bezier(0, 0, 0.2, 1);
+  }
+}

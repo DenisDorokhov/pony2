@@ -5,8 +5,7 @@
       {{ 'mobile.title' | translate }}
     </h1>
     <div ngbDropdown placement="bottom-end">
-      <button type="button" class="btn btn-light settings-button" ngbDropdownToggle
-              [attr.aria-label]="'library.toolbar.settingsButton' | translate">
+      <button type="button" class="btn btn-light settings-button" ngbDropdownToggle>
         <i class="bi bi-gear-fill" aria-hidden="true"></i>
       </button>
       <div ngbDropdownMenu>
@@ -18,36 +17,39 @@
   </header>
 
   <pony-mobile-artists class="mobile-content fade show" [class.d-none]="!isLibrarySection" [active]="section === ''">
-    <nav class="btn-group library-sections" [attr.aria-label]="'mobile.librarySections' | translate">
-      <a class="btn btn-light" routerLink="/library/mobile" [class.active]="section === ''"
-         [attr.aria-current]="section === '' ? 'page' : null">{{ 'fastSearch.foundArtistsHeader' | translate }}</a>
-      <a class="btn btn-light" routerLink="/library/mobile/playlists" [class.active]="section === 'playlists'"
-         [attr.aria-current]="section === 'playlists' ? 'page' : null">{{ 'mobile.playlist' | translate }}</a>
-      <a class="btn btn-light" routerLink="/library/mobile/history" [class.active]="section === 'history'"
-         [attr.aria-current]="section === 'history' ? 'page' : null">{{ 'library.toolbar.historyButton' | translate }}</a>
+    <nav class="btn-group library-sections">
+      <a class="btn btn-light" routerLink="/library/mobile" [class.active]="section === ''">
+        {{ 'fastSearch.foundArtistsHeader' | translate }}
+      </a>
+      <a class="btn btn-light" routerLink="/library/mobile/playlists" [class.active]="section === 'playlists'">
+        {{ 'mobile.playlist' | translate }}
+      </a>
+      <a class="btn btn-light" routerLink="/library/mobile/history" [class.active]="section === 'history'">
+        {{ 'library.toolbar.historyButton' | translate }}
+      </a>
     </nav>
   </pony-mobile-artists>
 
   @if (!isLibrarySection) {
     <section class="mobile-content fade show">
-      <h2 class="mb-0">{{ (section === 'search' ? 'mobile.search' : 'queue.header') | translate }}</h2>
+      @if (section === 'search') {
+        <h2 class="mb-0">{{ 'mobile.search' | translate }}</h2>
+      }
+      <router-outlet />
     </section>
   }
 
   <footer class="mobile-footer">
     <pony-mobile-player [expanded]="playerExpanded" (openPlayer)="playerExpanded = true" (closePlayer)="playerExpanded = false" />
 
-    <nav class="nav nav-fill mobile-navigation" [attr.aria-label]="'mobile.mainNavigation' | translate">
-      <a class="nav-link" routerLink="/library/mobile" [class.active]="isLibrarySection"
-         [attr.aria-current]="isLibrarySection ? 'page' : null">
+    <nav class="nav nav-fill mobile-navigation">
+      <a class="nav-link" routerLink="/library/mobile" [class.active]="isLibrarySection">
         <i class="bi bi-list" aria-hidden="true"></i>{{ 'mobile.library' | translate }}
       </a>
-      <a class="nav-link" routerLink="/library/mobile/search" [class.active]="section === 'search'"
-         [attr.aria-current]="section === 'search' ? 'page' : null">
+      <a class="nav-link" routerLink="/library/mobile/search" [class.active]="section === 'search'">
         <i class="bi bi-search" aria-hidden="true"></i>{{ 'mobile.search' | translate }}
       </a>
-      <a class="nav-link" routerLink="/library/mobile/queue" [class.active]="section === 'queue'"
-         [attr.aria-current]="section === 'queue' ? 'page' : null">
+      <a class="nav-link" routerLink="/library/mobile/queue" [class.active]="section === 'queue'">
         <i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'library.toolbar.queueButton' | translate }}
       </a>
     </nav>

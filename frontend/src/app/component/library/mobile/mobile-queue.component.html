@@ -1,0 +1,93 @@
+<header class="queue-header">
+  <h2 class="mb-0">{{ 'queue.header' | translate }}</h2>
+  @if (queue.length) {
+    <p class="small text-body-secondary mb-0">{{ 'queue.sizeLabel' | translate:{songCount: queue.length, duration} }}</p>
+  }
+</header>
+
+@if (!queue.length) {
+  <pony-no-content-indicator [message]="'queue.emptyQueueLabel' | translate" />
+}
+
+<cdk-virtual-scroll-viewport [itemSize]="rowHeight"
+                             (scroll)="updateCurrentSongVisibility()" (wheel)="onWheel($event)">
+  <div class="queue-rows" role="list" cdkDropList cdkDropListLockAxis="y" cdkDropListAutoScrollDisabled
+       [cdkDropListData]="queue" (cdkDropListDropped)="dropSong($event)">
+    <div *cdkVirtualFor="let song of queue; let i = index; trackBy: trackByPosition"
+         class="queue-row" role="listitem" [class.current]="i === currentIndex"
+         cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
+      @let name = (song.name | ponyUnknownSong);
+      @let liked = isFavorite(song);
+      <button type="button" class="btn queue-song" (click)="playOrPause(i)">
+        <span class="queue-position" aria-hidden="true">
+          @if (i === currentIndex) {
+            <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
+          } @else {
+            {{ i + 1 }}
+          }
+        </span>
+        <span class="queue-song-label">
+          <strong class="d-block text-truncate">{{ name }}</strong>
+          <span class="d-flex align-items-center gap-1 text-body-secondary queue-artist">
+            <span class="text-truncate">{{ song.artistName | ponyUnknownArtist }}</span>
+            @if (isTopTrack(song)) {
+              <i class="bi bi-fire top-track-icon" aria-hidden="true"></i>
+            }
+          </span>
+        </span>
+      </button>
+      <button type="button" class="btn favorite-button" [class.liked]="liked" [attr.aria-pressed]="liked"
+              [disabled]="pendingFavorites.has(song.id)"
+              (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
+              (click)="toggleFavorite(song)">
+        <i class="bi" [class.bi-star-fill]="liked" [class.bi-star]="!liked" aria-hidden="true"></i>
+      </button>
+      <span class="queue-duration text-body-secondary text-truncate">{{ song.durationInMinutes }}</span>
+      <div ngbDropdown ponyDropdownCloseOnScroll container="body" placement="bottom-end">
+        <button type="button" class="btn options-button" ngbDropdownToggle
+                (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
+          <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+        </button>
+        <div ngbDropdownMenu>
+          <button type="button" ngbDropdownItem (click)="playNext(song)">
+            <i class="bi bi-play-circle-fill me-2" aria-hidden="true"></i>{{ 'library.song.playNext' | translate }}
+          </button>
+          <button type="button" ngbDropdownItem (click)="switchQueue(i)">
+            <i class="bi bi-sign-merge-right-fill me-2" aria-hidden="true"></i>{{ 'library.song.switchQueue' | translate }}
+          </button>
+          <button type="button" ngbDropdownItem (click)="addToQueue(song)">
+            <i class="bi bi-plus-circle-fill me-2" aria-hidden="true"></i>{{ 'library.song.addToQueue' | translate }}
+          </button>
+          <button type="button" ngbDropdownItem (click)="createQueue(song)">
+            <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>{{ 'library.song.createQueue' | translate }}
+          </button>
+          <button type="button" ngbDropdownItem (click)="download(song)">
+            <i class="bi bi-download me-2" aria-hidden="true"></i>{{ 'library.song.download' | translate }}
+          </button>
+          @if (topPlaylists.length > 0) {
+            <hr class="dropdown-divider">
+            @for (playlist of topPlaylists; track playlist.id) {
+              <button type="button" class="text-truncate" ngbDropdownItem (click)="addToPlaylist(playlist, song)">
+                <i class="bi bi-file-plus me-2" aria-hidden="true"></i>{{ 'library.song.addToPlaylist' | translate:{name: playlist.name} }}
+              </button>
+            }
+          }
+          <hr class="dropdown-divider">
+          <button type="button" ngbDropdownItem (click)="selectOrCreatePlaylist(song)">
+            <i class="bi bi-music-note-list me-2" aria-hidden="true"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
+          </button>
+          <hr class="dropdown-divider">
+          <button type="button" ngbDropdownItem (click)="removeSong(i)">
+            <i class="bi bi-x-circle me-2" aria-hidden="true"></i>{{ 'largeSong.removeSongButton' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</cdk-virtual-scroll-viewport>
+
+<span class="scroll-to-current-song" [hidden]="currentIndex < 0 || currentSongVisible">
+  <button type="button" class="btn btn-outline-dark btn-sm" (click)="scrollToCurrentSong()">
+    {{ 'queue.scrollToCurrentSongButton' | translate }}
+  </button>
+</span>

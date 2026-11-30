@@ -153,7 +153,6 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
     this.draftSortingOrder = this.sortingOrder;
     this.offcanvas.open(template, {
       position: 'bottom',
-      ariaLabelledBy: 'mobile-artist-filter-title',
       panelClass: 'h-auto rounded-top-4',
     });
   }

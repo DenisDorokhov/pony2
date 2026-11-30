@@ -1,5 +1,6 @@
 import {Routes} from '@angular/router';
 import {MobileLibraryComponent} from './mobile-library.component';
+import {MobileQueueComponent} from './mobile-queue.component';
 
 export const mobileLibraryRoutes: Routes = [
   {
@@ -9,7 +10,7 @@ export const mobileLibraryRoutes: Routes = [
       {path: 'playlists', children: []},
       {path: 'history', children: []},
       {path: 'search', children: []},
-      {path: 'queue', children: []},
+      {path: 'queue', component: MobileQueueComponent},
     ],
   },
 ];

@@ -1,0 +1,233 @@
+import {AfterViewInit, Component, DestroyRef, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {CdkDrag, CdkDragDrop, CdkDropList} from '@angular/cdk/drag-drop';
+import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
+import {NgbDropdownModule, NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {finalize} from 'rxjs';
+import {PlaylistDto} from '../../../domain/library.dto';
+import {Playlist, Song} from '../../../domain/library.model';
+import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
+import {UnknownSongPipe} from '../../../pipe/unknown-song.pipe';
+import {PlaybackState} from '../../../service/audio-player.service';
+import {LibraryService} from '../../../service/library.service';
+import {NotificationService} from '../../../service/notification.service';
+import {PlaybackService} from '../../../service/playback.service';
+import {PlaylistService} from '../../../service/playlist.service';
+import {formatDuration} from '../../../utils/format.utils';
+import {DropdownCloseOnScrollDirective} from '../../common/dropdown-close-on-scroll.directive';
+import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
+import {PlaylistAddSongComponent} from '../modal/playlist-add-song.component';
+import {PlaylistEditComponent} from '../modal/playlist-edit.component';
+
+@Component({
+  imports: [
+    CdkDrag, CdkDropList, CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport,
+    DropdownCloseOnScrollDirective, NgbDropdownModule, NoContentIndicatorComponent,
+    TranslateModule, UnknownArtistPipe, UnknownSongPipe,
+  ],
+  selector: 'pony-mobile-queue',
+  templateUrl: './mobile-queue.component.html',
+  styleUrl: './mobile-queue.component.scss',
+  host: {'(window:resize)': 'scheduleVisibilityCheck()'},
+})
+export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
+
+  private readonly playbackService = inject(PlaybackService);
+  private readonly playlistService = inject(PlaylistService);
+  private readonly libraryService = inject(LibraryService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly translateService = inject(TranslateService);
+  private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
+
+  @ViewChild(CdkVirtualScrollViewport) private viewport!: CdkVirtualScrollViewport;
+
+  private scrollFrame: number | undefined;
+  private drag: {queue: Song[]; index: number} | undefined;
+  private state = PlaybackState.STOPPED;
+  private favoriteIds = new Set<string>();
+
+  protected readonly rowHeight = 52;
+  protected readonly dragDelay = {touch: 250, mouse: 0};
+  protected readonly pendingFavorites = new Map<string, boolean>();
+  protected queue: Song[] = [];
+  protected topPlaylists: Playlist[] = [];
+  protected duration = '';
+  protected currentSongVisible = false;
+
+  protected get currentIndex(): number {
+    const index = this.playbackService.currentSongIndex;
+    return index < this.queue.length ? index : -1;
+  }
+
+  protected get isPlaying(): boolean {
+    return this.state === PlaybackState.PLAYING || this.state === PlaybackState.LOADING;
+  }
+
+  ngOnInit(): void {
+    this.playbackService.observeQueue().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(queue => {
+      this.queue = queue;
+      this.duration = formatDuration(queue.reduce((total, song) => total + song.duration, 0), this.translateService);
+      this.scheduleVisibilityCheck();
+    });
+    this.playbackService.observeCurrentSong().pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.scheduleVisibilityCheck());
+    this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(event => this.state = event.state);
+    this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(playlist => {
+      this.favoriteIds = new Set(playlist?.songs.map(entry => entry.song.id));
+    });
+    this.playlistService.observePlaylists().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.topPlaylists = this.playlistService.getTopPlaylists(PlaylistDto.Type.NORMAL);
+    });
+  }
+
+  ngAfterViewInit(): void {
+    this.scheduleVisibilityCheck(true);
+  }
+
+  ngOnDestroy(): void {
+    if (this.scrollFrame !== undefined) {
+      cancelAnimationFrame(this.scrollFrame);
+    }
+  }
+
+  protected scheduleVisibilityCheck(center = false): void {
+    if (this.scrollFrame !== undefined) {
+      if (!center) {
+        return;
+      }
+      cancelAnimationFrame(this.scrollFrame);
+    }
+    this.scrollFrame = requestAnimationFrame(() => {
+      this.scrollFrame = undefined;
+      this.viewport.checkViewportSize();
+      if (center) {
+        this.scrollToCurrentSong();
+      } else {
+        this.updateCurrentSongVisibility();
+      }
+    });
+  }
+
+  protected scrollToCurrentSong(): void {
+    if (this.currentIndex >= 0) {
+      const offset = (this.currentIndex + 0.5) * this.rowHeight - this.viewport.getViewportSize() / 2;
+      this.viewport.scrollToOffset(offset);
+      // Retry after CDK updates the total scrollable height.
+      setTimeout(() => this.viewport.scrollToOffset(offset));
+    }
+    this.updateCurrentSongVisibility();
+  }
+
+  protected updateCurrentSongVisibility(): void {
+    const index = this.currentIndex;
+    const rowTop = index * this.rowHeight;
+    const offset = this.viewport.measureScrollOffset('top');
+    this.currentSongVisible = index >= 0 &&
+      rowTop + this.rowHeight > offset && rowTop < offset + this.viewport.getViewportSize();
+  }
+
+  protected trackByPosition(index: number): number {
+    return index;
+  }
+
+  protected playOrPause(index: number): void {
+    if (this.currentIndex === index) {
+      this.playbackService.playOrPause();
+    } else {
+      this.playbackService.play(index);
+    }
+  }
+
+  protected isTopTrack(song: Song): boolean {
+    return this.libraryService.isTopTrack(song);
+  }
+
+  protected isFavorite(song: Song): boolean {
+    return this.pendingFavorites.get(song.id) ?? this.favoriteIds.has(song.id);
+  }
+
+  protected toggleFavorite(song: Song): void {
+    if (this.pendingFavorites.has(song.id)) {
+      return;
+    }
+    const liked = this.favoriteIds.has(song.id);
+    this.pendingFavorites.set(song.id, !liked);
+    const request = liked ? this.playlistService.unlikeSong(song.id) : this.playlistService.likeSong(song.id);
+    request.pipe(finalize(() => this.pendingFavorites.delete(song.id))).subscribe({
+      error: () => this.notificationService.error(
+        this.translateService.instant(liked ? 'library.song.unlikeNotificationTitle' : 'library.song.likeNotificationTitle'),
+        this.translateService.instant(
+          liked ? 'library.song.unlikeNotificationTextFailure' : 'library.song.likeNotificationTextFailure'
+        ),
+      ),
+    });
+  }
+
+  protected playNext(song: Song): void {
+    this.playbackService.playNext(song);
+  }
+
+  protected switchQueue(index: number): void {
+    this.playbackService.switchListQueueTail(this.queue, index);
+  }
+
+  protected addToQueue(song: Song): void {
+    this.playbackService.addToQueue(song);
+  }
+
+  protected createQueue(song: Song): void {
+    this.playbackService.createQueue(song);
+  }
+
+  protected download(song: Song): void {
+    this.libraryService.downloadSong(song.id);
+  }
+
+  protected addToPlaylist(playlist: Playlist, song: Song): void {
+    this.playlistService.addSongToPlaylist(playlist.id, song.id).subscribe({
+      error: () => this.notificationService.error(
+        this.translateService.instant('library.song.addToPlaylistNotificationTitle'),
+        this.translateService.instant('library.song.addToPlaylistNotificationTextFailure'),
+      ),
+    });
+  }
+
+  protected selectOrCreatePlaylist(song: Song): void {
+    if (this.topPlaylists.length > 0) {
+      const modalRef = this.modal.open(PlaylistAddSongComponent);
+      const component: PlaylistAddSongComponent = modalRef.componentInstance;
+      component.songs = [song];
+    } else {
+      const modalRef = this.modal.open(PlaylistEditComponent);
+      const component: PlaylistEditComponent = modalRef.componentInstance;
+      component.songs = [song];
+    }
+  }
+
+  protected removeSong(index: number): void {
+    this.playbackService.removeFromQueue(index);
+  }
+
+  protected startDrag(index: number): void {
+    this.drag = {queue: this.queue, index};
+  }
+
+  protected dropSong(event: CdkDragDrop<Song[]>): void {
+    const drag = this.drag;
+    this.drag = undefined;
+    if (drag?.queue === this.queue && event.isPointerOverContainer &&
+      event.event.type !== 'touchcancel' && event.currentIndex !== event.previousIndex) {
+      const toIndex = drag.index - event.previousIndex + event.currentIndex;
+      this.playbackService.moveInQueue(drag.index, toIndex);
+    }
+  }
+
+  protected onWheel(event: WheelEvent): void {
+    if (this.drag) {
+      event.preventDefault();
+    }
+  }
+}

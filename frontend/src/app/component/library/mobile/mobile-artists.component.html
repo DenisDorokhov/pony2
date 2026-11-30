@@ -7,8 +7,7 @@
   </div>
   @if (active) {
     <button type="button" class="btn btn-light filter-button" [class.has-filter]="hasFilter"
-            aria-haspopup="dialog" [attr.aria-label]="(hasFilter ? 'mobile.artistFilterActive' : 'mobile.artistFilter') | translate"
-            (click)="showFilters(filterSheet)">
+            aria-haspopup="dialog" (click)="showFilters(filterSheet)">
       <i class="bi bi-sliders" aria-hidden="true"></i>
     </button>
   }
@@ -47,7 +46,7 @@
       <cdk-virtual-scroll-viewport [itemSize]="rowHeight">
         <div class="list-group" role="list">
           <div *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist"
-               class="artist-row list-group-item border-0" role="listitem" [style.height.px]="rowHeight">
+               class="artist-row list-group-item border-0" role="listitem">
             <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
                                [rounded]="!!artist.discoveryData?.avatarExternalImageUrl"></pony-image-loader>
             <div class="artist-label">
@@ -72,8 +71,8 @@
 
 <ng-template #filterSheet let-panel>
   <div class="offcanvas-header">
-    <h2 id="mobile-artist-filter-title" class="offcanvas-title h5">{{ 'mobile.artistFilter' | translate }}</h2>
-    <button type="button" class="btn-close" [attr.aria-label]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+    <h2 class="offcanvas-title h5">{{ 'mobile.artistFilter' | translate }}</h2>
+    <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
   </div>
   <div class="offcanvas-body filter-sheet">
     <form (ngSubmit)="applyFilters(panel)">

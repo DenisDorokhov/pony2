@@ -346,7 +346,7 @@ export class PlaybackService {
   }
 
   private addRandomSongsToQueueIfNeeded() {
-    if (this._currentIndex === this._queue.length - 1) {
+    if (this._currentIndex >= 0 && this._currentIndex === this._queue.length - 1) {
       if (this._mode === PlaybackMode.SHUFFLE) {
         this.addRandomSongsToQueue(PlaybackService.RANDOM_SONGS_COUNT);
       }
@@ -387,16 +387,10 @@ export class PlaybackService {
   moveInQueue(fromIndex: number, toIndex: number): Song {
     if (this._currentIndex === fromIndex) {
       this._currentIndex = toIndex;
-    } else {
-      if (fromIndex > toIndex) {
-        if (this._currentIndex >= toIndex) {
-          this._currentIndex++;
-        }
-      } else if (fromIndex < toIndex) {
-        if (this._currentIndex <= toIndex) {
-          this._currentIndex--;
-        }
-      }
+    } else if (toIndex <= this._currentIndex && this._currentIndex < fromIndex) {
+      this._currentIndex++;
+    } else if (fromIndex < this._currentIndex && this._currentIndex <= toIndex) {
+      this._currentIndex--;
     }
     const fromSong = this._queue[fromIndex];
     moveItemInArray(this._queue, fromIndex, toIndex);
