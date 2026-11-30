@@ -3,6 +3,7 @@ package net.dorokhov.pony2.core.library.service.scan;
 import net.dorokhov.pony2.IntegrationTest;
 import net.dorokhov.pony2.api.library.domain.*;
 import net.dorokhov.pony2.core.library.repository.*;
+import net.dorokhov.pony2.core.library.service.filetree.domain.AudioNode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -12,11 +13,15 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
 import static net.dorokhov.pony2.test.ExternalImageFixtures.saveExternalImage;
+import static net.dorokhov.pony2.test.ReadableAudioDataFixtures.readableAudioData;
 import static net.dorokhov.pony2.test.SongFixtures.song;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class LibraryCleanerIntegrationTest extends IntegrationTest {
 
@@ -24,7 +29,11 @@ public class LibraryCleanerIntegrationTest extends IntegrationTest {
     private LibraryCleaner libraryCleaner;
 
     @Autowired
+    private LibraryImporter libraryImporter;
+    @Autowired
     private ArtistRepository artistRepository;
+    @Autowired
+    private ArtistGenreRepository artistGenreRepository;
     @Autowired
     private AlbumRepository albumRepository;
     @Autowired
@@ -166,6 +175,32 @@ public class LibraryCleanerIntegrationTest extends IntegrationTest {
         assertThat(discoveryJobRepository.findById(job.getId()).orElseThrow().getGenre()).isNull();
         assertThat(discoveryTaskRepository.findById(task.getId()).orElseThrow().getGenre()).isNull();
         assertThat(discoveryTaskRepository.findById(task.getId()).orElseThrow().getResult()).isEqualTo("{}");
+    }
+
+    @Test
+    void shouldDeleteGenreWhenTracksFromDifferentArtistsChangeGenreInSameBatch() {
+        AudioNode firstTrack = mock(AudioNode.class);
+        when(firstTrack.getFile()).thenReturn(new File("first.mp3"));
+        AudioNode secondTrack = mock(AudioNode.class);
+        when(secondTrack.getFile()).thenReturn(new File("second.mp3"));
+        ReadableAudioData firstData = readableAudioData().setSize(10L).setDuration(20L).setBitRate(128L)
+                .setArtist("First Artist").setGenre("Old Genre");
+        ReadableAudioData secondData = readableAudioData().setSize(10L).setDuration(20L).setBitRate(128L)
+                .setArtist("Second Artist").setGenre("Old Genre");
+        Song firstSong = libraryImporter.importAudioData(firstTrack, firstData);
+        Song secondSong = libraryImporter.importAudioData(secondTrack, secondData);
+        String oldGenreId = firstSong.getGenre().getId();
+
+        getTransactionTemplate().executeWithoutResult(status -> {
+            libraryImporter.importAudioData(firstTrack, firstData.setGenre("New Genre"));
+            libraryImporter.importAudioData(secondTrack, secondData.setGenre("New Genre"));
+            libraryImporter.importArtwork(firstTrack);
+        });
+
+        assertThat(genreRepository.existsById(oldGenreId)).isFalse();
+        Genre newGenre = genreRepository.findByName("New Genre");
+        assertThat(artistGenreRepository.findAllArtistIdsByGenreIdIn(List.of(newGenre.getId())))
+                .containsExactlyInAnyOrder(firstSong.getArtist().getId(), secondSong.getArtist().getId());
     }
 
     @ParameterizedTest
