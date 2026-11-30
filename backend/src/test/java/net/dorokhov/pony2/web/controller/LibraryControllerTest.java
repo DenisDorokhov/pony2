@@ -284,6 +284,28 @@ public class LibraryControllerTest extends InstallingIntegrationTest {
     }
 
     @Test
+    public void shouldGetArtistSongsByAlbum() {
+        enableLlm();
+        AuthenticationDto authentication = apiTemplate.authenticateAdmin();
+
+        ResponseEntity<JsonNode> artistResponse = apiTemplate.getRestClient().get()
+                .uri("/api/library/artistSongs/{artistId}", artist1.getId())
+                .header("Authorization", "Bearer " + authentication.getAccessToken())
+                .retrieve()
+                .toEntity(JsonNode.class);
+        ResponseEntity<JsonNode> albumResponse = apiTemplate.getRestClient().get()
+                .uri("/api/library/artistSongs/byAlbum/{albumId}", album1_2.getId())
+                .header("Authorization", "Bearer " + authentication.getAccessToken())
+                .retrieve()
+                .toEntity(JsonNode.class);
+
+        assertThat(artistResponse.getStatusCode()).isSameAs(HttpStatus.OK);
+        assertThat(albumResponse.getStatusCode()).isSameAs(HttpStatus.OK);
+        assertThat(albumResponse.getBody()).isEqualTo(artistResponse.getBody());
+        assertThat(requireNonNull(albumResponse.getBody()).path("albumSongs").size()).isEqualTo(2);
+    }
+
+    @Test
     public void shouldIncludeEmptyDiscoveryDataInArtistSongsResponse() {
         enableLlm();
         AuthenticationDto authentication = apiTemplate.authenticateAdmin();
@@ -691,6 +713,25 @@ public class LibraryControllerTest extends InstallingIntegrationTest {
         assertThat(response.getBody()).satisfies(error -> {
             assertThat(error.getCode()).isSameAs(Code.NOT_FOUND);
             assertThat(error.getArguments().get(0)).isEqualTo("Artist");
+            assertThat(error.getArguments().get(1)).isEqualTo("1000");
+        });
+    }
+
+    @Test
+    public void shouldFailGettingArtistSongsByAlbumIfAlbumIsNotFound() {
+
+        AuthenticationDto authentication = apiTemplate.authenticateAdmin();
+
+        ResponseEntity<ErrorDto> response = apiTemplate.getRestClient().get()
+                .uri("/api/library/artistSongs/byAlbum/1000")
+                .header("Authorization", "Bearer " + authentication.getAccessToken())
+                .retrieve()
+                .toEntity(ErrorDto.class);
+
+        assertThat(response.getStatusCode()).isSameAs(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).satisfies(error -> {
+            assertThat(error.getCode()).isSameAs(Code.NOT_FOUND);
+            assertThat(error.getArguments().get(0)).isEqualTo("Album");
             assertThat(error.getArguments().get(1)).isEqualTo("1000");
         });
     }

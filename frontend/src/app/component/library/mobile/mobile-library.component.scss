@@ -26,10 +26,16 @@
   height: 44px;
   padding: 0;
   font-size: 20px;
+}
 
-  &::after {
-    display: none;
-  }
+.settings-sheet {
+  padding-top: 0;
+  padding-bottom: max(var(--bs-offcanvas-padding-y), env(safe-area-inset-bottom));
+}
+
+.settings-option {
+  width: 100%;
+  min-height: 44px;
 }
 
 .mobile-content {
@@ -39,6 +45,11 @@
   @starting-style {
     opacity: 0;
   }
+}
+
+.detail-content {
+  display: flex;
+  flex-direction: column;
 }
 
 .library-sections {

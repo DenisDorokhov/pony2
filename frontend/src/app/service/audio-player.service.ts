@@ -107,42 +107,54 @@ export class AudioPlayer {
   }
 
   private unloadHowl() {
-    if (this.howl) {
-      this.howl.unload();
-      this.howl = undefined;
-    }
+    const howl = this.howl;
+    this.howl = undefined;
+    howl?.unload();
   }
 
   private loadHowlForSong(song: Song) {
     this.lastSeekValue = undefined;
     this.unloadHowl();
     this.firePlaybackEvent(PlaybackState.LOADING, song);
-    this.howl = new Howl({
+    // Howler can deliver callbacks after the previous sound was unloaded.
+    const howl = new Howl({
       src: [song.audioUrl],
       format: [song.fileExtension],
       html5: true,
       onload: () => {
-        this.firePlaybackEvent(PlaybackState.PLAYING, song, 0);
+        if (this.howl === howl) {
+          this.firePlaybackEvent(PlaybackState.PLAYING, song, 0);
+        }
       },
       onloaderror: (_, error) => {
-        console.error('Audio could not be loaded: ' + JSON.stringify(error));
-        this.firePlaybackEvent(PlaybackState.ERROR, song);
+        if (this.howl === howl) {
+          console.error('Audio could not be loaded: ' + JSON.stringify(error));
+          this.firePlaybackEvent(PlaybackState.ERROR, song);
+        }
       },
       onplay: () => {
-        this.firePlaybackEvent(PlaybackState.PLAYING, song, this.lastPlaybackEvent.progress);
+        if (this.howl === howl) {
+          this.firePlaybackEvent(PlaybackState.PLAYING, song, this.lastPlaybackEvent.progress);
+        }
       },
       onplayerror: (_, error) => {
-        console.error('Playback failed: ' + JSON.stringify(error));
-        this.firePlaybackEvent(PlaybackState.ERROR, song, this.lastPlaybackEvent.progress);
+        if (this.howl === howl) {
+          console.error('Playback failed: ' + JSON.stringify(error));
+          this.firePlaybackEvent(PlaybackState.ERROR, song, this.lastPlaybackEvent.progress);
+        }
       },
       onend: () => {
-        this.firePlaybackEvent(PlaybackState.ENDED, song, this.lastPlaybackEvent.progress);
+        if (this.howl === howl) {
+          this.firePlaybackEvent(PlaybackState.ENDED, song, this.lastPlaybackEvent.progress);
+        }
       },
       onpause: () => {
-        // Workaround for duplicate Howler events.
-        this.firePlaybackEvent(PlaybackState.PAUSED, song, this.lastPlaybackEvent.progress);
+        if (this.howl === howl) {
+          this.firePlaybackEvent(PlaybackState.PAUSED, song, this.lastPlaybackEvent.progress);
+        }
       }
     });
+    this.howl = howl;
     // Workaround for Howler bug: https://github.com/goldfire/howler.js/issues/1175
     if (navigator && navigator.mediaSession) {
       navigator.mediaSession.setActionHandler('play', () => {

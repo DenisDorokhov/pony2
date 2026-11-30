@@ -1,0 +1,153 @@
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {ActivatedRoute, NavigationEnd, NavigationSkipped, NavigationSkippedCode, Router} from '@angular/router';
+import {catchError, EMPTY, filter, map, merge, Observable, startWith, switchMap} from 'rxjs';
+import {LoadingState} from '../../../domain/common.model';
+import {AlbumSongs, ArtistSongs, Song} from '../../../domain/library.model';
+import {AlbumSortingOrder, LibraryService} from '../../../service/library.service';
+import {PlaybackMode, PlaybackService} from '../../../service/playback.service';
+import {MobileAlbumComponent} from './mobile-album.component';
+import {MobileArtistComponent} from './mobile-artist.component';
+
+@Component({
+  imports: [MobileAlbumComponent, MobileArtistComponent],
+  templateUrl: './mobile-artist-route.component.html',
+  styles: ':host { display: flex; flex: 1; flex-direction: column; min-height: 0; }',
+})
+export class MobileArtistRouteComponent implements OnInit {
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly libraryService = inject(LibraryService);
+  private readonly playbackService = inject(PlaybackService);
+  private readonly destroyRef = inject(DestroyRef);
+  private requestedSongId: string | undefined;
+
+  protected artistSongs: ArtistSongs | undefined;
+  protected albumSongs: AlbumSongs | undefined;
+  protected albumId: string | null = null;
+  protected selectedSongId: string | null = null;
+  protected navigationId = 0;
+  protected loadingState = LoadingState.LOADING;
+  protected sort = AlbumSortingOrder.YEAR_DESCENDING;
+  protected artistScrollOffset = 0;
+
+  ngOnInit(): void {
+    this.libraryService.observeAlbumSortingOrder().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(sort => {
+      this.sort = sort;
+      if (this.artistSongs) {
+        this.libraryService.sortArtistSongs(this.artistSongs);
+      }
+    });
+    this.router.events.pipe(
+      filter((event): event is NavigationSkipped => event instanceof NavigationSkipped &&
+        event.code === NavigationSkippedCode.IgnoredSameUrlNavigation &&
+        this.router.currentNavigation()?.extras.info === 'selectCurrentSong'),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(event => {
+      this.navigationId = event.id;
+      this.requestedSongId = undefined;
+      this.selectSong();
+    });
+    merge(
+      this.router.events.pipe(filter(event => event instanceof NavigationEnd), startWith(undefined), map(() => false)),
+      this.libraryService.observeRefreshRequest().pipe(map(() => true)),
+    ).pipe(
+      switchMap(refresh => this.loadArtistSongs(refresh)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(artistSongs => {
+      for (const album of artistSongs.albumSongs) {
+        album.songs.sort(Song.compare);
+      }
+      const albumWasLoaded = !!this.albumSongs;
+      this.artistSongs = artistSongs;
+      this.updateAlbumSongs();
+      if (!albumWasLoaded) {
+        this.selectSong();
+      }
+      this.loadingState = LoadingState.LOADED;
+    });
+  }
+
+  private loadArtistSongs(refresh: boolean): Observable<ArtistSongs> {
+    const params = this.route.snapshot.paramMap;
+    const artistId = params.get('artistId');
+    const albumId = params.get('albumId');
+    if (!refresh) {
+      const navigation = this.router.lastSuccessfulNavigation();
+      const songId: unknown = navigation?.extras.state?.['songId'];
+      this.requestedSongId = typeof songId === 'string' ? songId : undefined;
+      this.navigationId = navigation?.id ?? 0;
+      this.albumId = albumId;
+      this.updateAlbumSongs();
+      if (this.albumSongs || (artistId && this.artistSongs?.artist.id === artistId)) {
+        this.selectSong();
+        return EMPTY;
+      }
+      this.loadingState = LoadingState.LOADING;
+      this.artistScrollOffset = 0;
+      this.artistSongs = undefined;
+      this.albumSongs = undefined;
+      this.selectedSongId = null;
+    }
+    const request = albumId ? this.libraryService.getArtistSongsByAlbumId(albumId) :
+      this.libraryService.getArtistSongs(artistId!);
+    return request.pipe(catchError(() => {
+      this.loadingState = this.artistSongs ? LoadingState.LOADED : LoadingState.ERROR;
+      return EMPTY;
+    }));
+  }
+
+  private updateAlbumSongs(): void {
+    this.albumSongs = this.artistSongs?.albumSongs.find(album => album.album.id === this.albumId);
+  }
+
+  private selectSong(): void {
+    const songs = this.albumSongs?.songs;
+    const currentSongId = this.playbackService.currentSong?.id;
+    this.selectedSongId = songs?.find(song => song.id === this.requestedSongId)?.id ??
+      songs?.find(song => song.id === currentSongId)?.id ?? null;
+  }
+
+  protected changeSort(sort: AlbumSortingOrder): void {
+    this.libraryService.updateAlbumSortingOrder(sort);
+  }
+
+  protected playArtist(song?: Song): void {
+    const songs = this.collectArtistSongs();
+    if (songs.length) {
+      const index = song ? songs.findIndex(next => next.id === song.id) : 0;
+      this.playbackService.switchQueue(songs, Math.max(0, index));
+    }
+  }
+
+  private collectArtistSongs(): Song[] {
+    return this.artistSongs?.albumSongs.flatMap(album => album.songs) ?? [];
+  }
+
+  protected switchQueue(song: Song): void {
+    const songs = this.collectArtistSongs();
+    const index = songs.findIndex(next => next.id === song.id);
+    if (index >= 0) {
+      this.playbackService.switchListQueueTail(songs, index);
+    }
+  }
+
+  protected startArtistShuffle(): void {
+    this.playRandomArtistSongAndSwitchMode(PlaybackMode.SHUFFLE);
+  }
+
+  protected startArtistRadio(): void {
+    this.playRandomArtistSongAndSwitchMode(PlaybackMode.RADIO);
+  }
+
+  private playRandomArtistSongAndSwitchMode(mode: PlaybackMode): void {
+    const songs = this.collectArtistSongs();
+    if (songs.length) {
+      const index = Math.floor(Math.random() * songs.length);
+      this.playbackService.mode = PlaybackMode.NORMAL;
+      this.playbackService.switchQueue(songs, index);
+      this.playbackService.mode = mode;
+    }
+  }
+}

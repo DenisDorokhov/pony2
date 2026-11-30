@@ -38,6 +38,11 @@ public class LibraryController implements ErrorHandlingController {
         return libraryFacade.getArtistSongs(artistId);
     }
 
+    @GetMapping("/api/library/artistSongs/byAlbum/{albumId}")
+    public ArtistSongsDto getArtistSongsByAlbum(@PathVariable String albumId) throws ObjectNotFoundException {
+        return libraryFacade.getArtistSongsByAlbum(albumId);
+    }
+
     @GetMapping("/api/library/artistBiography/{artistId}")
     public ArtistBiographyDto getArtistBiography(@PathVariable String artistId) throws ObjectNotFoundException {
         return libraryFacade.getArtistBiography(artistId);

@@ -73,6 +73,11 @@
   padding: 4.5px;
   border-radius: 9px;
   background: transparent;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active, &.pressed {
+    background-color: var(--bs-secondary-bg);
+  }
 
   pony-image-loader {
     flex: 0 0 42px;

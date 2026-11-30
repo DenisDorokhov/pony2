@@ -42,26 +42,30 @@
   }
 
   <div class="artists-list" [hidden]="filteredArtists.length === 0">
-    <div class="artists-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller>
+    <div class="artists-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
+         (pointerup)="pressedArtistId = undefined" (pointercancel)="pressedArtistId = undefined">
       <cdk-virtual-scroll-viewport [itemSize]="rowHeight">
         <div class="list-group" role="list">
-          <div *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist"
-               class="artist-row list-group-item border-0" role="listitem">
-            <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
-                               [rounded]="!!artist.discoveryData?.avatarExternalImageUrl"></pony-image-loader>
-            <div class="artist-label">
-              <div class="d-flex align-items-center gap-1">
-                <strong class="artist-name text-truncate">{{ artist.name | ponyUnknownArtist }}</strong>
-                @if (showNewIndicator(artist)) {
-                  <span class="new-indicator">{{ 'shared.newLabel' | translate }}</span>
+          <div *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist" role="listitem">
+            <a class="artist-row list-group-item border-0 text-decoration-none"
+               [routerLink]="['/library/mobile/artist', artist.id]" [class.pressed]="pressedArtistId === artist.id"
+               (pointerdown)="pressArtist($event, artist.id)">
+              <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
+                                 [rounded]="!!artist.discoveryData?.avatarExternalImageUrl"></pony-image-loader>
+              <div class="artist-label">
+                <div class="d-flex align-items-center gap-1">
+                  <strong class="artist-name text-truncate">{{ artist.name | ponyUnknownArtist }}</strong>
+                  @if (showNewIndicator(artist)) {
+                    <span class="new-indicator">{{ 'shared.newLabel' | translate }}</span>
+                  }
+                </div>
+                @let genreName = artist.genres.at(0)?.name;
+                @let countryName = artistCountry(artist);
+                @if (genreName || countryName) {
+                  <div class="artist-details small text-body-secondary text-truncate">{{ genreName }}@if (genreName && countryName) { · }{{ countryName }}</div>
                 }
               </div>
-              @let genreName = artist.genres.at(0)?.name;
-              @let countryName = artistCountry(artist);
-              @if (genreName || countryName) {
-                <div class="artist-details small text-body-secondary text-truncate">{{ genreName }}@if (genreName && countryName) { · }{{ countryName }}</div>
-              }
-            </div>
+            </a>
           </div>
         </div>
       </cdk-virtual-scroll-viewport>
@@ -72,7 +76,7 @@
 <ng-template #filterSheet let-panel>
   <div class="offcanvas-header">
     <h2 class="offcanvas-title h5">{{ 'mobile.artistFilter' | translate }}</h2>
-    <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+    <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
   </div>
   <div class="offcanvas-body filter-sheet">
     <form (ngSubmit)="applyFilters(panel)">

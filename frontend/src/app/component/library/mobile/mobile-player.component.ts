@@ -4,11 +4,10 @@ import {
 import {NgTemplateOutlet} from '@angular/common';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
-import {NgbDropdownModule, NgbModal, NgbModalRef, NgbOffcanvas, NgbOffcanvasRef} from '@ng-bootstrap/ng-bootstrap';
+import {NgbActiveOffcanvas, NgbOffcanvas, NgbOffcanvasRef} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {finalize, merge, take} from 'rxjs';
-import {PlaylistDto} from '../../../domain/library.dto';
-import {Playlist, Song} from '../../../domain/library.model';
+import {finalize, take} from 'rxjs';
+import {Song} from '../../../domain/library.model';
 import {UnknownAlbumPipe} from '../../../pipe/unknown-album.pipe';
 import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../../pipe/unknown-song.pipe';
@@ -20,12 +19,11 @@ import {PlaybackMode, PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
-import {PlaylistAddSongComponent} from '../modal/playlist-add-song.component';
-import {PlaylistEditComponent} from '../modal/playlist-edit.component';
+import {MobilePlaylistAddSongComponent} from './mobile-playlist-add-song.component';
 
 @Component({
   imports: [
-    ErrorIndicatorComponent, ImageLoaderComponent, NgbDropdownModule, NgTemplateOutlet,
+    ErrorIndicatorComponent, ImageLoaderComponent, NgTemplateOutlet,
     RouterLink, TranslateModule, UnknownAlbumPipe, UnknownArtistPipe, UnknownSongPipe
   ],
   selector: 'pony-mobile-player',
@@ -41,7 +39,6 @@ export class MobilePlayerComponent implements OnInit, OnChanges, OnDestroy {
   private readonly translateService = inject(TranslateService);
   private readonly pageTitleService = inject(PageTitleService);
   private readonly offcanvas = inject(NgbOffcanvas);
-  private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
 
   @Input() expanded = false;
@@ -52,26 +49,19 @@ export class MobilePlayerComponent implements OnInit, OnChanges, OnDestroy {
   private player!: TemplateRef<unknown>;
 
   private panel: NgbOffcanvasRef | undefined;
+  private sheet: NgbOffcanvasRef | undefined;
   private panelClosing = false;
-  private dialog: NgbModalRef | undefined;
   private queue: Song[] = [];
   private state = PlaybackState.STOPPED;
   private seekProgress: number | undefined;
 
-  protected readonly modes = [
-    {value: PlaybackMode.NORMAL, icon: 'bi-vinyl-fill', label: 'library.toolbar.normalModeButton'},
-    {value: PlaybackMode.SHUFFLE, icon: 'bi-shuffle', label: 'library.toolbar.shuffleModeButton'},
-    {value: PlaybackMode.RADIO, icon: 'bi-broadcast-pin', label: 'library.toolbar.radioModeButton'},
-    {value: PlaybackMode.REPEAT_ONE, icon: 'bi-repeat-1', label: 'library.toolbar.repeatOneModeButton'},
-    {value: PlaybackMode.REPEAT_ALL, icon: 'bi-repeat', label: 'library.toolbar.repeatAllModeButton'},
-  ];
-  protected mode = this.modes[0];
+  protected readonly PlaybackMode = PlaybackMode;
+  protected playbackMode = this.playbackService.mode;
   protected song: Song | undefined;
-  protected artworkUrl: string | undefined;
   protected progress = 0;
   protected isLikedSong = false;
   protected favoritePending = false;
-  protected topPlaylists: Playlist[] = [];
+  protected actionSong: Song | undefined;
 
   protected get isPlaying(): boolean {
     return this.state === PlaybackState.PLAYING;
@@ -113,14 +103,10 @@ export class MobilePlayerComponent implements OnInit, OnChanges, OnDestroy {
     this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(event => this.handlePlaybackEvent(event));
     this.playbackService.observeQueue().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(queue => this.queue = queue);
-    this.playbackService.observeMode().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(mode => {
-      this.mode = this.modes.find(next => next.value === mode) ?? this.modes[0];
-    });
+    this.playbackService.observeMode().pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(mode => this.playbackMode = mode);
     this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refreshLikeState());
-    this.playlistService.observePlaylists().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.topPlaylists = this.playlistService.getTopPlaylists(PlaylistDto.Type.NORMAL);
-    });
     this.updatePlayer();
   }
 
@@ -142,6 +128,7 @@ export class MobilePlayerComponent implements OnInit, OnChanges, OnDestroy {
           panelClass: 'h-100 border-0',
           ariaLabelledBy: 'mobile-player-title',
           backdrop: false,
+          keyboard: false,
           beforeDismiss: () => {
             this.closePlayer.emit();
             return false;
@@ -159,11 +146,17 @@ export class MobilePlayerComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private hidePlayer(): void {
-    this.dialog?.close();
+    this.sheet?.close();
     if (this.panel && !this.panelClosing) {
       this.panelClosing = true;
       this.seekProgress = undefined;
       this.panel.close();
+    }
+  }
+
+  protected closePlayerOnEscape(): void {
+    if (!this.sheet) {
+      this.closePlayer.emit();
     }
   }
 
@@ -193,8 +186,23 @@ export class MobilePlayerComponent implements OnInit, OnChanges, OnDestroy {
     this.playbackService.switchToNextSong();
   }
 
-  protected setPlaybackMode(mode: PlaybackMode): void {
+  protected setPlaybackMode(mode: PlaybackMode, panel: NgbActiveOffcanvas): void {
     this.playbackService.mode = mode;
+    panel.close();
+  }
+
+  protected showSongActions(template: TemplateRef<unknown>, song: Song, container: HTMLElement): void {
+    this.actionSong = song;
+    this.showSheet(template, container);
+  }
+
+  protected showSheet(template: TemplateRef<unknown>, container: HTMLElement): void {
+    this.sheet = this.offcanvas.open(template, {
+      container,
+      position: 'bottom',
+      panelClass: 'h-auto rounded-top-4',
+    });
+    this.sheet.hidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.sheet = undefined);
   }
 
   protected previewSeek(progress: number): void {
@@ -234,19 +242,6 @@ export class MobilePlayerComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
-  protected openArtwork(template: TemplateRef<unknown>, artworkUrl: string | undefined): void {
-    if (artworkUrl) {
-      this.artworkUrl = artworkUrl;
-      this.trackDialog(this.modal.open(template, {centered: true, ariaLabelledBy: 'mobile-player-artwork-title'}));
-    }
-  }
-
-  private trackDialog(dialog: NgbModalRef): void {
-    this.dialog = dialog;
-    merge(dialog.closed, dialog.dismissed).pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.dialog = undefined);
-  }
-
   protected playNext(song: Song): void {
     this.playbackService.playNext(song);
   }
@@ -267,26 +262,18 @@ export class MobilePlayerComponent implements OnInit, OnChanges, OnDestroy {
     this.libraryService.downloadSong(song.id);
   }
 
-  protected selectOrCreatePlaylist(song: Song): void {
-    if (this.topPlaylists.length > 0) {
-      const modalRef = this.modal.open(PlaylistAddSongComponent);
-      const component: PlaylistAddSongComponent = modalRef.componentInstance;
-      component.songs = [song];
-      this.trackDialog(modalRef);
-    } else {
-      const modalRef = this.modal.open(PlaylistEditComponent);
-      const component: PlaylistEditComponent = modalRef.componentInstance;
-      component.songs = [song];
-      this.trackDialog(modalRef);
-    }
-  }
-
-  protected addToPlaylist(playlist: Playlist, song: Song): void {
-    this.playlistService.addSongToPlaylist(playlist.id, song.id).subscribe({
-      error: () => this.notificationService.error(
-        this.translateService.instant('library.song.addToPlaylistNotificationTitle'),
-        this.translateService.instant('library.song.addToPlaylistNotificationTextFailure')
-      ),
+  protected selectPlaylist(song: Song, container: HTMLElement): void {
+    this.sheet?.hidden.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.expanded) {
+        this.sheet = this.offcanvas.open(MobilePlaylistAddSongComponent, {
+          container,
+          position: 'bottom',
+          panelClass: 'h-auto rounded-top-4',
+        });
+        (this.sheet.componentInstance as MobilePlaylistAddSongComponent).songs = [song];
+        this.sheet.hidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.sheet = undefined);
+      }
     });
+    this.sheet?.close();
   }
 }

@@ -1,0 +1,147 @@
+<header class="album-topbar">
+  <a class="btn back-link" [routerLink]="albumSongs ? ['/library/mobile/artist', albumSongs.album.artist.id] : '/library/mobile'">
+    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
+    @if (albumSongs) {
+      <span class="text-truncate">{{ albumSongs.album.name | ponyUnknownAlbum }}</span>
+      @if (albumSongs.album.year) {
+        <span class="flex-shrink-0 text-nowrap">({{ albumSongs.album.year }})</span>
+      }
+    } @else {
+      <span class="text-truncate">{{ 'library.album.unknownLabel' | translate }}</span>
+    }
+  </a>
+</header>
+
+<div #scroller class="album-scroll" data-pony-image-loader-scroller (scroll)="rememberScroll(scroller)">
+  @if (loadingState === LoadingState.LOADING) {
+    <pony-loading-indicator />
+  } @else if (loadingState === LoadingState.LOADED && albumSongs) {
+    <div class="album-heading">
+      <div class="album-artwork">
+        @if (albumSongs.album.largeArtworkUrl) {
+          <button type="button" class="btn artwork-link" [title]="'artwork.header' | translate"
+                  (click)="openArtwork(albumSongs.album)">
+            <pony-image-loader [url]="albumSongs.album.largeArtworkUrl" aria-hidden="true" />
+          </button>
+        } @else {
+          <pony-image-loader />
+        }
+      </div>
+      <div class="album-info">
+        <h1 class="h2 mb-1">{{ albumSongs.album.name | ponyUnknownAlbum }}</h1>
+        <p class="album-statistics mb-0">
+          @if (albumSongs.album.discoveryData.effectiveReleaseType !== releaseTypes.UNKNOWN) {
+            <span class="release-type" [class]="albumSongs.album.discoveryData.effectiveReleaseType.toLowerCase()">{{
+              albumSongs.album.discoveryData.effectiveReleaseType === releaseTypes.COMPILATION ? 'COMP' : albumSongs.album.discoveryData.effectiveReleaseType
+            }}</span>
+          }
+          @if (isNew) {
+            <span class="new-indicator">{{ 'shared.newLabel' | translate }}</span>
+          }
+          @if (albumSongs.album.year) {
+            <span>{{ albumSongs.album.year }} ·</span>
+          }
+          <span>{{ 'library.album.sizeLabel' | translate:{songCount: albumSongs.songs.length, duration} }}</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="album-controls">
+      <a class="btn artist-link" [routerLink]="['/library/mobile/artist', albumSongs.album.artist.id]">
+        <pony-image-loader [url]="albumSongs.album.artist.discoveryData?.avatarExternalImageUrl || albumSongs.album.artist.smallArtworkUrl"
+                           [rounded]="!!albumSongs.album.artist.discoveryData?.avatarExternalImageUrl" />
+        <span class="text-truncate">{{ albumSongs.album.artist.name | ponyUnknownArtist }}</span>
+      </a>
+      <pony-mobile-album-actions [albumSongs]="albumSongs" (switchQueueRequested)="switchQueueRequested.emit($event)" />
+      <button type="button" class="btn btn-light album-play" [disabled]="!albumSongs.songs.length"
+              [title]="(isFirstSongPlaying ? 'mobile.pause' : 'mobile.play') | translate"
+              (click)="playAlbum(albumSongs)">
+        <i class="bi" [class.bi-play-fill]="!isFirstSongPlaying" [class.bi-pause-fill]="isFirstSongPlaying" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <section class="album-tracks">
+      @for (disc of discs; track disc.number) {
+        @if (discs.length > 1 || disc.number !== 1) {
+          <h3 class="h6 mt-3 mb-2">{{ 'library.album.discLabel' | translate:{discNumber: disc.number} }}</h3>
+        }
+        <ul class="p-0 mb-0">
+          @for (song of disc.songs; track song.id; let index = $index) {
+            @let liked = isFavorite(song);
+            <li class="album-song-row" [class.current]="currentSong?.id === song.id" [class.selected]="selectedSongId === song.id">
+              <button type="button" class="btn album-song" (click)="playSong(song)">
+                <span class="track-number">
+                  @if (currentSong?.id === song.id) {
+                    <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying" aria-hidden="true"></i>
+                  } @else {
+                    {{ song.trackNumber || index + 1 }}
+                  }
+                </span>
+                <span class="track-label">
+                  <strong class="d-block text-truncate">{{ song.name | ponyUnknownSong }}</strong>
+                  <span class="track-artist d-flex align-items-center gap-1">
+                    <span class="text-truncate">{{ song.artistName | ponyUnknownArtist }}</span>
+                    @if (isTopTrack(song)) {
+                      <i class="bi bi-fire top-track-icon" aria-hidden="true"></i>
+                    }
+                  </span>
+                </span>
+              </button>
+              <button type="button" class="btn favorite-button" [class.liked]="liked"
+                      [title]="(liked ? 'library.song.likedSongButtonTooltip' : 'library.song.notLikedSongButtonTooltip') | translate"
+                      [disabled]="pendingFavorites.has(song.id)" (click)="toggleFavorite(song)">
+                <i class="bi" [class.bi-star-fill]="liked" [class.bi-star]="!liked" aria-hidden="true"></i>
+              </button>
+              <span class="track-duration text-truncate">{{ song.durationInMinutes }}</span>
+              <button type="button" class="btn options-button" (click)="showSongActions(songActions)"
+                      [title]="'mobile.songActions' | translate:{name: (song.name | ponyUnknownSong)}">
+                <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+              </button>
+              <ng-template #songActions let-panel>
+                <div class="offcanvas-header gap-2">
+                  <pony-image-loader class="sheet-artwork" [url]="song.album.smallArtworkUrl" aria-hidden="true" />
+                  <h2 class="offcanvas-title h5 text-truncate">{{ song.name | ponyUnknownSong }}</h2>
+                  <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
+                          (click)="panel.dismiss()"></button>
+                </div>
+                <div class="offcanvas-body actions-sheet">
+                  <div class="list-group">
+                    <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
+                            (click)="panel.close(); playNext(song)">
+                      <i class="bi bi-play-circle-fill me-2" aria-hidden="true"></i>{{ 'library.song.playNext' | translate }}
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
+                            (click)="panel.close(); addToQueue(song)">
+                      <i class="bi bi-plus-circle me-2" aria-hidden="true"></i>{{ 'library.song.addToQueue' | translate }}
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
+                            (click)="panel.close(); switchQueueRequested.emit(song)">
+                      <i class="bi bi-sign-merge-right me-2" aria-hidden="true"></i>{{ 'library.song.switchQueue' | translate }}
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
+                            (click)="panel.close(); createQueue(song)">
+                      <i class="bi bi-plus me-2" aria-hidden="true"></i>{{ 'library.song.createQueue' | translate }}
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
+                            (click)="selectOrCreatePlaylist(song, panel)">
+                      <i class="bi bi-music-note-list me-2" aria-hidden="true"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
+                            (click)="panel.close(); download(song)">
+                      <i class="bi bi-download me-2" aria-hidden="true"></i>{{ 'library.song.download' | translate }}
+                    </button>
+                  </div>
+                </div>
+              </ng-template>
+            </li>
+          }
+        </ul>
+      } @empty {
+        <pony-no-content-indicator [message]="'mobile.noSongs' | translate" />
+      }
+    </section>
+  } @else {
+    <pony-error-indicator />
+  }
+</div>

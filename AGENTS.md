@@ -52,6 +52,11 @@
 - Use only Playwright with isolated browser sessions for browser tasks. Do not use or control the user's desktop browser or personal browser profiles.
 - If controlling a browser on the user's computer is necessary, first explain why Playwright is insufficient and ask for the user's permission. Proceed only after receiving explicit permission.
 
+# Git reviews in IntelliJ IDEA
+
+- Review the full working-tree diff against `HEAD`, including relevant untracked files.
+- Ignore the staged and unstaged split during reviews. Inspect the Git index separately only when the user asks about staged changes or asks you to create a commit.
+
 # Strict scope control
 
 - Implement exactly what the user explicitly requests.

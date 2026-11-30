@@ -243,7 +243,15 @@ export class LibraryService {
   }
 
   getArtistSongs(artist: string): Observable<ArtistSongs> {
-    return this.httpClient.get<ArtistSongsDto>(`/api/library/artistSongs/${artist}`)
+    return this.getArtistSongsFromUrl(`/api/library/artistSongs/${artist}`);
+  }
+
+  getArtistSongsByAlbumId(albumId: string): Observable<ArtistSongs> {
+    return this.getArtistSongsFromUrl(`/api/library/artistSongs/byAlbum/${albumId}`);
+  }
+
+  private getArtistSongsFromUrl(url: string): Observable<ArtistSongs> {
+    return this.httpClient.get<ArtistSongsDto>(url)
       .pipe(
         map(artistSongsDto => {
           const artistSongs = new ArtistSongs(artistSongsDto);

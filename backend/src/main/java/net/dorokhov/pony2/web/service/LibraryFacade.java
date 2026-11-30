@@ -78,14 +78,25 @@ public class LibraryFacade {
         if (artist == null) {
             throw new ObjectNotFoundException(Artist.class, artistId);
         }
+        return toArtistSongsDto(artist);
+    }
+
+    private ArtistSongsDto toArtistSongsDto(Artist artist) {
         boolean admin = isAdmin();
         return ArtistSongsDto.of(
                 artist,
-                libraryService.getArtistDiscoveryData(artistId).orElse(null),
+                libraryService.getArtistDiscoveryData(artist.getId()).orElse(null),
                 album -> AlbumSongsDto.of(
                         album,
                         libraryService.getAlbumDiscoveryData(album.getId()).orElse(null),
                         admin));
+    }
+
+    @Transactional(readOnly = true)
+    public ArtistSongsDto getArtistSongsByAlbum(String albumId) throws ObjectNotFoundException {
+        Album album = libraryService.getAlbumById(albumId)
+                .orElseThrow(() -> new ObjectNotFoundException(Album.class, albumId));
+        return toArtistSongsDto(album.getArtist());
     }
 
     @Transactional(readOnly = true)

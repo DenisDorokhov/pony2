@@ -1,8 +1,30 @@
-<header class="queue-header">
-  <h2 class="mb-0">{{ 'queue.header' | translate }}</h2>
-  @if (queue.length) {
-    <p class="small text-body-secondary mb-0">{{ 'queue.sizeLabel' | translate:{songCount: queue.length, duration} }}</p>
-  }
+<header class="queue-header" [class.scrolled]="queueScrolled">
+  <div>
+    <h2 class="mb-0">{{ 'queue.header' | translate }}</h2>
+    @if (queue.length) {
+      <p class="small text-body-secondary mb-0">{{ 'queue.sizeLabel' | translate:{songCount: queue.length, duration} }}</p>
+    }
+  </div>
+  <button type="button" class="btn btn-light playback-mode-button" [title]="'mobile.playbackMode' | translate"
+          (click)="showPlaybackModes(modeSheet)">
+    @switch (playbackMode) {
+      @case (PlaybackMode.NORMAL) {
+        <i class="bi bi-vinyl-fill" aria-hidden="true"></i>
+      }
+      @case (PlaybackMode.REPEAT_ALL) {
+        <i class="bi bi-repeat" aria-hidden="true"></i>
+      }
+      @case (PlaybackMode.REPEAT_ONE) {
+        <i class="bi bi-repeat-1" aria-hidden="true"></i>
+      }
+      @case (PlaybackMode.SHUFFLE) {
+        <i class="bi bi-shuffle" aria-hidden="true"></i>
+      }
+      @case (PlaybackMode.RADIO) {
+        <i class="bi bi-broadcast-pin" aria-hidden="true"></i>
+      }
+    }
+  </button>
 </header>
 
 @if (!queue.length) {
@@ -43,45 +65,11 @@
         <i class="bi" [class.bi-star-fill]="liked" [class.bi-star]="!liked" aria-hidden="true"></i>
       </button>
       <span class="queue-duration text-body-secondary text-truncate">{{ song.durationInMinutes }}</span>
-      <div ngbDropdown ponyDropdownCloseOnScroll container="body" placement="bottom-end">
-        <button type="button" class="btn options-button" ngbDropdownToggle
-                (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
-          <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
-        </button>
-        <div ngbDropdownMenu>
-          <button type="button" ngbDropdownItem (click)="playNext(song)">
-            <i class="bi bi-play-circle-fill me-2" aria-hidden="true"></i>{{ 'library.song.playNext' | translate }}
-          </button>
-          <button type="button" ngbDropdownItem (click)="switchQueue(i)">
-            <i class="bi bi-sign-merge-right-fill me-2" aria-hidden="true"></i>{{ 'library.song.switchQueue' | translate }}
-          </button>
-          <button type="button" ngbDropdownItem (click)="addToQueue(song)">
-            <i class="bi bi-plus-circle-fill me-2" aria-hidden="true"></i>{{ 'library.song.addToQueue' | translate }}
-          </button>
-          <button type="button" ngbDropdownItem (click)="createQueue(song)">
-            <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>{{ 'library.song.createQueue' | translate }}
-          </button>
-          <button type="button" ngbDropdownItem (click)="download(song)">
-            <i class="bi bi-download me-2" aria-hidden="true"></i>{{ 'library.song.download' | translate }}
-          </button>
-          @if (topPlaylists.length > 0) {
-            <hr class="dropdown-divider">
-            @for (playlist of topPlaylists; track playlist.id) {
-              <button type="button" class="text-truncate" ngbDropdownItem (click)="addToPlaylist(playlist, song)">
-                <i class="bi bi-file-plus me-2" aria-hidden="true"></i>{{ 'library.song.addToPlaylist' | translate:{name: playlist.name} }}
-              </button>
-            }
-          }
-          <hr class="dropdown-divider">
-          <button type="button" ngbDropdownItem (click)="selectOrCreatePlaylist(song)">
-            <i class="bi bi-music-note-list me-2" aria-hidden="true"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
-          </button>
-          <hr class="dropdown-divider">
-          <button type="button" ngbDropdownItem (click)="removeSong(i)">
-            <i class="bi bi-x-circle me-2" aria-hidden="true"></i>{{ 'largeSong.removeSongButton' | translate }}
-          </button>
-        </div>
-      </div>
+      <button type="button" class="btn options-button" [title]="'mobile.songActions' | translate:{name: name}"
+              (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
+              (click)="showSongActions(songSheet, song, i)">
+        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+      </button>
     </div>
   </div>
 </cdk-virtual-scroll-viewport>
@@ -91,3 +79,95 @@
     {{ 'queue.scrollToCurrentSongButton' | translate }}
   </button>
 </span>
+
+<ng-template #songSheet let-panel>
+  @if (songActions; as selection) {
+    <div class="offcanvas-header song-sheet-heading gap-2">
+      <pony-image-loader [url]="selection.song.album.smallArtworkUrl" />
+      <h2 class="offcanvas-title h5 flex-grow-1 text-truncate">{{ selection.song.name | ponyUnknownSong }}</h2>
+      <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+    </div>
+    <div class="offcanvas-body song-sheet">
+      <div class="list-group">
+        <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
+                (click)="panel.close(); playNext(selection.song)">
+          <i class="bi bi-play-circle-fill" aria-hidden="true"></i>{{ 'library.song.playNext' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
+                (click)="panel.close(); addToQueue(selection.song)">
+          <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>{{ 'library.song.addToQueue' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
+                [disabled]="queue[selection.index] !== selection.song" (click)="panel.close(); switchQueue(selection.index)">
+          <i class="bi bi-sign-merge-right-fill" aria-hidden="true"></i>{{ 'library.song.switchQueue' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
+                (click)="panel.close(); createQueue(selection.song)">
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'library.song.createQueue' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
+                (click)="selectOrCreatePlaylist(selection.song)">
+          <i class="bi bi-music-note-list" aria-hidden="true"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
+        </button>
+        <a class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
+           [routerLink]="['/library/mobile/album', selection.song.album.id]" [state]="{songId: selection.song.id}">
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>{{ 'largeSong.goToSongButton' | translate }}
+        </a>
+        <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
+                (click)="panel.close(); download(selection.song)">
+          <i class="bi bi-download" aria-hidden="true"></i>{{ 'library.song.download' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
+                [disabled]="queue[selection.index] !== selection.song" (click)="panel.close(); removeSong(selection.index)">
+          <i class="bi bi-x-circle" aria-hidden="true"></i>{{ 'largeSong.removeSongButton' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+</ng-template>
+
+<ng-template #modeSheet let-panel>
+  <div class="offcanvas-header">
+    <h2 class="offcanvas-title h5">{{ 'mobile.playbackMode' | translate }}</h2>
+    <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+  </div>
+  <div class="offcanvas-body mode-sheet">
+    <div class="list-group">
+      <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
+              (click)="selectPlaybackMode(PlaybackMode.NORMAL, panel)">
+        <i class="bi bi-vinyl-fill" aria-hidden="true"></i>{{ 'library.toolbar.normalModeButton' | translate }}
+        @if (playbackMode === PlaybackMode.NORMAL) {
+          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+        }
+      </button>
+      <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
+              (click)="selectPlaybackMode(PlaybackMode.SHUFFLE, panel)">
+        <i class="bi bi-shuffle" aria-hidden="true"></i>{{ 'library.toolbar.shuffleModeButton' | translate }}
+        @if (playbackMode === PlaybackMode.SHUFFLE) {
+          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+        }
+      </button>
+      <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
+              [disabled]="queue.length > 0 && currentIndex < 0" (click)="selectPlaybackMode(PlaybackMode.RADIO, panel)">
+        <i class="bi bi-broadcast-pin" aria-hidden="true"></i>{{ 'library.toolbar.radioModeButton' | translate }}
+        @if (playbackMode === PlaybackMode.RADIO) {
+          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+        }
+      </button>
+      <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
+              (click)="selectPlaybackMode(PlaybackMode.REPEAT_ONE, panel)">
+        <i class="bi bi-repeat-1" aria-hidden="true"></i>{{ 'library.toolbar.repeatOneModeButton' | translate }}
+        @if (playbackMode === PlaybackMode.REPEAT_ONE) {
+          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+        }
+      </button>
+      <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
+              (click)="selectPlaybackMode(PlaybackMode.REPEAT_ALL, panel)">
+        <i class="bi bi-repeat" aria-hidden="true"></i>{{ 'library.toolbar.repeatAllModeButton' | translate }}
+        @if (playbackMode === PlaybackMode.REPEAT_ALL) {
+          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+        }
+      </button>
+    </div>
+  </div>
+</ng-template>

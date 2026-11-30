@@ -1,6 +1,7 @@
 import {AfterViewInit, Component, DestroyRef, inject, Input, OnDestroy, OnInit, TemplateRef, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
+import {RouterLink} from '@angular/router';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {NgbActiveOffcanvas, NgbOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
@@ -33,7 +34,7 @@ interface ArtistFilterOption {
 @Component({
   imports: [
     CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport, FormsModule, TranslateModule,
-    ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, NoContentIndicatorComponent, UnknownArtistPipe
+    ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, NoContentIndicatorComponent, RouterLink, UnknownArtistPipe
   ],
   selector: 'pony-mobile-artists',
   templateUrl: './mobile-artists.component.html',
@@ -64,6 +65,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   private scrollOffset = 0;
   private scrollRestoreFrame: number | undefined;
   private _active = true;
+  private pendingFilter: string | undefined;
 
   protected loadingState = LoadingState.LOADING;
   protected scanStatistics: ScanStatisticsDto | null | undefined;
@@ -72,6 +74,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   protected countryOptions: ArtistFilterOption[] = [];
   protected selectedFilter: ArtistFilterOption | undefined;
   protected filteredArtists: Artist[] = [];
+  protected pressedArtistId: string | undefined;
   protected draftFilterId = ALL_ARTISTS;
   protected draftSortingOrder = ArtistSortingOrder.NAME_ASCENDING;
 
@@ -93,6 +96,12 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
     }
   }
 
+  @Input()
+  set requestedFilter(id: string | undefined) {
+    this.pendingFilter = id;
+    this.applyRequestedFilter();
+  }
+
   protected get hasFilter(): boolean {
     return this.selectedFilter !== undefined && this.selectedFilter.id !== ALL_ARTISTS;
   }
@@ -105,7 +114,9 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
           this.artists = artists;
           this.loadingState = artists.length ? LoadingState.LOADED : LoadingState.EMPTY;
           this.reloadFilterOptions(genres);
-          this.selectFilter(this.selectedFilter?.id ?? ALL_ARTISTS);
+          if (!this.applyRequestedFilter()) {
+            this.selectFilter(this.selectedFilter?.id ?? ALL_ARTISTS);
+          }
         },
         error: () => this.loadingState = LoadingState.ERROR,
       });
@@ -133,6 +144,12 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
 
   protected trackByArtist(_: number, artist: Artist): string {
     return artist.id;
+  }
+
+  protected pressArtist(event: PointerEvent, artistId: string): void {
+    if (event.pointerType === 'touch' && event.isPrimary) {
+      this.pressedArtistId = artistId;
+    }
   }
 
   protected artistCountry(artist: Artist): string | undefined {
@@ -247,6 +264,17 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
     if (wasEmpty && this.filteredArtists.length) {
       this.restoreScrollPosition();
     }
+  }
+
+  private applyRequestedFilter(): boolean {
+    const id = this.pendingFilter;
+    if (!id || ![...this.genreOptions, ...this.countryOptions].some(option => option.id === id)) {
+      return false;
+    }
+    this.pendingFilter = undefined;
+    this.selectFilter(id);
+    this.resetScrollPosition();
+    return true;
   }
 
   private filterArtists(): Artist[] {

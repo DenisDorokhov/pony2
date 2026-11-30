@@ -1,0 +1,166 @@
+<header class="artist-header">
+  <a class="btn artist-back" routerLink="/library/mobile">
+    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
+    <span class="text-truncate">
+      @if (artistSongs) {
+        {{ artistSongs.artist.name | ponyUnknownArtist }}
+      } @else {
+        {{ 'fastSearch.foundArtistsHeader' | translate }}
+      }
+    </span>
+  </a>
+</header>
+
+<div class="artist-content">
+  <div #scrollElement class="artist-scroll" data-pony-image-loader-scroller (scroll)="saveScrollPosition()">
+    @if (loadingState === LoadingState.LOADING) {
+      <pony-loading-indicator />
+    } @else if (loadingState === LoadingState.LOADED && artistSongs) {
+      <div class="artist-intro d-flex align-items-center gap-3 mb-3">
+        @if (artistSongs.artist.discoveryData?.avatarExternalImageUrl || artistSongs.artist.largeArtworkUrl; as artwork) {
+          <button type="button" class="btn artist-artwork p-0 border-0" [class.rounded-circle]="artistSongs.artist.discoveryData?.avatarExternalImageUrl"
+                  [title]="'artwork.header' | translate" (click)="openArtwork(artwork)">
+            <pony-image-loader [url]="artistSongs.artist.discoveryData?.avatarExternalImageUrl || artistSongs.artist.smallArtworkUrl || artwork"
+                               [rounded]="!!artistSongs.artist.discoveryData?.avatarExternalImageUrl" aria-hidden="true" />
+          </button>
+        } @else {
+          <pony-image-loader class="artist-artwork" />
+        }
+        <div class="artist-info">
+          <div class="d-flex flex-wrap align-items-center gap-1">
+            <h2 class="mb-0">{{ artistSongs.artist.name | ponyUnknownArtist }}</h2>
+            @if (showNewIndicator(artistSongs.artist)) {
+              <span class="new-indicator">{{ 'shared.newLabel' | translate }}</span>
+            }
+          </div>
+          <div class="artist-metadata text-body-secondary mt-1">
+            <div class="d-flex flex-wrap align-items-center gap-1">
+              @if (countryCode) {
+                <a class="metadata-link d-inline-flex align-items-center gap-1" routerLink="/library/mobile" [queryParams]="{country: countryCode}">
+                  <span class="fi" [class]="'fi-' + countryCode" aria-hidden="true"></span>
+                  {{ countryName }}
+                </a>
+              }
+              @for (genre of artistSongs.artist.genres; track genre.id) {
+                @if (countryCode || !$first) {
+                  <span>·</span>
+                }
+                <a class="metadata-link" routerLink="/library/mobile" [queryParams]="{genre: genre.id}">{{ genre.name | ponyUnknownGenre }}</a>
+              }
+            </div>
+            <div>{{ 'library.album.counterHeader' | translate:{albumCount: artistSongs.albumSongs.length, songCount} }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-1 mb-3">
+        <button type="button" class="btn btn-light artist-control" [title]="'mobile.sortAlbums' | translate"
+                (click)="showSheet(sortSheet)">
+          <i class="bi bi-sort-alpha-down" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="btn btn-light artist-control ms-auto" [title]="'mobile.artistActions' | translate"
+                (click)="showSheet(actionsSheet)">
+          <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="btn btn-light artist-control play-button" [disabled]="!songCount"
+                [title]="(canPause ? 'mobile.pause' : 'mobile.play') | translate" (click)="playOrPause()">
+          <i class="bi" [class.bi-play-fill]="!canPause" [class.bi-pause-fill]="canPause" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <ul class="album-grid">
+        @for (album of artistSongs.albumSongs; track album.album.id) {
+          <li class="album-tile">
+            <a class="album-link" [routerLink]="['/library/mobile/album', album.album.id]">
+              <pony-image-loader [url]="album.album.largeArtworkUrl" [fit]="true" />
+              <span class="album-label">
+                <strong class="album-title">{{ album.album.name | ponyUnknownAlbum }}</strong>
+                <span class="album-details text-body-secondary">
+                  <span>
+                    @if (album.album.year) {
+                      {{ album.album.year }} ·
+                    }
+                    {{ 'mobile.albumSongCount' | translate:{songCount: album.songs.length} }}
+                  </span>
+                  @if (showNewIndicator(album.album)) {
+                    <span class="new-indicator">{{ 'shared.newLabel' | translate }}</span>
+                  }
+                  @if (album.album.discoveryData.effectiveReleaseType !== ReleaseType.UNKNOWN) {
+                    <span class="release-type" [class]="album.album.discoveryData.effectiveReleaseType.toLowerCase()">{{
+                      album.album.discoveryData.effectiveReleaseType === ReleaseType.COMPILATION ? 'COMP' : album.album.discoveryData.effectiveReleaseType
+                    }}</span>
+                  }
+                </span>
+              </span>
+            </a>
+          </li>
+        } @empty {
+          <li class="album-grid-empty"><pony-no-content-indicator [message]="'mobile.noAlbums' | translate" /></li>
+        }
+      </ul>
+
+      <ng-template #actionsSheet let-panel>
+        <div class="offcanvas-header artist-sheet-header gap-2">
+          <pony-image-loader [url]="artistSongs.artist.discoveryData?.avatarExternalImageUrl || artistSongs.artist.smallArtworkUrl || artistSongs.artist.largeArtworkUrl"
+                             [rounded]="!!artistSongs.artist.discoveryData?.avatarExternalImageUrl" />
+          <h2 class="offcanvas-title h5 flex-grow-1 text-truncate">{{ artistSongs.artist.name | ponyUnknownArtist }}</h2>
+          <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+        </div>
+        <div class="offcanvas-body artist-sheet">
+          <div class="list-group">
+            <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
+                    [disabled]="!songCount" (click)="radioRequested.emit(); panel.close()">
+              <i class="bi bi-broadcast" aria-hidden="true"></i>{{ 'library.artist.radio' | translate }}
+            </button>
+            <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
+                    [disabled]="!songCount" (click)="shuffleRequested.emit(); panel.close()">
+              <i class="bi bi-shuffle" aria-hidden="true"></i>{{ 'library.artist.shuffle' | translate }}
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    } @else {
+      <pony-error-indicator />
+    }
+  </div>
+</div>
+
+<ng-template #sortSheet let-panel>
+  <div class="offcanvas-header artist-sheet-header">
+    <h2 class="offcanvas-title h5">{{ 'mobile.sortAlbums' | translate }}</h2>
+    <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+  </div>
+  <div class="offcanvas-body artist-sheet">
+    <div class="list-group">
+      <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
+              (click)="changeSort(AlbumSortingOrder.YEAR_DESCENDING, panel)">
+        <i class="bi bi-sort-alpha-down" aria-hidden="true"></i>{{ 'library.album.sortByYearDesc' | translate }}
+        @if (sort === AlbumSortingOrder.YEAR_DESCENDING) {
+          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+        }
+      </button>
+      <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
+              (click)="changeSort(AlbumSortingOrder.YEAR_ASCENDING, panel)">
+        <i class="bi bi-sort-alpha-down" aria-hidden="true"></i>{{ 'library.album.sortByYearAsc' | translate }}
+        @if (sort === AlbumSortingOrder.YEAR_ASCENDING) {
+          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+        }
+      </button>
+      <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
+              (click)="changeSort(AlbumSortingOrder.NAME_ASCENDING, panel)">
+        <i class="bi bi-sort-alpha-down" aria-hidden="true"></i>{{ 'library.album.sortByNameAsc' | translate }}
+        @if (sort === AlbumSortingOrder.NAME_ASCENDING) {
+          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+        }
+      </button>
+      <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
+              (click)="changeSort(AlbumSortingOrder.MODIFICATION_DESCENDING, panel)">
+        <i class="bi bi-sort-alpha-down" aria-hidden="true"></i>{{ 'library.album.sortByModificationDesc' | translate }}
+        @if (sort === AlbumSortingOrder.MODIFICATION_DESCENDING) {
+          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+        }
+      </button>
+    </div>
+  </div>
+</ng-template>

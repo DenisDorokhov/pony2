@@ -1,29 +1,28 @@
-import {AfterViewInit, Component, DestroyRef, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, DestroyRef, inject, OnDestroy, OnInit, TemplateRef, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {RouterLink} from '@angular/router';
 import {CdkDrag, CdkDragDrop, CdkDropList} from '@angular/cdk/drag-drop';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
-import {NgbDropdownModule, NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {NgbActiveOffcanvas, NgbOffcanvas, NgbOffcanvasRef} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {finalize} from 'rxjs';
-import {PlaylistDto} from '../../../domain/library.dto';
-import {Playlist, Song} from '../../../domain/library.model';
+import {Song} from '../../../domain/library.model';
 import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../../pipe/unknown-song.pipe';
 import {PlaybackState} from '../../../service/audio-player.service';
 import {LibraryService} from '../../../service/library.service';
 import {NotificationService} from '../../../service/notification.service';
-import {PlaybackService} from '../../../service/playback.service';
+import {PlaybackMode, PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
 import {formatDuration} from '../../../utils/format.utils';
-import {DropdownCloseOnScrollDirective} from '../../common/dropdown-close-on-scroll.directive';
+import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
-import {PlaylistAddSongComponent} from '../modal/playlist-add-song.component';
-import {PlaylistEditComponent} from '../modal/playlist-edit.component';
+import {MobilePlaylistAddSongComponent} from './mobile-playlist-add-song.component';
 
 @Component({
   imports: [
     CdkDrag, CdkDropList, CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport,
-    DropdownCloseOnScrollDirective, NgbDropdownModule, NoContentIndicatorComponent,
+    ImageLoaderComponent, NoContentIndicatorComponent, RouterLink,
     TranslateModule, UnknownArtistPipe, UnknownSongPipe,
   ],
   selector: 'pony-mobile-queue',
@@ -38,7 +37,7 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly libraryService = inject(LibraryService);
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
-  private readonly modal = inject(NgbModal);
+  private readonly offcanvas = inject(NgbOffcanvas);
   private readonly destroyRef = inject(DestroyRef);
 
   @ViewChild(CdkVirtualScrollViewport) private viewport!: CdkVirtualScrollViewport;
@@ -47,14 +46,18 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   private drag: {queue: Song[]; index: number} | undefined;
   private state = PlaybackState.STOPPED;
   private favoriteIds = new Set<string>();
+  private sheetRef: NgbOffcanvasRef | undefined;
 
   protected readonly rowHeight = 52;
   protected readonly dragDelay = {touch: 250, mouse: 0};
   protected readonly pendingFavorites = new Map<string, boolean>();
+  protected readonly PlaybackMode = PlaybackMode;
+  protected playbackMode = this.playbackService.mode;
   protected queue: Song[] = [];
-  protected topPlaylists: Playlist[] = [];
+  protected songActions: {song: Song; index: number} | undefined;
   protected duration = '';
   protected currentSongVisible = false;
+  protected queueScrolled = false;
 
   protected get currentIndex(): number {
     const index = this.playbackService.currentSongIndex;
@@ -75,11 +78,10 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
       .subscribe(() => this.scheduleVisibilityCheck());
     this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(event => this.state = event.state);
+    this.playbackService.observeMode().pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(mode => this.playbackMode = mode);
     this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(playlist => {
       this.favoriteIds = new Set(playlist?.songs.map(entry => entry.song.id));
-    });
-    this.playlistService.observePlaylists().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.topPlaylists = this.playlistService.getTopPlaylists(PlaylistDto.Type.NORMAL);
     });
   }
 
@@ -88,9 +90,33 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.sheetRef?.close();
     if (this.scrollFrame !== undefined) {
       cancelAnimationFrame(this.scrollFrame);
     }
+  }
+
+  protected showPlaybackModes(template: TemplateRef<unknown>): void {
+    this.sheetRef = this.offcanvas.open(template, {
+      position: 'bottom',
+      panelClass: 'h-auto rounded-top-4',
+    });
+  }
+
+  protected selectPlaybackMode(mode: PlaybackMode, panel: NgbActiveOffcanvas): void {
+    this.playbackService.mode = mode;
+    panel.close();
+  }
+
+  protected showSongActions(template: TemplateRef<unknown>, song: Song, index: number): void {
+    if (this.offcanvas.hasOpenOffcanvas()) {
+      return;
+    }
+    this.songActions = {song, index};
+    this.sheetRef = this.offcanvas.open(template, {
+      position: 'bottom',
+      panelClass: 'h-auto rounded-top-4',
+    });
   }
 
   protected scheduleVisibilityCheck(center = false): void {
@@ -125,6 +151,7 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
     const index = this.currentIndex;
     const rowTop = index * this.rowHeight;
     const offset = this.viewport.measureScrollOffset('top');
+    this.queueScrolled = offset > 0;
     this.currentSongVisible = index >= 0 &&
       rowTop + this.rowHeight > offset && rowTop < offset + this.viewport.getViewportSize();
   }
@@ -186,25 +213,21 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
     this.libraryService.downloadSong(song.id);
   }
 
-  protected addToPlaylist(playlist: Playlist, song: Song): void {
-    this.playlistService.addSongToPlaylist(playlist.id, song.id).subscribe({
-      error: () => this.notificationService.error(
-        this.translateService.instant('library.song.addToPlaylistNotificationTitle'),
-        this.translateService.instant('library.song.addToPlaylistNotificationTextFailure'),
-      ),
-    });
-  }
-
   protected selectOrCreatePlaylist(song: Song): void {
-    if (this.topPlaylists.length > 0) {
-      const modalRef = this.modal.open(PlaylistAddSongComponent);
-      const component: PlaylistAddSongComponent = modalRef.componentInstance;
-      component.songs = [song];
-    } else {
-      const modalRef = this.modal.open(PlaylistEditComponent);
-      const component: PlaylistEditComponent = modalRef.componentInstance;
-      component.songs = [song];
+    const songSheet = this.sheetRef;
+    if (!songSheet) {
+      return;
     }
+    this.sheetRef = undefined;
+    songSheet.hidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      const picker = this.offcanvas.open(MobilePlaylistAddSongComponent, {
+        position: 'bottom',
+        panelClass: 'h-auto rounded-top-4',
+      });
+      (picker.componentInstance as MobilePlaylistAddSongComponent).songs = [song];
+      this.sheetRef = picker;
+    });
+    songSheet.close();
   }
 
   protected removeSong(index: number): void {

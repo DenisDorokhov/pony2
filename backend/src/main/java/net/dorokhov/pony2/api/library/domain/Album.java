@@ -118,8 +118,8 @@ public class Album extends BaseEntity<Album> implements Comparable<Album>, Seria
     public int compareTo(Album album) {
         return ComparisonChain.start()
                 .compare(getArtist(), album.getArtist())
-                .compare(year, album.year, Ordering.natural().nullsLast())
-                .compare(name, album.name, Ordering.natural().nullsLast())
+                .compare(year, album.getYear(), Ordering.natural().nullsLast())
+                .compare(name, album.getName(), Ordering.natural().nullsLast())
                 .result();
     }
 

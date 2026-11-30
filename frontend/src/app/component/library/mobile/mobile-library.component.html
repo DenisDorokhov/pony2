@@ -1,22 +1,19 @@
 <main class="mobile-library">
-  <header class="mobile-header d-flex align-items-center justify-content-between gap-3">
-    <h1 class="h6 fw-bold d-flex align-items-center gap-2 mb-0">
-      <img src="./favicon.ico" alt="" width="26" height="26">
-      {{ 'mobile.title' | translate }}
-    </h1>
-    <div ngbDropdown placement="bottom-end">
-      <button type="button" class="btn btn-light settings-button" ngbDropdownToggle>
+  @if (!isDetailSection) {
+    <header class="mobile-header d-flex align-items-center justify-content-between gap-3">
+      <h1 class="h6 fw-bold d-flex align-items-center gap-2 mb-0">
+        <img src="./favicon.ico" alt="" width="26" height="26">
+        {{ 'mobile.title' | translate }}
+      </h1>
+      <button type="button" class="btn btn-light settings-button" [title]="'library.toolbar.settingsButton' | translate"
+              (click)="showSettings(settingsSheet)">
         <i class="bi bi-gear-fill" aria-hidden="true"></i>
       </button>
-      <div ngbDropdownMenu>
-        <button type="button" ngbDropdownItem (click)="signOut()">
-          <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>{{ 'library.toolbar.logOutButton' | translate }}
-        </button>
-      </div>
-    </div>
-  </header>
+    </header>
+  }
 
-  <pony-mobile-artists class="mobile-content fade show" [class.d-none]="!isLibrarySection" [active]="section === ''">
+  <pony-mobile-artists class="mobile-content fade show" [class.d-none]="!isLibrarySection || isDetailSection"
+                       [active]="section === ''" [requestedFilter]="requestedArtistFilter">
     <nav class="btn-group library-sections">
       <a class="btn btn-light" routerLink="/library/mobile" [class.active]="section === ''">
         {{ 'fastSearch.foundArtistsHeader' | translate }}
@@ -30,8 +27,8 @@
     </nav>
   </pony-mobile-artists>
 
-  @if (!isLibrarySection) {
-    <section class="mobile-content fade show">
+  @if (!isLibrarySection || isDetailSection) {
+    <section class="mobile-content fade show" [class.detail-content]="isDetailSection">
       @if (section === 'search') {
         <h2 class="mb-0">{{ 'mobile.search' | translate }}</h2>
       }
@@ -55,3 +52,16 @@
     </nav>
   </footer>
 </main>
+
+<ng-template #settingsSheet let-panel>
+  <div class="offcanvas-header">
+    <h2 class="offcanvas-title h5">{{ 'library.toolbar.settingsButton' | translate }}</h2>
+    <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+  </div>
+  <div class="offcanvas-body settings-sheet">
+    <button type="button" class="list-group-item list-group-item-action settings-option d-flex align-items-center gap-2 border-0 rounded-2"
+            (click)="panel.close(); signOut()">
+      <i class="bi bi-box-arrow-right" aria-hidden="true"></i>{{ 'library.toolbar.logOutButton' | translate }}
+    </button>
+  </div>
+</ng-template>

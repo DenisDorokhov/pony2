@@ -110,7 +110,7 @@ public class Artist extends BaseEntity<Artist> implements Comparable<Artist>, Se
                         .map(String::toLowerCase)
                         .map(s -> s.replaceAll(regex, ""))
                         .orElse(null),
-                Optional.ofNullable(artist.name)
+                Optional.ofNullable(artist.getName())
                         .map(String::toLowerCase)
                         .map(s -> s.replaceAll(regex, ""))
                         .orElse(null), 
