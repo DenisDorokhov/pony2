@@ -170,10 +170,16 @@
     background-color: var(--color-current-item-background);
   }
 
-  &.selected:not(.pressed) {
+  &.selected {
     background-color: var(--color-selection-background);
     color: var(--color-selection-text);
     --track-secondary-color: var(--color-selection-text);
+  }
+
+  &:has(> .album-song:active) {
+    background-color: var(--bs-secondary-bg);
+    color: inherit;
+    --track-secondary-color: var(--color-text-muted);
   }
 }
 

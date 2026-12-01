@@ -19,12 +19,11 @@ import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from './mobile-playlist-add-song.component';
-import {MobileTouchPressDirective} from './mobile-touch-press.directive';
 
 @Component({
   imports: [
     CdkDrag, CdkDropList, CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport,
-    ImageLoaderComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, MobileTouchPressDirective, NoContentIndicatorComponent,
+    ImageLoaderComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NoContentIndicatorComponent,
     TranslateModule, UnknownArtistPipe, UnknownSongPipe,
   ],
   selector: 'pony-mobile-queue',

@@ -30,7 +30,6 @@ import {MobileAlbumActionsComponent} from './mobile-album-actions.component';
 import {MobileArtworkComponent} from './mobile-artwork.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from './mobile-playlist-add-song.component';
-import {MobileTouchPressDirective} from './mobile-touch-press.directive';
 
 interface AlbumDisc {
   number: number;
@@ -40,8 +39,8 @@ interface AlbumDisc {
 @Component({
   imports: [
     ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobileAlbumActionsComponent,
-    MobileArtworkComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, MobileTouchPressDirective,
-    NoContentIndicatorComponent, RouterLink, TranslateModule, UnknownAlbumPipe, UnknownArtistPipe, UnknownSongPipe,
+    MobileArtworkComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NoContentIndicatorComponent, RouterLink, TranslateModule,
+    UnknownAlbumPipe, UnknownArtistPipe, UnknownSongPipe,
   ],
   selector: 'pony-mobile-album',
   templateUrl: './mobile-album.component.html',

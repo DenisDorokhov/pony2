@@ -24,9 +24,9 @@
 
     <cdk-virtual-scroll-viewport [itemSize]="rowHeight">
       <ul class="list-group artist-likes-rows">
-        <li #songRow *cdkVirtualFor="let song of songs; let i = index; trackBy: trackBySong"
+        <li *cdkVirtualFor="let song of songs; let i = index; trackBy: trackBySong"
             class="artist-likes-row" [class.current]="song.id === currentSongId">
-          <button type="button" class="btn artist-likes-song" [ponyMobileTouchPress]="songRow" (click)="playOrPause(song)">
+          <button type="button" class="btn artist-likes-song" (click)="playOrPause(song)">
             <pony-image-loader [url]="song.album.smallArtworkUrl" />
             <span class="track-label">
               <strong class="d-block text-truncate">{{ song.name | ponyUnknownSong }}</strong>

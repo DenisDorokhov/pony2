@@ -43,6 +43,10 @@
   &.current {
     background-color: var(--color-current-item-background);
   }
+
+  &:has(> .song-link:active) {
+    background-color: var(--bs-secondary-bg);
+  }
 }
 
 .song-link {

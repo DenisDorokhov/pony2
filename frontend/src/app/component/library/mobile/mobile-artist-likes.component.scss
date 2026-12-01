@@ -69,6 +69,10 @@
   &.current {
     background-color: var(--color-current-item-background);
   }
+
+  &:has(> .artist-likes-song:active) {
+    background-color: var(--bs-secondary-bg);
+  }
 }
 
 .artist-likes-song {

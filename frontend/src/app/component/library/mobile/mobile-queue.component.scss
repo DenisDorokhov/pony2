@@ -96,6 +96,10 @@ cdk-virtual-scroll-viewport {
   &.current {
     background-color: var(--color-current-item-background);
   }
+
+  &:has(> .queue-song:active) {
+    background-color: var(--bs-secondary-bg);
+  }
 }
 
 .queue-song {

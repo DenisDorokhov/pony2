@@ -74,8 +74,8 @@
         <ul class="p-0 mb-0">
           @for (song of disc.songs; track song.id; let index = $index) {
             @let liked = isFavorite(song);
-            <li #songRow class="album-song-row" [class.current]="currentSong?.id === song.id" [class.selected]="selectedSongId === song.id">
-              <button type="button" class="btn album-song" [ponyMobileTouchPress]="songRow" (click)="playSong(song)">
+            <li class="album-song-row" [class.current]="currentSong?.id === song.id" [class.selected]="selectedSongId === song.id">
+              <button type="button" class="btn album-song" (click)="playSong(song)">
                 <span class="track-number">
                   @if (currentSong?.id === song.id) {
                     <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>

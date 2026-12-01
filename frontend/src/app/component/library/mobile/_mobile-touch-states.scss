@@ -13,7 +13,3 @@
     --bs-btn-disabled-border-color: transparent;
   }
 }
-
-:is(.album-song-row, .queue-row, .artist-likes-row, .song-row).pressed:not(.cdk-drag-preview) {
-  background-color: var(--bs-secondary-bg);
-}

@@ -20,12 +20,11 @@ import {formatTimeDifference} from '../../../utils/format.utils';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from './mobile-playlist-add-song.component';
-import {MobileTouchPressDirective} from './mobile-touch-press.directive';
 
 @Component({
   imports: [
     CdkDrag, CdkDropList, CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport,
-    ImageLoaderComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, MobileTouchPressDirective,
+    ImageLoaderComponent, MobilePanelDirective, MobilePlaylistAddSongComponent,
     TranslateModule, UnknownAlbumPipe, UnknownArtistPipe, UnknownSongPipe,
   ],
   selector: 'pony-mobile-song-list',
