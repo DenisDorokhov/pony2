@@ -9,19 +9,19 @@
           (click)="overlay.show('queue-modes')">
     @switch (playbackMode) {
       @case (PlaybackMode.NORMAL) {
-        <i class="bi bi-vinyl-fill" aria-hidden="true"></i>
+        <i class="bi bi-vinyl-fill"></i>
       }
       @case (PlaybackMode.REPEAT_ALL) {
-        <i class="bi bi-repeat" aria-hidden="true"></i>
+        <i class="bi bi-repeat"></i>
       }
       @case (PlaybackMode.REPEAT_ONE) {
-        <i class="bi bi-repeat-1" aria-hidden="true"></i>
+        <i class="bi bi-repeat-1"></i>
       }
       @case (PlaybackMode.SHUFFLE) {
-        <i class="bi bi-shuffle" aria-hidden="true"></i>
+        <i class="bi bi-shuffle"></i>
       }
       @case (PlaybackMode.RADIO) {
-        <i class="bi bi-broadcast-pin" aria-hidden="true"></i>
+        <i class="bi bi-broadcast-pin"></i>
       }
     }
   </button>
@@ -33,15 +33,15 @@
 
 <cdk-virtual-scroll-viewport [itemSize]="rowHeight"
                              (scroll)="updateCurrentSongVisibility()" (wheel)="onWheel($event)">
-  <div class="queue-rows" role="list" cdkDropList cdkDropListLockAxis="y" cdkDropListAutoScrollDisabled
+  <div class="queue-rows" cdkDropList cdkDropListLockAxis="y" cdkDropListAutoScrollDisabled
        [cdkDropListData]="queue" (cdkDropListDropped)="dropSong($event)">
     <div *cdkVirtualFor="let song of queue; let i = index; trackBy: trackByPosition"
-         class="queue-row" role="listitem" [class.current]="i === currentIndex"
+         class="queue-row" [class.current]="i === currentIndex"
          cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
       @let name = (song.name | ponyUnknownSong);
       @let liked = isFavorite(song);
       <button type="button" class="btn queue-song" (click)="playOrPause(i)">
-        <span class="queue-position" aria-hidden="true">
+        <span class="queue-position">
           @if (i === currentIndex) {
             <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
           } @else {
@@ -53,22 +53,22 @@
           <span class="d-flex align-items-center gap-1 text-body-secondary queue-artist">
             <span class="text-truncate">{{ song.artistName | ponyUnknownArtist }}</span>
             @if (isTopTrack(song)) {
-              <i class="bi bi-fire top-track-icon" aria-hidden="true"></i>
+              <i class="bi bi-fire top-track-icon"></i>
             }
           </span>
         </span>
       </button>
-      <button type="button" class="btn favorite-button" [class.liked]="liked" [attr.aria-pressed]="liked"
+      <button type="button" class="btn favorite-button" [class.liked]="liked"
               [disabled]="pendingFavorites.has(song.id)"
               (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
               (click)="toggleFavorite(song)">
-        <i class="bi" [class.bi-star-fill]="liked" [class.bi-star]="!liked" aria-hidden="true"></i>
+        <i class="bi" [class.bi-star-fill]="liked" [class.bi-star]="!liked"></i>
       </button>
       <span class="queue-duration text-body-secondary text-truncate">{{ song.durationInMinutes }}</span>
       <button type="button" class="btn options-button" [title]="'mobile.songActions' | translate:{name: name}"
               (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
               (click)="showSongActions(song, i)">
-        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+        <i class="bi bi-three-dots-vertical"></i>
       </button>
     </div>
   </div>
@@ -91,36 +91,36 @@
       <div class="list-group">
         <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
                 (click)="panel.close(); playNext(selection.song)">
-          <i class="bi bi-play-circle-fill" aria-hidden="true"></i>{{ 'library.song.playNext' | translate }}
+          <i class="bi bi-play-circle-fill"></i>{{ 'library.song.playNext' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
                 (click)="panel.close(); addToQueue(selection.song)">
-          <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>{{ 'library.song.addToQueue' | translate }}
+          <i class="bi bi-plus-circle-fill"></i>{{ 'library.song.addToQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
                 [disabled]="queue[selection.index] !== selection.song" (click)="panel.close(); switchQueue(selection.index)">
-          <i class="bi bi-sign-merge-right-fill" aria-hidden="true"></i>{{ 'library.song.switchQueue' | translate }}
+          <i class="bi bi-sign-merge-right-fill"></i>{{ 'library.song.switchQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
                 (click)="panel.close(); createQueue(selection.song)">
-          <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'library.song.createQueue' | translate }}
+          <i class="bi bi-plus-lg"></i>{{ 'library.song.createQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
                 (click)="overlay.replace('queue-song-playlist')">
-          <i class="bi bi-music-note-list" aria-hidden="true"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
+          <i class="bi bi-music-note-list"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
         </button>
         <a class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
            [href]="'/library/m/album/' + selection.song.album.id"
            (click)="overlay.followLink($event, ['/library/m/album', selection.song.album.id], {info: selection.song})">
-          <i class="bi bi-chevron-right" aria-hidden="true"></i>{{ 'largeSong.goToSongButton' | translate }}
+          <i class="bi bi-chevron-right"></i>{{ 'largeSong.goToSongButton' | translate }}
         </a>
         <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
                 (click)="panel.close(); download(selection.song)">
-          <i class="bi bi-download" aria-hidden="true"></i>{{ 'library.song.download' | translate }}
+          <i class="bi bi-download"></i>{{ 'library.song.download' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
                 [disabled]="queue[selection.index] !== selection.song" (click)="panel.close(); removeSong(selection.index)">
-          <i class="bi bi-x-circle" aria-hidden="true"></i>{{ 'largeSong.removeSongButton' | translate }}
+          <i class="bi bi-x-circle"></i>{{ 'largeSong.removeSongButton' | translate }}
         </button>
       </div>
     </div>
@@ -143,37 +143,37 @@
       <div class="list-group">
         <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
                 (click)="selectPlaybackMode(PlaybackMode.NORMAL, panel)">
-          <i class="bi bi-vinyl-fill" aria-hidden="true"></i>{{ 'library.toolbar.normalModeButton' | translate }}
+          <i class="bi bi-vinyl-fill"></i>{{ 'library.toolbar.normalModeButton' | translate }}
           @if (playbackMode === PlaybackMode.NORMAL) {
-            <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+            <i class="bi bi-check-lg ms-auto"></i>
           }
         </button>
         <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
                 (click)="selectPlaybackMode(PlaybackMode.SHUFFLE, panel)">
-          <i class="bi bi-shuffle" aria-hidden="true"></i>{{ 'library.toolbar.shuffleModeButton' | translate }}
+          <i class="bi bi-shuffle"></i>{{ 'library.toolbar.shuffleModeButton' | translate }}
           @if (playbackMode === PlaybackMode.SHUFFLE) {
-            <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+            <i class="bi bi-check-lg ms-auto"></i>
           }
         </button>
         <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
                 [disabled]="queue.length > 0 && currentIndex < 0" (click)="selectPlaybackMode(PlaybackMode.RADIO, panel)">
-          <i class="bi bi-broadcast-pin" aria-hidden="true"></i>{{ 'library.toolbar.radioModeButton' | translate }}
+          <i class="bi bi-broadcast-pin"></i>{{ 'library.toolbar.radioModeButton' | translate }}
           @if (playbackMode === PlaybackMode.RADIO) {
-            <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+            <i class="bi bi-check-lg ms-auto"></i>
           }
         </button>
         <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
                 (click)="selectPlaybackMode(PlaybackMode.REPEAT_ONE, panel)">
-          <i class="bi bi-repeat-1" aria-hidden="true"></i>{{ 'library.toolbar.repeatOneModeButton' | translate }}
+          <i class="bi bi-repeat-1"></i>{{ 'library.toolbar.repeatOneModeButton' | translate }}
           @if (playbackMode === PlaybackMode.REPEAT_ONE) {
-            <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+            <i class="bi bi-check-lg ms-auto"></i>
           }
         </button>
         <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
                 (click)="selectPlaybackMode(PlaybackMode.REPEAT_ALL, panel)">
-          <i class="bi bi-repeat" aria-hidden="true"></i>{{ 'library.toolbar.repeatAllModeButton' | translate }}
+          <i class="bi bi-repeat"></i>{{ 'library.toolbar.repeatAllModeButton' | translate }}
           @if (playbackMode === PlaybackMode.REPEAT_ALL) {
-            <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+            <i class="bi bi-check-lg ms-auto"></i>
           }
         </button>
       </div>

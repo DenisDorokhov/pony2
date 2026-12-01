@@ -48,6 +48,10 @@
 - Before adding a global rule, check whether the change can be implemented locally without bypassing style encapsulation.
 - Check that a tap in the mobile UI does not leave hover styling on the current or next screen, including styling from UI libraries. Keep feedback for pressed and keyboard-focused elements.
 
+# Frontend markup
+
+- Do not add explicit `aria-*` or `role` attributes in frontend templates, code, or framework options.
+
 # Browser automation
 
 - Use only Playwright with isolated browser sessions for browser tasks. Do not use or control the user's desktop browser or personal browser profiles.

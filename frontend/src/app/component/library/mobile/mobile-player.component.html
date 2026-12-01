@@ -1,6 +1,6 @@
 @if (song; as currentSong) {
   <div class="mini-player">
-    <button type="button" class="btn mini-player-song" aria-haspopup="dialog" [attr.aria-expanded]="overlays.has('player')"
+    <button type="button" class="btn mini-player-song"
             (click)="overlays.show('player')">
       <pony-image-loader class="mini-artwork" [url]="currentSong.album.smallArtworkUrl"/>
       <span class="mini-song-info">
@@ -12,9 +12,9 @@
       <ng-container [ngTemplateOutlet]="playIcon"/>
     </button>
     <button type="button" class="btn btn-light icon-button mini-control" [disabled]="!hasNextSong" (click)="switchToNextSong()">
-      <i class="bi bi-skip-forward-fill" aria-hidden="true"></i>
+      <i class="bi bi-skip-forward-fill"></i>
     </button>
-    <div class="progress mini-progress" aria-hidden="true">
+    <div class="progress mini-progress">
       <div class="progress-bar" [style.width.%]="(overlays.has('player') ? rangeProgress : progress) * 100"></div>
     </div>
   </div>
@@ -22,17 +22,17 @@
 
 @if (overlays.has('player')) {
   <ng-template ponyMobilePanel="player" let-panel (panelOpened)="cancelSeekPreview()"
-               [panelOptions]="{panelClass: 'h-100 border-0 mobile-player-panel', ariaLabelledBy: 'mobile-player-title', backdrop: false, keyboard: false}">
+               [panelOptions]="{panelClass: 'h-100 border-0 mobile-player-panel', backdrop: false, keyboard: false}">
     <div #nowPlaying class="now-playing" (keydown.escape)="closePlayerOnEscape($event, panel)">
       <header class="offcanvas-header">
         <button type="button" class="btn now-playing-back" ngbAutofocus (click)="panel.close()">
-          <i class="bi bi-chevron-down" aria-hidden="true"></i>
+          <i class="bi bi-chevron-down"></i>
           <span id="mobile-player-title">{{ 'mobile.nowPlaying' | translate }}</span>
         </button>
         @if (song; as currentSong) {
           <button type="button" class="btn btn-light icon-button" [title]="'mobile.songActions' | translate:{name: (currentSong.name | ponyUnknownSong)}"
                   (click)="showSongActions(currentSong)">
-            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+            <i class="bi bi-three-dots-vertical"></i>
           </button>
         }
       </header>
@@ -40,7 +40,7 @@
       <div class="offcanvas-body">
         @if (song; as currentSong) {
           <div class="now-playing-artwork">
-            <pony-image-loader [url]="currentSong.album.largeArtworkUrl" [fit]="true" />
+            <pony-image-loader [url]="currentSong.album.largeArtworkUrl" />
           </div>
 
           <div class="now-playing-controls">
@@ -57,18 +57,18 @@
                   <span class="text-truncate">{{ currentSong.artistName | ponyUnknownArtist }} ·
                     {{ currentSong.album.name | ponyUnknownAlbum }}{{ currentSong.album.year ? ' (' + currentSong.album.year + ')' : '' }}</span>
                   @if (isTopTrack) {
-                    <i class="bi bi-fire top-track-icon" aria-hidden="true"></i>
+                    <i class="bi bi-fire top-track-icon"></i>
                   }
                 </div>
               </div>
               <button type="button" class="btn icon-button favorite-button" [class.liked]="isLikedSong"
-                      [disabled]="favoritePending" [attr.aria-pressed]="isLikedSong" (click)="toggleFavorite(currentSong)">
-                <i class="bi" [class.bi-star-fill]="isLikedSong" [class.bi-star]="!isLikedSong" aria-hidden="true"></i>
+                      [disabled]="favoritePending" (click)="toggleFavorite(currentSong)">
+                <i class="bi" [class.bi-star-fill]="isLikedSong" [class.bi-star]="!isLikedSong"></i>
               </button>
             </div>
 
             @if (isError) {
-              <pony-error-indicator role="status"/>
+              <pony-error-indicator />
             }
 
             <div class="seek">
@@ -93,35 +93,35 @@
                   (click)="overlays.show('player-modes')">
             @switch (playbackMode) {
               @case (PlaybackMode.NORMAL) {
-                <i class="bi bi-vinyl-fill" aria-hidden="true"></i>
+                <i class="bi bi-vinyl-fill"></i>
               }
               @case (PlaybackMode.REPEAT_ALL) {
-                <i class="bi bi-repeat" aria-hidden="true"></i>
+                <i class="bi bi-repeat"></i>
               }
               @case (PlaybackMode.REPEAT_ONE) {
-                <i class="bi bi-repeat-1" aria-hidden="true"></i>
+                <i class="bi bi-repeat-1"></i>
               }
               @case (PlaybackMode.SHUFFLE) {
-                <i class="bi bi-shuffle" aria-hidden="true"></i>
+                <i class="bi bi-shuffle"></i>
               }
               @case (PlaybackMode.RADIO) {
-                <i class="bi bi-broadcast-pin" aria-hidden="true"></i>
+                <i class="bi bi-broadcast-pin"></i>
               }
             }
           </button>
 
           <button type="button" class="btn btn-light icon-button" [disabled]="!hasPreviousSong" (click)="switchToPreviousSong()">
-            <i class="bi bi-skip-backward-fill" aria-hidden="true"></i>
+            <i class="bi bi-skip-backward-fill"></i>
           </button>
           <button type="button" class="btn btn-light icon-button full-play" [disabled]="isLoading || (!song && !hasNextSong)"
                   (click)="playOrPause()">
             <ng-container [ngTemplateOutlet]="playIcon"/>
           </button>
           <button type="button" class="btn btn-light icon-button" [disabled]="!hasNextSong" (click)="switchToNextSong()">
-            <i class="bi bi-skip-forward-fill" aria-hidden="true"></i>
+            <i class="bi bi-skip-forward-fill"></i>
           </button>
           <a class="btn btn-light icon-button" href="/library/m/queue" (click)="overlays.followLink($event, ['/library/m/queue'])">
-            <i class="bi bi-list-ol" aria-hidden="true"></i>
+            <i class="bi bi-list-ol"></i>
           </a>
         </div>
       </div>
@@ -136,37 +136,37 @@
             <div class="list-group">
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="setPlaybackMode(PlaybackMode.NORMAL, panel)">
-                <i class="bi bi-vinyl-fill" aria-hidden="true"></i>{{ 'library.toolbar.normalModeButton' | translate }}
+                <i class="bi bi-vinyl-fill"></i>{{ 'library.toolbar.normalModeButton' | translate }}
                 @if (playbackMode === PlaybackMode.NORMAL) {
-                  <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+                  <i class="bi bi-check-lg ms-auto"></i>
                 }
               </button>
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="setPlaybackMode(PlaybackMode.SHUFFLE, panel)">
-                <i class="bi bi-shuffle" aria-hidden="true"></i>{{ 'library.toolbar.shuffleModeButton' | translate }}
+                <i class="bi bi-shuffle"></i>{{ 'library.toolbar.shuffleModeButton' | translate }}
                 @if (playbackMode === PlaybackMode.SHUFFLE) {
-                  <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+                  <i class="bi bi-check-lg ms-auto"></i>
                 }
               </button>
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="setPlaybackMode(PlaybackMode.RADIO, panel)">
-                <i class="bi bi-broadcast-pin" aria-hidden="true"></i>{{ 'library.toolbar.radioModeButton' | translate }}
+                <i class="bi bi-broadcast-pin"></i>{{ 'library.toolbar.radioModeButton' | translate }}
                 @if (playbackMode === PlaybackMode.RADIO) {
-                  <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+                  <i class="bi bi-check-lg ms-auto"></i>
                 }
               </button>
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="setPlaybackMode(PlaybackMode.REPEAT_ONE, panel)">
-                <i class="bi bi-repeat-1" aria-hidden="true"></i>{{ 'library.toolbar.repeatOneModeButton' | translate }}
+                <i class="bi bi-repeat-1"></i>{{ 'library.toolbar.repeatOneModeButton' | translate }}
                 @if (playbackMode === PlaybackMode.REPEAT_ONE) {
-                  <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+                  <i class="bi bi-check-lg ms-auto"></i>
                 }
               </button>
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="setPlaybackMode(PlaybackMode.REPEAT_ALL, panel)">
-                <i class="bi bi-repeat" aria-hidden="true"></i>{{ 'library.toolbar.repeatAllModeButton' | translate }}
+                <i class="bi bi-repeat"></i>{{ 'library.toolbar.repeatAllModeButton' | translate }}
                 @if (playbackMode === PlaybackMode.REPEAT_ALL) {
-                  <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+                  <i class="bi bi-check-lg ms-auto"></i>
                 }
               </button>
             </div>
@@ -185,27 +185,27 @@
             <div class="list-group">
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="panel.close(); playNext(song)">
-                <i class="bi bi-play-circle-fill" aria-hidden="true"></i>{{ 'library.song.playNext' | translate }}
+                <i class="bi bi-play-circle-fill"></i>{{ 'library.song.playNext' | translate }}
               </button>
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="panel.close(); addToQueue(song)">
-                <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>{{ 'library.song.addToQueue' | translate }}
+                <i class="bi bi-plus-circle-fill"></i>{{ 'library.song.addToQueue' | translate }}
               </button>
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="panel.close(); switchQueue(song)">
-                <i class="bi bi-sign-merge-right-fill" aria-hidden="true"></i>{{ 'library.song.switchQueue' | translate }}
+                <i class="bi bi-sign-merge-right-fill"></i>{{ 'library.song.switchQueue' | translate }}
               </button>
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="panel.close(); createQueue(song)">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'library.song.createQueue' | translate }}
+                <i class="bi bi-plus-lg"></i>{{ 'library.song.createQueue' | translate }}
               </button>
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="overlays.replace('player-playlist')">
-                <i class="bi bi-music-note-list" aria-hidden="true"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
+                <i class="bi bi-music-note-list"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
               </button>
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="panel.close(); download(song)">
-                <i class="bi bi-download" aria-hidden="true"></i>{{ 'library.song.download' | translate }}
+                <i class="bi bi-download"></i>{{ 'library.song.download' | translate }}
               </button>
             </div>
           </div>
@@ -223,12 +223,12 @@
 
 <ng-template #playIcon>
   @if (isLoading) {
-    <span class="spinner-border spinner-border-sm" role="status">
+    <span class="spinner-border spinner-border-sm">
       <span class="visually-hidden">{{ 'shared.loadingIndicatorLabel' | translate }}</span>
     </span>
   } @else if (isError) {
-    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+    <i class="bi bi-arrow-clockwise"></i>
   } @else {
-    <i class="bi" [class.bi-pause-fill]="isPlaying" [class.bi-play-fill]="!isPlaying" aria-hidden="true"></i>
+    <i class="bi" [class.bi-pause-fill]="isPlaying" [class.bi-play-fill]="!isPlaying"></i>
   }
 </ng-template>

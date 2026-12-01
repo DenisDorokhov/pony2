@@ -1,8 +1,8 @@
 <div class="modal-header">
   <h4 class="modal-title" id="artist-biography-title">
-    <i class="bi bi-book" aria-hidden="true"></i>{{ 'artistBiography.header' | translate }}
+    <i class="bi bi-book"></i>{{ 'artistBiography.header' | translate }}
   </h4>
-  <button type="button" class="btn-close" aria-label="Close" (click)="activeModal.dismiss()"></button>
+  <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="activeModal.dismiss()"></button>
 </div>
 
 <div #body class="modal-body p-0" [class.with-footer]="links.length > 0" data-pony-image-loader-scroller>
@@ -34,7 +34,7 @@
             @if (countryName) {
               <span>{{ countryName }}</span>
               @if (countryFlagCode) {
-                <span class="country-flag fi" [class]="'fi-' + countryFlagCode" aria-hidden="true"></span>
+                <span class="country-flag fi" [class]="'fi-' + countryFlagCode"></span>
               }
             }
           </p>
@@ -58,16 +58,15 @@
           </div>
         </div>
         @if (biographyCanExpand) {
-          <button type="button" class="content-toggle" [attr.aria-expanded]="biographyExpanded"
-                  aria-controls="artist-biography-content" (click)="toggleBiography()">
+          <button type="button" class="content-toggle"
+                  (click)="toggleBiography()">
             <span>{{ (biographyExpanded ? 'artistBiography.collapseText' : 'artistBiography.expandText') | translate }}</span>
-            <i class="bi" [class]="biographyExpanded ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
+            <i class="bi" [class]="biographyExpanded ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
           </button>
         }
       }
       @if (data.similarArtists.length) {
-        <section #similarArtists class="similar-artists" [class.without-text]="!paragraphs.length"
-                 aria-labelledby="similar-artists-title">
+        <section #similarArtists class="similar-artists" [class.without-text]="!paragraphs.length">
           <h3 id="similar-artists-title" class="similar-artists-title">
             {{ 'artistBiography.similarArtists' | translate }}
           </h3>
@@ -76,17 +75,17 @@
               <button type="button" class="similar-artist" [title]="artist.name | ponyUnknownArtist"
                       (click)="goToArtist(artist, $event)">
                 <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.largeArtworkUrl"
-                                   [rounded]="true" aria-hidden="true"></pony-image-loader>
+                                   [rounded]="true"></pony-image-loader>
                 <span class="similar-artist-name">{{ artist.name | ponyUnknownArtist }}</span>
               </button>
             }
           </div>
           @if (data.similarArtists.length > similarArtistPreviewCount) {
-            <button type="button" class="content-toggle" [attr.aria-expanded]="similarArtistsExpanded"
-                    aria-controls="similar-artists-list" (click)="toggleSimilarArtists()">
+            <button type="button" class="content-toggle"
+                    (click)="toggleSimilarArtists()">
               <span>{{ (similarArtistsExpanded ? 'artistBiography.collapseArtists' : 'artistBiography.expandArtists')
                 | translate:{count: data.similarArtists.length} }}</span>
-              <i class="bi" [class]="similarArtistsExpanded ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
+              <i class="bi" [class]="similarArtistsExpanded ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
             </button>
           }
         </section>
@@ -103,9 +102,9 @@
     <nav class="social-links">
       @for (link of links; track $index) {
         <a class="btn btn-light btn-sm social-link" [href]="link.url" target="_blank" rel="noopener noreferrer">
-          <i class="bi" [class]="link.icon" aria-hidden="true"></i>
+          <i class="bi" [class]="link.icon"></i>
           <span>{{ link.label }}</span>
-          <i class="bi bi-arrow-up-right external" aria-hidden="true"></i>
+          <i class="bi bi-arrow-up-right external"></i>
         </a>
       }
     </nav>

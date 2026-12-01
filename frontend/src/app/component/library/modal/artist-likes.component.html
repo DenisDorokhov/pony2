@@ -2,7 +2,7 @@
   <h4 class="modal-title">
     <i class="bi bi-star-fill"></i>{{ 'artistLikes.header' | translate:{artistName: artistSongs.artist.name} }}
   </h4>
-  <button type="button" class="btn-close" aria-label="Close" (click)="activeModal.dismiss()"></button>
+  <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="activeModal.dismiss()"></button>
 </div>
 
 <cdk-virtual-scroll-viewport data-pony-image-loader-scroller [itemSize]="rowHeight">

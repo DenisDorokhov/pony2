@@ -1,6 +1,6 @@
 <div class="modal-header">
   <h4 class="modal-title"><i class="bi bi-people-fill"></i>{{ 'userList.header' | translate }}</h4>
-  <button type="button" class="btn-close" aria-label="Close" (click)="activeModal.dismiss()"></button>
+  <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="activeModal.dismiss()"></button>
 </div>
 
 <div class="modal-body">
@@ -31,16 +31,14 @@
           <td class="actions">
             <button type="button" class="btn btn-light" [disabled]="loadingState !== LoadingState.LOADED"
                     [title]="'userList.editButton' | translate"
-                    [attr.aria-label]="'userList.editButton' | translate"
                     (click)="editUser(user)">
-              <i class="bi bi-pencil-square" aria-hidden="true"></i>
+              <i class="bi bi-pencil-square"></i>
             </button>
             <button type="button" class="btn btn-light delete"
                     [disabled]="loadingState !== LoadingState.LOADED || authenticationService.currentUser?.id === user.id"
                     [title]="'userList.deleteButton' | translate"
-                    [attr.aria-label]="'userList.deleteButton' | translate"
                     (click)="deleteUser(user)">
-              <i class="bi bi-trash" aria-hidden="true"></i>
+              <i class="bi bi-trash"></i>
             </button>
           </td>
         </tr>
@@ -62,10 +60,9 @@
     <div class="col prev-button-container">
       <button type="button" class="btn btn-outline-dark"
               [title]="'shared.previousPageButton' | translate"
-              [attr.aria-label]="'shared.previousPageButton' | translate"
               [disabled]="(page?.pageIndex ?? 0) === 0"
               (click)="loadPreviousPage()">
-        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        <i class="bi bi-chevron-left"></i>
       </button>
     </div>
 
@@ -88,10 +85,9 @@
     <div class="col next-button-container">
       <button type="button" class="btn btn-outline-dark"
               [title]="'shared.nextPageButton' | translate"
-              [attr.aria-label]="'shared.nextPageButton' | translate"
               [disabled]="(page?.pageIndex ?? 0) >= ((page?.totalPages ?? 0) - 1)"
               (click)="loadNextPage()">
-        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        <i class="bi bi-chevron-right"></i>
       </button>
     </div>
   </div>

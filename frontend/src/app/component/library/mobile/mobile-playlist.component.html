@@ -1,6 +1,6 @@
 <header class="playlist-topbar d-flex align-items-center justify-content-between gap-2">
   <a class="btn back-link" routerLink="/library/m/playlists">
-    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    <i class="bi bi-chevron-left"></i>
     <span>{{ 'mobile.playlist' | translate }}</span>
   </a>
   @if (saving) {
@@ -57,12 +57,12 @@
           @if (playlistSongs.playlist.type === PlaylistType.NORMAL) {
             <button type="button" class="btn btn-light playlist-control" [title]="'mobile.playlistActions' | translate"
                     [disabled]="saving" (click)="overlays.show('playlist-actions')">
-              <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+              <i class="bi bi-three-dots-vertical"></i>
             </button>
           }
           <button type="button" class="btn btn-light playlist-control play-button" [title]="'mobile.play' | translate"
                   [disabled]="!filteredSongs.length" (click)="playPlaylist()">
-            <i class="bi bi-play-fill" aria-hidden="true"></i>
+            <i class="bi bi-play-fill"></i>
           </button>
         </div>
 

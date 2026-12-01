@@ -1,7 +1,7 @@
 <div class="profile-header" [class.modal-header]="activeModal">
   <h4 class="modal-title" [class.h5]="!activeModal"><i class="bi bi-person-lines-fill"></i>{{ 'currentUser.header' | translate }}</h4>
   <button type="button" class="btn btn-light opensubsonic" (click)="generateOpenSubsonicApiKey()">
-    <i class="bi bi-key-fill" aria-hidden="true"></i>{{ 'currentUser.openSonicApiKey' | translate }}
+    <i class="bi bi-key-fill"></i>{{ 'currentUser.openSonicApiKey' | translate }}
   </button>
 </div>
 <div class="profile-body" [class.modal-body]="activeModal">

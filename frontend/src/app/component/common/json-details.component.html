@@ -1,6 +1,6 @@
 <div class="modal-header">
   <h4 class="modal-title">{{ title | translate }}</h4>
-  <button type="button" class="btn-close" aria-label="Close" (click)="activeModal.dismiss()"></button>
+  <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="activeModal.dismiss()"></button>
 </div>
 <div class="modal-body">
   <pre><code><ng-container [ngTemplateOutlet]="jsonContent" /></code></pre>

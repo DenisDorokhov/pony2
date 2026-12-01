@@ -1,6 +1,6 @@
 <header class="biography-topbar">
   <button type="button" class="btn back-link" ngbAutofocus (click)="closeRequested.emit()">
-    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    <i class="bi bi-chevron-left"></i>
     <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
     <span id="mobile-artist-biography-title">{{ 'artistBiography.header' | translate }}</span>
   </button>
@@ -29,9 +29,9 @@
     @if (links.length) {
       <nav class="biography-links d-flex flex-wrap gap-1 mt-2">
         @for (link of links; track $index) {
-          <a class="btn btn-light icon-button" [href]="link.url" [title]="link.label" [attr.aria-label]="link.label"
+          <a class="btn btn-light icon-button" [href]="link.url" [title]="link.label"
              target="_blank" rel="noopener noreferrer">
-            <i class="bi" [class]="link.icon" aria-hidden="true"></i>
+            <i class="bi" [class]="link.icon"></i>
           </a>
         }
       </nav>
@@ -64,11 +64,10 @@
           </div>
         </div>
         @if (biographyCanExpand) {
-          <button type="button" class="btn btn-link content-toggle" [attr.aria-expanded]="biographyExpanded"
+          <button type="button" class="btn btn-link content-toggle"
                   (click)="toggleBiography()">
             <span>{{ (biographyExpanded ? 'artistBiography.collapseText' : 'artistBiography.expandText') | translate }}</span>
-            <i class="bi" [class.bi-chevron-up]="biographyExpanded" [class.bi-chevron-down]="!biographyExpanded"
-               aria-hidden="true"></i>
+            <i class="bi" [class.bi-chevron-up]="biographyExpanded" [class.bi-chevron-down]="!biographyExpanded"></i>
           </button>
         }
       }
@@ -80,18 +79,17 @@
               <a class="btn similar-artist" [href]="'/library/m/artist/' + artist.id"
                  (click)="overlays.followLink($event, ['/library/m/artist', artist.id])">
                 <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.largeArtworkUrl"
-                                   [rounded]="true" aria-hidden="true" />
+                                   [rounded]="true" />
                 <span>{{ artist.name | ponyUnknownArtist }}</span>
               </a>
             }
           </div>
           @if (biography.similarArtists.length > similarArtistPreviewCount) {
-            <button type="button" class="btn btn-link content-toggle" [attr.aria-expanded]="similarArtistsExpanded"
+            <button type="button" class="btn btn-link content-toggle"
                     (click)="toggleSimilarArtists()">
               <span>{{ (similarArtistsExpanded ? 'artistBiography.collapseArtists' : 'artistBiography.expandArtists')
                 | translate:{count: biography.similarArtists.length} }}</span>
-              <i class="bi" [class.bi-chevron-up]="similarArtistsExpanded" [class.bi-chevron-down]="!similarArtistsExpanded"
-                 aria-hidden="true"></i>
+              <i class="bi" [class.bi-chevron-up]="similarArtistsExpanded" [class.bi-chevron-down]="!similarArtistsExpanded"></i>
             </button>
           }
         </section>

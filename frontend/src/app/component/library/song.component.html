@@ -28,7 +28,7 @@
     <span [hidden]="isMouseOver() || menuDropdown.isOpen()">{{ song().durationInMinutes }}</span>
     <button ngbDropdownToggle [hidden]="!isMouseOver() && !menuDropdown.isOpen()" class="menu"
             (keydown.enter)="$event.stopPropagation()"><i class="bi bi-three-dots-vertical"></i></button>
-    <div ngbDropdownMenu class="dropdown-menu" role="menu">
+    <div ngbDropdownMenu class="dropdown-menu">
       @if (menuDropdown.isOpen()) {
         <button ngbDropdownItem (click)="playNext()"><i class="bi bi-play-circle-fill"></i>{{ 'library.song.playNext' | translate }}</button>
         <button ngbDropdownItem (click)="switchQueue()"><i class="bi bi-sign-merge-right-fill"></i>{{ 'library.song.switchQueue' | translate }}</button>
@@ -53,7 +53,7 @@
         <i class="bi" [class.bi-star-fill]="isLikedSong()" [class.bi-star]="!isLikedSong()"></i>
       </button>
     } @else if (isTopTrack()) {
-      <i class="bi bi-fire top-track-icon" aria-hidden="true"></i>
+      <i class="bi bi-fire top-track-icon"></i>
     }
   </div>
   <button type="button" ponySelectableButton class="song-link" tabindex="-1" (keyup.space)="!$any($event).altKey && select()">

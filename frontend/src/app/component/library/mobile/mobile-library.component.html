@@ -9,7 +9,7 @@
   } @else if (section === 'settings') {
     <header class="mobile-header settings-topbar">
       <a class="btn settings-back" routerLink="/library/m/settings">
-        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        <i class="bi bi-chevron-left"></i>
         {{ (settingsChild === 'system' ? 'mobile.system' : 'library.toolbar.settingsButton') | translate }}
       </a>
     </header>
@@ -57,16 +57,16 @@
 
     <nav class="nav nav-justified mobile-navigation">
       <a class="nav-link" routerLink="/library/m" [class.active]="isLibrarySection">
-        <i class="bi bi-list" aria-hidden="true"></i>{{ 'mobile.library' | translate }}
+        <i class="bi bi-list"></i>{{ 'mobile.library' | translate }}
       </a>
       <a class="nav-link" routerLink="/library/m/search" [class.active]="section === 'search'">
-        <i class="bi bi-search" aria-hidden="true"></i>{{ 'mobile.search' | translate }}
+        <i class="bi bi-search"></i>{{ 'mobile.search' | translate }}
       </a>
       <a class="nav-link" routerLink="/library/m/queue" [class.active]="section === 'queue'">
-        <i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'library.toolbar.queueButton' | translate }}
+        <i class="bi bi-list-ol"></i>{{ 'library.toolbar.queueButton' | translate }}
       </a>
       <a class="nav-link" routerLink="/library/m/settings" [class.active]="section === 'settings'">
-        <i class="bi bi-gear-fill" aria-hidden="true"></i>{{ 'library.toolbar.settingsButton' | translate }}
+        <i class="bi bi-gear-fill"></i>{{ 'library.toolbar.settingsButton' | translate }}
       </a>
     </nav>
   </footer>

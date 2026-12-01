@@ -5,7 +5,7 @@
       {{ selectedNavigationItem.title }}
       <span class="caret"></span>
     </button>
-    <ul ngbDropdownMenu class="dropdown-menu genre-list" role="menu">
+    <ul ngbDropdownMenu class="dropdown-menu genre-list">
       <div class="search-genre">
         <input #filterInputElement type="text" class="form-control"
                placeholder="{{ 'library.artist.filterGenresPlaceholder' | translate }}"
@@ -17,7 +17,7 @@
       <div class="genre-scroller">
         @for (navigationItem of navigationItems; track navigationItem; let i = $index) {
           @if (navigationItem.separatorBefore) {
-            <div class="dropdown-divider" role="separator"></div>
+            <div class="dropdown-divider"></div>
           }
           <button ngbDropdownItem #navigationItemElement
                   [class.selected]="selectedNavigationItem.id === navigationItem.id"
@@ -31,7 +31,7 @@
         }
       </div>
       <div class="reset-container" [hidden]="selectedNavigationItem.id === navigationItems[0].id">
-        <a role="button" tabindex="0" class="link-secondary"
+        <a tabindex="0" class="link-secondary"
            (keydown.enter)="$event.preventDefault(); !$any($event).altKey && $any($event.currentTarget).click()"
            (keydown.space)="$event.preventDefault()"
            (keyup.space)="$event.preventDefault(); !$any($event).altKey && $any($event.currentTarget).click()"
@@ -57,7 +57,7 @@
           }
         }
       </button>
-      <ul ngbDropdownMenu class="dropdown-menu dropdown-menu-end sort-menu" role="menu">
+      <ul ngbDropdownMenu class="dropdown-menu dropdown-menu-end sort-menu">
         <button ngbDropdownItem
                 [class.selected]="sortingOrder === ArtistSortingOrder.NAME_ASCENDING"
                 (click)="setSortingOrder(ArtistSortingOrder.NAME_ASCENDING)">

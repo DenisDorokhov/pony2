@@ -2,8 +2,8 @@
   <ng-content />
   @if (active) {
     <button type="button" class="btn btn-light filter-button" [class.has-filter]="hasFilter"
-            aria-haspopup="dialog" (click)="overlays.show('artist-filters')">
-      <i class="bi bi-sliders" aria-hidden="true"></i>
+            (click)="overlays.show('artist-filters')">
+      <i class="bi bi-sliders"></i>
     </button>
   }
 </div>
@@ -16,7 +16,7 @@
   @if (hasFilter) {
     <div class="mt-3">
       <button type="button" class="btn btn-light active active-filter" [title]="'library.artist.resetButton' | translate" (click)="clearFilter()">
-        {{ selectedFilter?.title }} <i class="bi bi-x" aria-hidden="true"></i>
+        {{ selectedFilter?.title }} <i class="bi bi-x"></i>
       </button>
     </div>
   }
@@ -42,8 +42,8 @@
     <div class="artists-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
          (pointerup)="pressedArtistId = undefined" (pointercancel)="pressedArtistId = undefined">
       <cdk-virtual-scroll-viewport [itemSize]="rowHeight">
-        <div class="list-group" role="list">
-          <div *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist" role="listitem">
+        <div class="list-group">
+          <div *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist">
             <a class="artist-row list-group-item border-0 text-decoration-none"
                [routerLink]="['/library/m/artist', artist.id]" [class.pressed]="pressedArtistId === artist.id"
                (pointerdown)="pressArtist($event, artist.id)">

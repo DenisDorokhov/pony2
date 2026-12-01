@@ -1,6 +1,6 @@
 <div class="modal-header">
   <h4 class="modal-title">{{ 'discoveryTask.header' | translate }}</h4>
-  <button type="button" class="btn-close" aria-label="Close" (click)="activeModal.dismiss()"></button>
+  <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="activeModal.dismiss()"></button>
 </div>
 <div class="modal-body">
   @if (loadingState === LoadingState.LOADING) {
@@ -27,9 +27,8 @@
            [class.interrupted]="task.status === TaskStatus.INTERRUPTED"
       ><span>{{ task.status }}</span>
         @if (task.status === TaskStatus.COMPLETE && (task.result === undefined || task.result === null)) {
-          <i class="bi bi-exclamation-triangle-fill no-result-icon" role="img"
-             [title]="'discoveryTasks.noResult' | translate"
-             [attr.aria-label]="'discoveryTasks.noResult' | translate"></i>
+          <i class="bi bi-exclamation-triangle-fill no-result-icon"
+             [title]="'discoveryTasks.noResult' | translate"></i>
         }
       </div>
     </div>
@@ -42,13 +41,13 @@
         <label class="form-label">{{ 'discoveryTask.targetLabel' | translate }}</label>
         <div>
           @if (summary.artist; as artist) {
-            <a role="button" tabindex="0" class="discovery-task-type" [attr.data-task-type]="task.type"
+            <a tabindex="0" class="discovery-task-type" [attr.data-task-type]="task.type"
                (keydown.enter)="$event.preventDefault(); !$any($event).altKey && $any($event.currentTarget).click()"
                (keydown.space)="$event.preventDefault()"
                (keyup.space)="$event.preventDefault(); !$any($event).altKey && $any($event.currentTarget).click()"
                (click)="goToArtist(artist, $event)">{{ artist.name | ponyUnknownArtist }}</a>
             @if (summary.album; as album) {
-              - <a role="button" tabindex="0" class="discovery-task-type" [attr.data-task-type]="task.type"
+              - <a tabindex="0" class="discovery-task-type" [attr.data-task-type]="task.type"
                  (keydown.enter)="$event.preventDefault(); !$any($event).altKey && $any($event.currentTarget).click()"
                  (keydown.space)="$event.preventDefault()"
                  (keyup.space)="$event.preventDefault(); !$any($event).altKey && $any($event.currentTarget).click()"

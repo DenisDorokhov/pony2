@@ -233,8 +233,7 @@ export class AlbumListComponent implements OnInit, OnDestroy {
   }
 
   openArtistBiography() {
-    const modalRef = this.modal.open(ArtistBiographyComponent, {size: 'lg', scrollable: true, centered: true,
-      ariaLabelledBy: 'artist-biography-title'});
+    const modalRef = this.modal.open(ArtistBiographyComponent, {size: 'lg', scrollable: true, centered: true});
     (modalRef.componentInstance as ArtistBiographyComponent).artistId = this.artistSongs.artist.id;
   }
 

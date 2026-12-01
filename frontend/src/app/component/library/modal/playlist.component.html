@@ -7,7 +7,7 @@
       {{ selectedPlaylist?.type === PlaylistDto.Type.NORMAL ? (selectedPlaylist?.name ?? '') : ('playlist.likePlaylistLabel' | translate) }}
       <span class="caret"></span>
     </button>
-    <ul ngbDropdownMenu class="dropdown-menu dropdown-menu-end" role="menu">
+    <ul ngbDropdownMenu class="dropdown-menu dropdown-menu-end">
       @for (playlist of playlists; track playlist) {
         <button ngbDropdownItem
           [class.selected]="playlist.id === selectedPlaylist?.id"
@@ -32,7 +32,7 @@
           <span class="caret"></span>
         </button>
       }
-      <ul ngbDropdownMenu class="dropdown-menu dropdown-menu-end" role="menu">
+      <ul ngbDropdownMenu class="dropdown-menu dropdown-menu-end">
         <button ngbDropdownItem [class.selected]="!selectedGenre"
           [title]="'playlist.allGenresLabel' | translate"
           (click)="selectGenre(undefined)">

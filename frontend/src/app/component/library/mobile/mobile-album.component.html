@@ -1,6 +1,6 @@
 <header class="album-topbar">
   <a class="btn back-link" [routerLink]="albumSongs ? ['/library/m/artist', albumSongs.album.artist.id] : '/library/m'">
-    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    <i class="bi bi-chevron-left"></i>
     <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
     @if (albumSongs) {
       <span class="text-truncate">{{ albumSongs.album.name | ponyUnknownAlbum }}</span>
@@ -22,7 +22,7 @@
         @if (albumSongs.album.largeArtworkUrl) {
           <button type="button" class="btn artwork-link" [title]="'artwork.header' | translate"
                   (click)="overlay.show('album-artwork')">
-            <pony-image-loader [url]="albumSongs.album.largeArtworkUrl" aria-hidden="true" />
+            <pony-image-loader [url]="albumSongs.album.largeArtworkUrl" />
           </button>
           @if (overlay.has('album-artwork')) {
             <ng-template ponyMobilePanel="album-artwork" [modalOptions]="{centered: true}">
@@ -62,7 +62,7 @@
       <button type="button" class="btn btn-light album-play" [disabled]="!albumSongs.songs.length"
               [title]="(isFirstSongPlaying ? 'mobile.pause' : 'mobile.play') | translate"
               (click)="playAlbum(albumSongs)">
-        <i class="bi" [class.bi-play-fill]="!isFirstSongPlaying" [class.bi-pause-fill]="isFirstSongPlaying" aria-hidden="true"></i>
+        <i class="bi" [class.bi-play-fill]="!isFirstSongPlaying" [class.bi-pause-fill]="isFirstSongPlaying"></i>
       </button>
     </div>
 
@@ -78,7 +78,7 @@
               <button type="button" class="btn album-song" (click)="playSong(song)">
                 <span class="track-number">
                   @if (currentSong?.id === song.id) {
-                    <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying" aria-hidden="true"></i>
+                    <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
                   } @else {
                     {{ song.trackNumber || index + 1 }}
                   }
@@ -88,7 +88,7 @@
                   <span class="track-artist d-flex align-items-center gap-1">
                     <span class="text-truncate">{{ song.artistName | ponyUnknownArtist }}</span>
                     @if (isTopTrack(song)) {
-                      <i class="bi bi-fire top-track-icon" aria-hidden="true"></i>
+                      <i class="bi bi-fire top-track-icon"></i>
                     }
                   </span>
                 </span>
@@ -96,12 +96,12 @@
               <button type="button" class="btn favorite-button" [class.liked]="liked"
                       [title]="(liked ? 'library.song.likedSongButtonTooltip' : 'library.song.notLikedSongButtonTooltip') | translate"
                       [disabled]="pendingFavorites.has(song.id)" (click)="toggleFavorite(song)">
-                <i class="bi" [class.bi-star-fill]="liked" [class.bi-star]="!liked" aria-hidden="true"></i>
+                <i class="bi" [class.bi-star-fill]="liked" [class.bi-star]="!liked"></i>
               </button>
               <span class="track-duration text-truncate">{{ song.durationInMinutes }}</span>
               <button type="button" class="btn options-button" (click)="showSongActions(song)"
                       [title]="'mobile.songActions' | translate:{name: (song.name | ponyUnknownSong)}">
-                <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                <i class="bi bi-three-dots-vertical"></i>
               </button>
             </li>
           }
@@ -118,7 +118,7 @@
 @if (overlay.has('album-song-actions') && actionSong; as song) {
   <ng-template ponyMobilePanel="album-song-actions" let-panel>
     <div class="offcanvas-header gap-2">
-      <pony-image-loader class="sheet-artwork" [url]="song.album.smallArtworkUrl" aria-hidden="true" />
+      <pony-image-loader class="sheet-artwork" [url]="song.album.smallArtworkUrl" />
       <h2 class="offcanvas-title h5 text-truncate">{{ song.name | ponyUnknownSong }}</h2>
       <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
               (click)="panel.dismiss()"></button>
@@ -127,27 +127,27 @@
       <div class="list-group">
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
                 (click)="panel.close(); playNext(song)">
-          <i class="bi bi-play-circle-fill me-2" aria-hidden="true"></i>{{ 'library.song.playNext' | translate }}
+          <i class="bi bi-play-circle-fill me-2"></i>{{ 'library.song.playNext' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
                 (click)="panel.close(); addToQueue(song)">
-          <i class="bi bi-plus-circle me-2" aria-hidden="true"></i>{{ 'library.song.addToQueue' | translate }}
+          <i class="bi bi-plus-circle me-2"></i>{{ 'library.song.addToQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
                 (click)="panel.close(); switchQueueRequested.emit(song)">
-          <i class="bi bi-sign-merge-right me-2" aria-hidden="true"></i>{{ 'library.song.switchQueue' | translate }}
+          <i class="bi bi-sign-merge-right me-2"></i>{{ 'library.song.switchQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
                 (click)="panel.close(); createQueue(song)">
-          <i class="bi bi-plus me-2" aria-hidden="true"></i>{{ 'library.song.createQueue' | translate }}
+          <i class="bi bi-plus me-2"></i>{{ 'library.song.createQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
                 (click)="overlay.replace('album-song-playlist')">
-          <i class="bi bi-music-note-list me-2" aria-hidden="true"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
+          <i class="bi bi-music-note-list me-2"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
                 (click)="panel.close(); download(song)">
-          <i class="bi bi-download me-2" aria-hidden="true"></i>{{ 'library.song.download' | translate }}
+          <i class="bi bi-download me-2"></i>{{ 'library.song.download' | translate }}
         </button>
       </div>
     </div>

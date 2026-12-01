@@ -1,6 +1,6 @@
 <header class="artist-header">
   <a class="btn artist-back" routerLink="/library/m">
-    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    <i class="bi bi-chevron-left"></i>
     <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
     <span class="text-truncate">
       @if (artistSongs) {
@@ -22,7 +22,7 @@
           <button type="button" class="btn artist-artwork p-0 border-0" [class.rounded-circle]="artistSongs.artist.discoveryData?.avatarExternalImageUrl"
                   [title]="'artwork.header' | translate" (click)="overlays.show('artist-artwork')">
             <pony-image-loader [url]="artistSongs.artist.discoveryData?.avatarExternalImageUrl || artistSongs.artist.smallArtworkUrl || artwork"
-                               [rounded]="!!artistSongs.artist.discoveryData?.avatarExternalImageUrl" aria-hidden="true" />
+                               [rounded]="!!artistSongs.artist.discoveryData?.avatarExternalImageUrl" />
           </button>
           @if (overlays.has('artist-artwork')) {
             <ng-template ponyMobilePanel="artist-artwork" [modalOptions]="{centered: true}">
@@ -43,7 +43,7 @@
             <div class="d-flex flex-wrap align-items-center gap-1">
               @if (countryCode) {
                 <a class="metadata-link d-inline-flex align-items-center gap-1" routerLink="/library/m" [queryParams]="{country: countryCode}">
-                  <span class="fi" [class]="'fi-' + countryCode" aria-hidden="true"></span>
+                  <span class="fi" [class]="'fi-' + countryCode"></span>
                   {{ countryName }}
                 </a>
               }
@@ -63,11 +63,11 @@
         @if (discoveryEnabled && artistSongs.artist.discoveryData?.spotifyArtistId) {
           <button type="button" class="btn btn-light artist-control" [title]="'artistBiography.header' | translate"
                   (click)="overlays.show('about')">
-            <i class="bi bi-book" aria-hidden="true"></i>
+            <i class="bi bi-book"></i>
           </button>
           @if (overlays.has('about')) {
             <ng-template ponyMobilePanel="about" let-panel
-                         [panelOptions]="{panelClass: 'h-100 border-0', ariaLabelledBy: 'mobile-artist-biography-title',
+                         [panelOptions]="{panelClass: 'h-100 border-0',
                                     backdrop: false, keyboard: false}">
               <div class="artist-detail-panel">
                 <pony-mobile-artist-biography [artistId]="artistSongs.artist.id" (closeRequested)="panel.close()" />
@@ -84,15 +84,15 @@
         }
         <button type="button" class="btn btn-light artist-control" [title]="'mobile.sortAlbums' | translate"
                 (click)="overlays.show('artist-sort')">
-          <i class="bi bi-sort-alpha-down" aria-hidden="true"></i>
+          <i class="bi bi-sort-alpha-down"></i>
         </button>
         <button type="button" class="btn btn-light artist-control ms-auto" [title]="'mobile.artistActions' | translate"
                 (click)="overlays.show('artist-actions')">
-          <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+          <i class="bi bi-three-dots-vertical"></i>
         </button>
         <button type="button" class="btn btn-light artist-control play-button" [disabled]="!songCount"
                 [title]="(canPause ? 'mobile.pause' : 'mobile.play') | translate" (click)="playOrPause()">
-          <i class="bi" [class.bi-play-fill]="!canPause" [class.bi-pause-fill]="canPause" aria-hidden="true"></i>
+          <i class="bi" [class.bi-play-fill]="!canPause" [class.bi-pause-fill]="canPause"></i>
         </button>
       </div>
 
@@ -100,7 +100,7 @@
         @for (album of artistSongs.albumSongs; track album.album.id) {
           <li class="album-tile">
             <a class="album-link" [routerLink]="['/library/m/album', album.album.id]">
-              <pony-image-loader [url]="album.album.largeArtworkUrl" [fit]="true" />
+              <pony-image-loader [url]="album.album.largeArtworkUrl" />
               <span class="album-label">
                 <strong class="album-title">{{ album.album.name | ponyUnknownAlbum }}</strong>
                 <span class="album-details text-body-secondary">
@@ -129,7 +129,7 @@
 
       @if (overlays.has('top-tracks', likedAndTopSongs.length > 0)) {
         <ng-template ponyMobilePanel="top-tracks" let-panel
-                     [panelOptions]="{panelClass: 'h-100 border-0', ariaLabelledBy: 'mobile-artist-likes-title',
+                     [panelOptions]="{panelClass: 'h-100 border-0',
                                 backdrop: false, keyboard: false}">
           <div class="artist-detail-panel">
             <pony-mobile-artist-likes [artistSongs]="artistSongs" [songs]="likedAndTopSongs" [likeCount]="likeCount"
@@ -150,30 +150,30 @@
             <div class="list-group">
               <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="changeSort(AlbumSortingOrder.YEAR_DESCENDING, panel)">
-                <i class="bi bi-sort-alpha-down" aria-hidden="true"></i>{{ 'library.album.sortByYearDesc' | translate }}
+                <i class="bi bi-sort-alpha-down"></i>{{ 'library.album.sortByYearDesc' | translate }}
                 @if (sort === AlbumSortingOrder.YEAR_DESCENDING) {
-                  <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+                  <i class="bi bi-check-lg ms-auto"></i>
                 }
               </button>
               <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="changeSort(AlbumSortingOrder.YEAR_ASCENDING, panel)">
-                <i class="bi bi-sort-alpha-down" aria-hidden="true"></i>{{ 'library.album.sortByYearAsc' | translate }}
+                <i class="bi bi-sort-alpha-down"></i>{{ 'library.album.sortByYearAsc' | translate }}
                 @if (sort === AlbumSortingOrder.YEAR_ASCENDING) {
-                  <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+                  <i class="bi bi-check-lg ms-auto"></i>
                 }
               </button>
               <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="changeSort(AlbumSortingOrder.NAME_ASCENDING, panel)">
-                <i class="bi bi-sort-alpha-down" aria-hidden="true"></i>{{ 'library.album.sortByNameAsc' | translate }}
+                <i class="bi bi-sort-alpha-down"></i>{{ 'library.album.sortByNameAsc' | translate }}
                 @if (sort === AlbumSortingOrder.NAME_ASCENDING) {
-                  <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+                  <i class="bi bi-check-lg ms-auto"></i>
                 }
               </button>
               <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
                       (click)="changeSort(AlbumSortingOrder.MODIFICATION_DESCENDING, panel)">
-                <i class="bi bi-sort-alpha-down" aria-hidden="true"></i>{{ 'library.album.sortByModificationDesc' | translate }}
+                <i class="bi bi-sort-alpha-down"></i>{{ 'library.album.sortByModificationDesc' | translate }}
                 @if (sort === AlbumSortingOrder.MODIFICATION_DESCENDING) {
-                  <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+                  <i class="bi bi-check-lg ms-auto"></i>
                 }
               </button>
             </div>
@@ -193,11 +193,11 @@
             <div class="list-group">
               <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
                       [disabled]="!songCount" (click)="radioRequested.emit(); panel.close()">
-                <i class="bi bi-broadcast" aria-hidden="true"></i>{{ 'library.artist.radio' | translate }}
+                <i class="bi bi-broadcast"></i>{{ 'library.artist.radio' | translate }}
               </button>
               <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
                       [disabled]="!songCount" (click)="shuffleRequested.emit(); panel.close()">
-                <i class="bi bi-shuffle" aria-hidden="true"></i>{{ 'library.artist.shuffle' | translate }}
+                <i class="bi bi-shuffle"></i>{{ 'library.artist.shuffle' | translate }}
               </button>
             </div>
           </div>

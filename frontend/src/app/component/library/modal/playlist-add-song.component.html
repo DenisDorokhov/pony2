@@ -11,7 +11,7 @@
         {{ selectedPlaylist?.name ?? '' }}
         <span class="caret"></span>
       </button>
-      <ul ngbDropdownMenu class="dropdown-menu dropdown-menu-end" role="menu">
+      <ul ngbDropdownMenu class="dropdown-menu dropdown-menu-end">
         @for (playlist of playlists; track playlist) {
           <button ngbDropdownItem [class.selected]="playlist.id === selectedPlaylist?.id" (click)="selectPlaylist(playlist)">
             {{ playlist.name }}

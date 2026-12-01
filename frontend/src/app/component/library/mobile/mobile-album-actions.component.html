@@ -1,12 +1,12 @@
 <button type="button" class="btn btn-light options-button" (click)="overlay.show('album-actions')"
         [title]="'mobile.albumActions' | translate:{name: (albumSongs.album.name | ponyUnknownAlbum)}">
-  <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+  <i class="bi bi-three-dots-vertical"></i>
 </button>
 
 @if (overlay.has('album-actions')) {
   <ng-template ponyMobilePanel="album-actions" let-panel>
     <div class="offcanvas-header gap-2">
-      <pony-image-loader class="sheet-artwork" [url]="albumSongs.album.smallArtworkUrl" aria-hidden="true" />
+      <pony-image-loader class="sheet-artwork" [url]="albumSongs.album.smallArtworkUrl" />
       <h2 class="offcanvas-title h5 text-truncate">{{ albumSongs.album.name | ponyUnknownAlbum }}</h2>
       <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
               (click)="panel.dismiss()"></button>
@@ -15,27 +15,27 @@
       <div class="list-group">
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
                 [disabled]="!albumSongs.songs.length" (click)="panel.close(); playNext()">
-          <i class="bi bi-play-circle-fill me-2" aria-hidden="true"></i>{{ 'library.album.playNext' | translate }}
+          <i class="bi bi-play-circle-fill me-2"></i>{{ 'library.album.playNext' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
                 [disabled]="!albumSongs.songs.length" (click)="panel.close(); addToQueue()">
-          <i class="bi bi-plus-circle me-2" aria-hidden="true"></i>{{ 'library.album.addToQueue' | translate }}
+          <i class="bi bi-plus-circle me-2"></i>{{ 'library.album.addToQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
                 [disabled]="!albumSongs.songs.length" (click)="panel.close(); switchQueue()">
-          <i class="bi bi-sign-merge-right me-2" aria-hidden="true"></i>{{ 'library.album.switchQueue' | translate }}
+          <i class="bi bi-sign-merge-right me-2"></i>{{ 'library.album.switchQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
                 [disabled]="!albumSongs.songs.length" (click)="panel.close(); createQueue()">
-          <i class="bi bi-plus me-2" aria-hidden="true"></i>{{ 'library.album.createQueue' | translate }}
+          <i class="bi bi-plus me-2"></i>{{ 'library.album.createQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
                 [disabled]="!albumSongs.songs.length" (click)="overlay.replace('album-playlist')">
-          <i class="bi bi-music-note-list me-2" aria-hidden="true"></i>{{ 'library.album.selectOrCreatePlaylist' | translate }}
+          <i class="bi bi-music-note-list me-2"></i>{{ 'library.album.selectOrCreatePlaylist' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
                 (click)="panel.close(); download()">
-          <i class="bi bi-download me-2" aria-hidden="true"></i>{{ 'library.album.download' | translate }}
+          <i class="bi bi-download me-2"></i>{{ 'library.album.download' | translate }}
         </button>
       </div>
     </div>

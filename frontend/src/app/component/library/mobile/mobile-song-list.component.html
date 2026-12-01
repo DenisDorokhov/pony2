@@ -39,13 +39,13 @@
                 [title]="(isFavorite(entry.song) ? 'library.song.likedSongButtonTooltip' : 'library.song.notLikedSongButtonTooltip') | translate"
                 (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
                 (click)="toggleFavorite(entry.song)">
-          <i class="bi" [class.bi-star-fill]="isFavorite(entry.song)" [class.bi-star]="!isFavorite(entry.song)" aria-hidden="true"></i>
+          <i class="bi" [class.bi-star-fill]="isFavorite(entry.song)" [class.bi-star]="!isFavorite(entry.song)"></i>
         </button>
         <span class="song-duration text-body-secondary text-truncate">{{ entry.song.durationInMinutes }}</span>
         <button type="button" class="btn options-button" [title]="'mobile.songActions' | translate:{name: (entry.song.name | ponyUnknownSong)}"
                 (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
                 (click)="showSongActions(entry)">
-          <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+          <i class="bi bi-three-dots-vertical"></i>
         </button>
       </li>
     </ul>

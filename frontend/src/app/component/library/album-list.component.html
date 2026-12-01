@@ -17,10 +17,9 @@
         <div title="{{ artistSongs.artist.name | ponyUnknownArtist }}" class="artist-name">
           <span>{{ artistSongs.artist.name | ponyUnknownArtist }}</span>
           @if (discoveryEnabled && artistSongs.artist.discoveryData?.spotifyArtistId) {
-            <button type="button" class="btn btn-sm btn-light artist-biography" aria-haspopup="dialog"
-                    [attr.aria-label]="'artistBiography.header' | translate"
+            <button type="button" class="btn btn-sm btn-light artist-biography"
                     title="{{ 'artistBiography.header' | translate }}" (click)="openArtistBiography()">
-              <i class="bi bi-book no-padding" aria-hidden="true"></i>
+              <i class="bi bi-book no-padding"></i>
             </button>
           }
           @if (likedAndTopTrackCount > 0) {
@@ -32,7 +31,7 @@
             <button ngbDropdownToggle type="button" class="menu">
               <pony-menu-icon />
             </button>
-            <ul ngbDropdownMenu class="dropdown-menu artist-options-menu" role="menu">
+            <ul ngbDropdownMenu class="dropdown-menu artist-options-menu">
               <button ngbDropdownItem [disabled]="songCount === 0" (click)="startArtistShuffle()">
                 <i class="bi bi-shuffle"></i>{{ 'library.artist.shuffle' | translate }}
               </button>
@@ -57,11 +56,11 @@
           }
         }}">
           @if (countryFlagCode) {
-            <button type="button" class="country-flag fi" [class]="'fi-' + countryFlagCode"
-                    [attr.aria-label]="countryName" (click)="onCountryClick(countryFlagCode)"></button>
+            <button type="button" class="country-flag fi" [class]="'fi-' + countryFlagCode" [title]="countryName"
+                    (click)="onCountryClick(countryFlagCode)"></button>
           }
           @for (genre of artistSongs.artist.genres; track genre) {
-            <a role="button" tabindex="0"
+            <a tabindex="0"
                (keydown.enter)="$event.preventDefault(); !$any($event).altKey && $any($event.currentTarget).click()"
                (keydown.space)="$event.preventDefault()"
                (keyup.space)="$event.preventDefault(); !$any($event).altKey && $any($event.currentTarget).click()"
@@ -97,7 +96,7 @@
               }
             }
           </button>
-          <ul ngbDropdownMenu class="dropdown-menu dropdown-menu-end" role="menu">
+          <ul ngbDropdownMenu class="dropdown-menu dropdown-menu-end">
             <button ngbDropdownItem
                     [class.selected]="sortingOrder === AlbumSortingOrder.YEAR_DESCENDING"
                     (click)="setSortingOrder(AlbumSortingOrder.YEAR_DESCENDING)">
