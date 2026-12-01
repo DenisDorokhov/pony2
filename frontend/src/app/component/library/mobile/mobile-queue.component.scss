@@ -72,6 +72,10 @@ cdk-virtual-scroll-viewport {
   margin-inline: calc(-1 * var(--side-padding));
   padding-bottom: var(--content-fade-height);
   scrollbar-gutter: stable;
+
+  &.scroll-paused {
+    overflow-y: hidden;
+  }
 }
 
 .queue-rows {

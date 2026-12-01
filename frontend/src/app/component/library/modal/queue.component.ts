@@ -1,7 +1,6 @@
 import {
   AfterViewInit,
   Component,
-  ElementRef,
   inject,
   OnDestroy,
   OnInit,
@@ -50,7 +49,6 @@ export class QueueComponent implements OnInit, OnDestroy, AfterViewInit {
   readonly LoadingState = LoadingState;
 
   readonly rowHeight = LargeSongComponent.HEIGHT;
-  readonly viewPortHeight = 532;
   readonly viewPortPadding = 16;
 
   queue: Song[] = [];
@@ -62,13 +60,16 @@ export class QueueComponent implements OnInit, OnDestroy, AfterViewInit {
   dragEnabled = true;
 
   @ViewChild(CdkVirtualScrollViewport) viewPort!: CdkVirtualScrollViewport;
-  @ViewChildren('songElements', {read: ElementRef}) linkElements!: QueryList<ElementRef>;
   @ViewChildren(NgbDropdown) optionsDropDowns!: QueryList<NgbDropdown>;
 
   private subscriptions: Subscription[] = [];
+  private resumeScrollFrame: number | undefined;
 
   ngOnDestroy(): void {
     this.subscriptions.forEach(subscription => subscription.unsubscribe());
+    if (this.resumeScrollFrame !== undefined) {
+      cancelAnimationFrame(this.resumeScrollFrame);
+    }
   }
 
   ngOnInit(): void {
@@ -79,6 +80,7 @@ export class QueueComponent implements OnInit, OnDestroy, AfterViewInit {
         this.duration = formatDuration(queue.reduce((result: number, song: Song) => result + song.duration, 0), this.translateService);
         if (this.viewPort) {
           this.viewPort.checkViewportSize();
+          this.checkIfCurrentSongShown();
         }
       }));
     this.subscriptions.push(this.playbackService.observePlaybackEvent()
@@ -95,8 +97,6 @@ export class QueueComponent implements OnInit, OnDestroy, AfterViewInit {
       this.closeOptionsDropDowns()));
     this.subscriptions.push(fromEvent(window.document.body, 'touchstart').subscribe(() =>
       this.closeOptionsDropDowns()));
-    this.subscriptions.push(this.viewPort.renderedRangeStream.subscribe(() =>
-      requestAnimationFrame(() => this.checkIfCurrentSongShown())));
     requestAnimationFrame(() => this.scrollToCurrentSong());
   }
 
@@ -106,33 +106,50 @@ export class QueueComponent implements OnInit, OnDestroy, AfterViewInit {
     });
   }
 
-  scrollToCurrentSong() {
-    if (this.playbackService.currentSongIndex >= 0) {
-      this.selectedIndex = this.playbackService.currentSongIndex;
-      const offset = this.playbackService.currentSongIndex * this.rowHeight - (this.viewPortHeight / 2) + (this.rowHeight / 2) + this.viewPortPadding;
-      this.viewPort.scrollToOffset(offset);
-      // Workaround for CdkVirtualScroll bug (content total height is calculated incorrectly).
-      setTimeout(() => this.viewPort.scrollToOffset(offset));
-    }
-  }
-
-  private checkIfCurrentSongShown() {
-    if (!this.linkElements) {
-      // View is not initialized yet.
+  protected showCurrentSong(): void {
+    if (this.resumeScrollFrame !== undefined || this.playbackService.currentSongIndex < 0) {
       return;
     }
-    const currentSongElementIndex = this.linkElements.toArray().findIndex(next => this.resolveDragItemIndex(next.nativeElement.id) === this.playbackService.currentSongIndex);
-    if (currentSongElementIndex >= 0) {
-      const currentSongElement = this.linkElements.toArray()[currentSongElementIndex];
-      this.currentSongShown = this.songElementIntersectsViewPort(currentSongElement);
-    }
+    const viewport = this.viewPort.elementRef.nativeElement;
+    viewport.classList.add('scroll-paused');
+    // Let the browser render with overflow disabled so it stops the active fling.
+    this.resumeScrollFrame = requestAnimationFrame(() => {
+      this.resumeScrollFrame = requestAnimationFrame(() => {
+        this.resumeScrollFrame = undefined;
+        viewport.classList.remove('scroll-paused');
+        this.scrollToCurrentSong();
+      });
+    });
   }
 
-  private songElementIntersectsViewPort(songElementRef: ElementRef): boolean {
-    const viewPortRect = this.viewPort.elementRef.nativeElement.getBoundingClientRect();
-    const currentSongRect = songElementRef.nativeElement.getBoundingClientRect();
-    return (currentSongRect.y > viewPortRect.y && currentSongRect.y < viewPortRect.y + viewPortRect.height) ||
-      (currentSongRect.y + currentSongRect.height > viewPortRect.y && currentSongRect.y < viewPortRect.y + viewPortRect.height);
+  private scrollToCurrentSong(): void {
+    const index = this.playbackService.currentSongIndex;
+    if (index >= 0) {
+      this.selectedIndex = index;
+      const offset = (index + 0.5) * this.rowHeight + this.viewPortPadding - this.viewPort.getViewportSize() / 2;
+      this.viewPort.scrollToOffset(offset);
+      const actualOffset = this.viewPort.measureScrollOffset('top');
+      if (actualOffset < offset) {
+        // CDK renders the destination rows on the next frame, which can increase the scrollable height.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (this.viewPort.measureScrollOffset('top') === actualOffset) {
+            this.viewPort.scrollToOffset(offset);
+          }
+        }));
+      }
+    }
+    this.checkIfCurrentSongShown();
+  }
+
+  private checkIfCurrentSongShown(): void {
+    if (!this.viewPort) {
+      return;
+    }
+    const index = this.playbackService.currentSongIndex;
+    const rowTop = index * this.rowHeight + this.viewPortPadding;
+    const offset = this.viewPort.measureScrollOffset('top');
+    this.currentSongShown = index >= 0 && index < this.queue.length &&
+      rowTop + this.rowHeight > offset && rowTop < offset + this.viewPort.getViewportSize();
   }
 
   playSongOnDoubleClick(index: number) {
@@ -170,7 +187,6 @@ export class QueueComponent implements OnInit, OnDestroy, AfterViewInit {
     this.currentSongIndex = this.playbackService.currentSongIndex;
     this.dragFromIndex = undefined;
     this.selectedIndex = toIndex;
-    requestAnimationFrame(() => this.checkIfCurrentSongShown());
   }
 
   private dragFromIndex: number | undefined;

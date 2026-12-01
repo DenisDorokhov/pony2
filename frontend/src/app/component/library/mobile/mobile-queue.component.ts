@@ -45,6 +45,7 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild(CdkVirtualScrollViewport) private viewport!: CdkVirtualScrollViewport;
 
   private scrollFrame: number | undefined;
+  private resumeScrollFrame: number | undefined;
   private drag: {queue: Song[]; index: number} | undefined;
   private state = PlaybackState.STOPPED;
   private favoriteIds = new Set<string>();
@@ -94,6 +95,9 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.scrollFrame !== undefined) {
       cancelAnimationFrame(this.scrollFrame);
     }
+    if (this.resumeScrollFrame !== undefined) {
+      cancelAnimationFrame(this.resumeScrollFrame);
+    }
   }
 
   protected selectPlaybackMode(mode: PlaybackMode, panel: NgbActiveOffcanvas): void {
@@ -125,7 +129,23 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  protected scrollToCurrentSong(): void {
+  protected showCurrentSong(): void {
+    if (this.resumeScrollFrame !== undefined) {
+      return;
+    }
+    const viewport = this.viewport.elementRef.nativeElement;
+    viewport.classList.add('scroll-paused');
+    // Let the browser render with overflow disabled so it stops the active fling.
+    this.resumeScrollFrame = requestAnimationFrame(() => {
+      this.resumeScrollFrame = requestAnimationFrame(() => {
+        this.resumeScrollFrame = undefined;
+        viewport.classList.remove('scroll-paused');
+        this.scrollToCurrentSong();
+      });
+    });
+  }
+
+  private scrollToCurrentSong(): void {
     if (this.currentIndex >= 0) {
       const offset = (this.currentIndex + 0.5) * this.rowHeight - this.viewport.getViewportSize() / 2;
       this.viewport.scrollToOffset(offset);

@@ -20,7 +20,7 @@
         tabindex="-1"
         [index]="i" [song]="song"
         [selected]="selectedIndex === i" [isCurrentSong]="currentSongIndex === i"
-        #songElements id="queueSong_{{ i }}" cdkDrag [cdkDragDisabled]="!dragEnabled"
+        id="queueSong_{{ i }}" cdkDrag [cdkDragDisabled]="!dragEnabled"
         *cdkVirtualFor="let song of queue; let i = index;"
         (cdkDragStarted)="onDragStarted($event)"
         (doubleClick)="playSongOnDoubleClick(i)"
@@ -37,7 +37,7 @@
   </cdk-virtual-scroll-viewport>
   <div class="modal-footer" [hidden]="queue.length < 1">
     <span class="scroll-to-current-song">
-      <button [hidden]="currentSongShown" (click)="scrollToCurrentSong()" type="button" class="btn btn-outline-dark btn-sm">
+      <button [hidden]="currentSongShown" (click)="showCurrentSong()" type="button" class="btn btn-outline-dark btn-sm">
         {{ 'queue.scrollToCurrentSongButton' | translate }}
       </button>
     </span>
