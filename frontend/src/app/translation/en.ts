@@ -76,11 +76,10 @@ export default {
       unknownLabel: 'Unknown Genre'
     },
     album: {
-      counterTitle: '{genres}, {albumCount, plural, one {# album} other {# albums}}, {songCount, plural, one {# song} other {# songs}}',
-      counterHeader: '{albumCount, plural, one {# album} other {# albums}}, {songCount, plural, one {# song} other {# songs}}',
+      counterHeader: '{albumCount, plural, one {# album} other {# albums}} · {songCount, plural, one {# song} other {# songs}}',
       discLabel: 'Disc {discNumber}',
       unknownLabel: 'Unknown Album',
-      sizeLabel: '{songCount, plural, one {# song} other {# songs}} ({duration})',
+      sizeLabel: '{songCount, plural, one {# song} other {# songs}} · {duration}',
       sortByYearDesc: 'Sort by year (new first)',
       sortByYearAsc: 'Sort by year (old first)',
       sortByNameAsc: 'Sort by name',
@@ -134,7 +133,7 @@ export default {
     },
     noMusicLabel: 'Your library is empty :-(',
     scanStatistics: {
-      counts: '{songCount, plural, one {# song} other {# songs}}, {artistCount, plural, one {# artist} other {# artists}}, {albumCount, plural, one {# album} other {# albums}}, {artworkCount, plural, one {# artwork} other {# artworks}}',
+      counts: '{songCount, plural, one {# song} other {# songs}} · {artistCount, plural, one {# artist} other {# artists}} · {albumCount, plural, one {# album} other {# albums}} · {artworkCount, plural, one {# artwork} other {# artworks}}',
       sizeGigabytes: '{size} GB',
       sizeMegabytes: '{size} MB',
       date: 'Last scan: {date}',
@@ -151,7 +150,7 @@ export default {
     header: 'Playback Queue',
     emptyQueueLabel: 'Your playback queue is currently empty.',
     scrollToCurrentSongButton: 'Show current song',
-    sizeLabel: '{songCount, plural, one {# song} other {# songs}} ({duration})'
+    sizeLabel: '{songCount, plural, one {# song} other {# songs}} · {duration}'
   },
   largeSong: {
     goToSongButton: 'Go to song',
@@ -205,7 +204,7 @@ export default {
     deletionConfirmation: 'Are you sure to delete selected playlist?',
     notificationTitle: 'Playlists',
     notificationTextDeletionSuccess: 'Playlist deleted.',
-    sizeLabel: '{songCount, plural, one {# song} other {# songs}} ({duration})',
+    sizeLabel: '{songCount, plural, one {# song} other {# songs}} · {duration}',
     allGenresLabel: 'All Genres',
   },
   scanning: {

@@ -16,7 +16,7 @@
     @if (biography.artist.genres.length || countryName) {
       <p class="artist-details text-body-secondary mt-2 mb-0">
         @for (genre of biography.artist.genres; track genre.id) {
-          <span>{{ genre.name | ponyUnknownGenre }}{{ !$last || countryName ? ', ' : '' }}</span>
+          <span>{{ genre.name | ponyUnknownGenre }}{{ !$last || countryName ? ' · ' : '' }}</span>
         }
         @if (countryName) {
           <span>{{ countryName }}</span>

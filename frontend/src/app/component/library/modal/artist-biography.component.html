@@ -29,7 +29,7 @@
         @if (data.artist.genres.length || countryName) {
           <p class="artist-details">
             @for (genre of data.artist.genres; track genre.id) {
-              <span>{{ genre.name | ponyUnknownGenre }}{{ !$last || countryName ? ', ' : '' }}</span>
+              <span>{{ genre.name | ponyUnknownGenre }}{{ !$last || countryName ? ' · ' : '' }}</span>
             }
             @if (countryName) {
               <span>{{ countryName }}</span>

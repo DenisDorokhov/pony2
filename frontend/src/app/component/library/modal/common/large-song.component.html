@@ -32,7 +32,7 @@
     <span class="song">
       <span>{{ song.name | ponyUnknownSong }}</span>
       <span>
-        <small><b>{{ song.album.artist.name | ponyUnknownArtist }}</b> {{ song.album.name | ponyUnknownAlbum }} {{ song.album.year ? '(' + song.album.year + ')' : '' }}</small>
+        <small><b>{{ song.album.artist.name | ponyUnknownArtist }}</b> · {{ song.album.name | ponyUnknownAlbum }} {{ song.album.year ? '(' + song.album.year + ')' : '' }}</small>
       </span>
     </span>
   </button>

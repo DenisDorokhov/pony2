@@ -32,13 +32,13 @@
         @let topTrack = isTopTrack(song);
         <button type="button" ponySelectableButton #links class="link" [class.selected]="idToNavigationItem[song.id].selected"
            title="{{ song.name | ponyUnknownSong }}
-{{ song.album.artist.name | ponyUnknownArtist }} - {{ song.album.name | ponyUnknownAlbum }} {{ song.album.year ? '(' + song.album.year + ')' : '' }}"
+{{ song.album.artist.name | ponyUnknownArtist }} · {{ song.album.name | ponyUnknownAlbum }} {{ song.album.year ? '(' + song.album.year + ')' : '' }}"
            (mousedown)="selectSong(song, $event)" (click)="goToSong(song, $event)">
           <pony-image-loader [url]="song.album.smallArtworkUrl"></pony-image-loader>
           <span class="text" [class.with-status-icon]="idToNavigationItem[song.id].liked || topTrack">
             <span>{{ song.name | ponyUnknownSong }}</span>
             <span>
-              <small>{{ song.album.artist.name | ponyUnknownArtist }} - {{ song.album.name | ponyUnknownAlbum }}{{ song.album.year ? ' (' + song.album.year + ')' : '' }}</small>
+              <small>{{ song.album.artist.name | ponyUnknownArtist }} · {{ song.album.name | ponyUnknownAlbum }}{{ song.album.year ? ' (' + song.album.year + ')' : '' }}</small>
             </span>
           </span>
           @if (idToNavigationItem[song.id].liked) {

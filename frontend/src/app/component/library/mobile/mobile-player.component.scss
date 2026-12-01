@@ -90,7 +90,7 @@
   > .offcanvas-body {
     display: flex;
     flex-direction: column;
-    padding: 0 var(--player-horizontal-padding) calc(16px + env(safe-area-inset-bottom, 0px));
+    padding: 0 var(--player-horizontal-padding) calc(52px + env(safe-area-inset-bottom, 0px));
     scrollbar-gutter: stable both-edges;
     overscroll-behavior: contain;
   }

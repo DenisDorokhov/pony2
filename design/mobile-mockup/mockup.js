@@ -109,7 +109,7 @@ function songCountWithDuration(ids) {
     remainingSeconds %= seconds;
   }
   const duration = parts.join(' ') || '0 seconds';
-  return `${countOf(ids.length, 'song')} (${duration})`;
+  return labelList([countOf(ids.length, 'song'), duration]);
 }
 
 function albumArt(id) {
@@ -873,7 +873,7 @@ function biographyScreen(state, id) {
   const artist = artists[id];
   const country = artistCountry(state, id);
   const countryLabel = country ? `<span class="artist-country">${escapeText(country)}${countryFlag(country)}</span>` : '';
-  const details = [escapeText(artist.genres.join(', ')), countryLabel].filter(Boolean).join(', ');
+  const details = labelList([...artist.genres.map(escapeText), countryLabel]);
   const metadata = details ? `<p class="sub mt-2">${details}</p>` : '';
   const bio = (artist.biographyParagraphs ?? []).map(paragraph => {
     const parts = paragraph.map(({ text, href }) => href

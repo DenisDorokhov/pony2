@@ -168,7 +168,7 @@ export class AlbumListComponent implements OnInit, OnDestroy {
             }
             return this.translateService.instant('library.genre.unknownLabel');
           });
-          this.genreNamesAsString = this.genreNames.join(', ');
+          this.genreNamesAsString = this.genreNames.join(' · ');
           this.artistSongs.albumSongs.forEach(album => {
             this.albumCount++;
             album.songs.sort(Song.compare);

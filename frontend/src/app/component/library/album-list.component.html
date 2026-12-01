@@ -50,9 +50,8 @@
             </ul>
           </div>
         </div>
-        <div class="counts" title="{{ countryName ? countryName + ', ' : '' }}{{
-          'library.album.counterTitle' | translate:{
-            genres: genreNamesAsString,
+        <div class="counts" title="{{ countryName ? countryName + ' · ' : '' }}{{ genreNamesAsString ? genreNamesAsString + ' · ' : '' }}{{
+          'library.album.counterHeader' | translate:{
             albumCount,
             songCount
           }
@@ -66,7 +65,7 @@
                (keydown.enter)="$event.preventDefault(); !$any($event).altKey && $any($event.currentTarget).click()"
                (keydown.space)="$event.preventDefault()"
                (keyup.space)="$event.preventDefault(); !$any($event).altKey && $any($event.currentTarget).click()"
-               (click)="onGenreClick(genre, $event)">{{ genre.name | ponyUnknownGenre }}</a>,
+               (click)="onGenreClick(genre, $event)">{{ genre.name | ponyUnknownGenre }}</a> ·
           }
           {{
             'library.album.counterHeader' | translate:{
