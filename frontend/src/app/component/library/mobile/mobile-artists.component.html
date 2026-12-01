@@ -48,7 +48,7 @@
         <div class="list-group" role="list">
           <div *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist" role="listitem">
             <a class="artist-row list-group-item border-0 text-decoration-none"
-               [routerLink]="['/library/mobile/artist', artist.id]" [class.pressed]="pressedArtistId === artist.id"
+               [routerLink]="['/library/m/artist', artist.id]" [class.pressed]="pressedArtistId === artist.id"
                (pointerdown)="pressArtist($event, artist.id)">
               <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
                                  [rounded]="!!artist.discoveryData?.avatarExternalImageUrl"></pony-image-loader>

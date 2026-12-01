@@ -88,7 +88,7 @@
           <i class="bi bi-music-note-list me-2"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
         </button>
         <a class="list-group-item list-group-item-action action-option border-0 rounded-2"
-           [routerLink]="['/library/mobile/album', actionSong.album.id]" [state]="{songId: actionSong.id}" (click)="panel.close()">
+           [routerLink]="['/library/m/album', actionSong.album.id]" [state]="{songId: actionSong.id}" (click)="panel.close()">
           <i class="bi bi-chevron-right me-2"></i>{{ 'largeSong.goToSongButton' | translate }}
         </a>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"

@@ -46,7 +46,7 @@
             <div class="song-info">
               <h2 class="mb-1 text-truncate">
                 <a class="text-body text-decoration-none"
-                   [routerLink]="['/library/mobile/album', currentSong.album.id]" info="selectCurrentSong"
+                   [routerLink]="['/library/m/album', currentSong.album.id]" info="selectCurrentSong"
                    (click)="closePlayer.emit()">
                   {{ currentSong.name | ponyUnknownSong }}
                 </a>
@@ -116,7 +116,7 @@
         <button type="button" class="btn btn-light icon-button" [disabled]="!hasNextSong" (click)="switchToNextSong()">
           <i class="bi bi-skip-forward-fill" aria-hidden="true"></i>
         </button>
-        <a class="btn btn-light icon-button" routerLink="/library/mobile/queue" (click)="closePlayer.emit()">
+        <a class="btn btn-light icon-button" routerLink="/library/m/queue" (click)="closePlayer.emit()">
           <i class="bi bi-list-ol" aria-hidden="true"></i>
         </a>
       </div>

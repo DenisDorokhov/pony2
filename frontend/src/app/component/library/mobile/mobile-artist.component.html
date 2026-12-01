@@ -1,5 +1,5 @@
 <header class="artist-header">
-  <a class="btn artist-back" routerLink="/library/mobile">
+  <a class="btn artist-back" routerLink="/library/m">
     <i class="bi bi-chevron-left" aria-hidden="true"></i>
     <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
     <span class="text-truncate">
@@ -37,7 +37,7 @@
           <div class="artist-metadata text-body-secondary mt-1">
             <div class="d-flex flex-wrap align-items-center gap-1">
               @if (countryCode) {
-                <a class="metadata-link d-inline-flex align-items-center gap-1" routerLink="/library/mobile" [queryParams]="{country: countryCode}">
+                <a class="metadata-link d-inline-flex align-items-center gap-1" routerLink="/library/m" [queryParams]="{country: countryCode}">
                   <span class="fi" [class]="'fi-' + countryCode" aria-hidden="true"></span>
                   {{ countryName }}
                 </a>
@@ -46,7 +46,7 @@
                 @if (countryCode || !$first) {
                   <span>·</span>
                 }
-                <a class="metadata-link" routerLink="/library/mobile" [queryParams]="{genre: genre.id}">{{ genre.name | ponyUnknownGenre }}</a>
+                <a class="metadata-link" routerLink="/library/m" [queryParams]="{genre: genre.id}">{{ genre.name | ponyUnknownGenre }}</a>
               }
             </div>
             <div>{{ 'library.album.counterHeader' | translate:{albumCount: artistSongs.albumSongs.length, songCount} }}</div>
@@ -85,7 +85,7 @@
       <ul class="album-grid">
         @for (album of artistSongs.albumSongs; track album.album.id) {
           <li class="album-tile">
-            <a class="album-link" [routerLink]="['/library/mobile/album', album.album.id]">
+            <a class="album-link" [routerLink]="['/library/m/album', album.album.id]">
               <pony-image-loader [url]="album.album.largeArtworkUrl" [fit]="true" />
               <span class="album-label">
                 <strong class="album-title">{{ album.album.name | ponyUnknownAlbum }}</strong>

@@ -76,7 +76,7 @@
           <h2 class="h5 mb-2">{{ 'artistBiography.similarArtists' | translate }}</h2>
           <div class="similar-artists-grid">
             @for (artist of visibleSimilarArtists; track artist.id) {
-              <a class="btn similar-artist" [routerLink]="['/library/mobile/artist', artist.id]">
+              <a class="btn similar-artist" [routerLink]="['/library/m/artist', artist.id]">
                 <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.largeArtworkUrl"
                                    [rounded]="true" aria-hidden="true" />
                 <span>{{ artist.name | ponyUnknownArtist }}</span>

@@ -15,13 +15,13 @@
   <pony-mobile-artists class="mobile-content fade show" [class.d-none]="!isLibrarySection || isDetailSection"
                        [active]="section === ''" [requestedFilter]="requestedArtistFilter">
     <nav class="btn-group library-sections">
-      <a class="btn btn-light" routerLink="/library/mobile" [class.active]="section === ''">
+      <a class="btn btn-light" routerLink="/library/m" [class.active]="section === ''">
         {{ 'fastSearch.foundArtistsHeader' | translate }}
       </a>
-      <a class="btn btn-light" routerLink="/library/mobile/playlists" [class.active]="section === 'playlists'">
+      <a class="btn btn-light" routerLink="/library/m/playlists" [class.active]="section === 'playlists'">
         {{ 'mobile.playlist' | translate }}
       </a>
-      <a class="btn btn-light" routerLink="/library/mobile/history" [class.active]="section === 'history'">
+      <a class="btn btn-light" routerLink="/library/m/history" [class.active]="section === 'history'">
         {{ 'library.toolbar.historyButton' | translate }}
       </a>
     </nav>
@@ -40,13 +40,13 @@
     <pony-mobile-player [expanded]="playerExpanded" (openPlayer)="playerExpanded = true" (closePlayer)="playerExpanded = false" />
 
     <nav class="nav nav-fill mobile-navigation">
-      <a class="nav-link" routerLink="/library/mobile" [class.active]="isLibrarySection">
+      <a class="nav-link" routerLink="/library/m" [class.active]="isLibrarySection">
         <i class="bi bi-list" aria-hidden="true"></i>{{ 'mobile.library' | translate }}
       </a>
-      <a class="nav-link" routerLink="/library/mobile/search" [class.active]="section === 'search'">
+      <a class="nav-link" routerLink="/library/m/search" [class.active]="section === 'search'">
         <i class="bi bi-search" aria-hidden="true"></i>{{ 'mobile.search' | translate }}
       </a>
-      <a class="nav-link" routerLink="/library/mobile/queue" [class.active]="section === 'queue'">
+      <a class="nav-link" routerLink="/library/m/queue" [class.active]="section === 'queue'">
         <i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'library.toolbar.queueButton' | translate }}
       </a>
     </nav>

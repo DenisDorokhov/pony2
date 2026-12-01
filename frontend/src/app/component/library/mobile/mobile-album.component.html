@@ -1,5 +1,5 @@
 <header class="album-topbar">
-  <a class="btn back-link" [routerLink]="albumSongs ? ['/library/mobile/artist', albumSongs.album.artist.id] : '/library/mobile'">
+  <a class="btn back-link" [routerLink]="albumSongs ? ['/library/m/artist', albumSongs.album.artist.id] : '/library/m'">
     <i class="bi bi-chevron-left" aria-hidden="true"></i>
     <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
     @if (albumSongs) {
@@ -48,7 +48,7 @@
     </div>
 
     <div class="album-controls">
-      <a class="btn artist-link" [routerLink]="['/library/mobile/artist', albumSongs.album.artist.id]">
+      <a class="btn artist-link" [routerLink]="['/library/m/artist', albumSongs.album.artist.id]">
         <pony-image-loader [url]="albumSongs.album.artist.discoveryData?.avatarExternalImageUrl || albumSongs.album.artist.smallArtworkUrl"
                            [rounded]="!!albumSongs.album.artist.discoveryData?.avatarExternalImageUrl" />
         <span class="text-truncate">{{ albumSongs.album.artist.name | ponyUnknownArtist }}</span>
