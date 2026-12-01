@@ -41,6 +41,13 @@ const modes = {
   REPEAT_ALL: ['repeat', 'Repeat all'],
 };
 
+const mainTabs = [
+  ['library', 'list', 'Library'],
+  ['search', 'search', 'Search'],
+  ['queue', 'list-ol', 'Queue'],
+  ['profile', 'gear-fill', 'Settings'],
+];
+
 const demoScreens = [
   ['library', 'Library'], ['search', 'Search'], [`artist:${firstArtistWithAlbums}`, 'Artist'], [`album:${previewAlbum}`, 'Album'],
   ['now', 'Player'], ['queue', 'Queue'], ['playlist:liked', 'Playlist'], ['profile', 'Profile'],
@@ -189,7 +196,7 @@ function submit(label) {
 }
 
 function shellHeader() {
-  return `<div class="topbar">${brand}<span class="spacer"></span>${iconButton('gear-fill', 'Settings', 'go:profile')}</div>`;
+  return `<div class="topbar">${brand}</div>`;
 }
 
 function objectRow(image, title, subtitle, action, { trail = '', badges = '' } = {}) {
@@ -671,9 +678,9 @@ function playlistScreen(state, id) {
 
 function profileScreen(state) {
   const status = requestState(state);
-  if (status) return `${topbar('Settings')}${status}`;
+  if (status) return `${shellHeader()}${status}`;
   const theme = state.theme === 'dark' ? menuRow('moon-stars-fill', 'Theme', 'theme', 'Dark') : menuRow('sun-fill', 'Theme', 'theme', 'Light');
-  return `${topbar('Settings')}<h2>${escapeText(state.profileName)}</h2>
+  return `${shellHeader()}<h2>${escapeText(state.profileName)}</h2>
     <div class="row-group">${menuRow('person-lines-fill', 'Profile', 'go:profile-edit')}${theme}${menuRow('box-arrow-right', 'Logout', 'go:login')}</div>
     ${state.admin ? section('System', `<div class="list-group mt-3">${Object.entries(dashboardScreens).filter(([route]) => route !== 'discovery' || state.config.discovery).map(([route, [glyph, label]]) => menuRow(glyph, label, `go:${route}`)).join('')}</div>`) : ''}`;
 }
@@ -1015,14 +1022,12 @@ function bottomBar(state) {
   const [screen] = state.route.split(':');
   if (['now', 'login', 'install', 'artwork'].includes(screen)) return '';
   const track = tracks[state.current];
-  const selected = ['library', 'search', 'queue'].includes(screen) ? screen : state.tab;
-  const tabs = [['library', 'list', 'Library'], ['search', 'search', 'Search'], ['queue', 'list-ol', 'Queue']];
   const trackTitle = track ? `<button class="btn row-main" type="button" data-action="go:now" aria-haspopup="dialog" aria-label="Open player: ${escapeText(track.title)}">${albumArt(track.album)}<span class="row-body"><strong>${escapeText(track.title)}</strong><small>${escapeText(artists[track.artist].name)}</small></span></button>` : `<div class="row-main"><span class="row-body"><strong>${appTitle}</strong></span></div>`;
   const progress = progressPercent(state.progress, track?.duration);
   return `<div class="bottom"><div class="mini">${trackTitle}
     ${iconButton(state.playing ? 'pause-fill' : 'play-fill', state.playing ? 'Pause' : 'Play', 'transport', { disabled: !track })}${iconButton('skip-forward-fill', 'Next song', 'next', { disabled: !hasNextSong(state) })}
     <div class="mini-progress" style="--progress: ${progress}%" aria-hidden="true"></div></div>
-    <nav class="nav bottom-nav" aria-label="Main navigation">${tabs.map(([route, glyph, label]) => `<button class="nav-link" type="button" data-action="tab:${route}"${selected === route ? ' aria-current="page"' : ''}>${icon(glyph)}${label}</button>`).join('')}</nav></div>`;
+    <nav class="nav bottom-nav" aria-label="Main navigation">${mainTabs.map(([route, glyph, label]) => `<button class="nav-link" type="button" data-action="tab:${route}"${state.tab === route ? ' aria-current="page"' : ''}>${icon(glyph)}${label}</button>`).join('')}</nav></div>`;
 }
 
 function trackMenu(state, id, source, index) {
@@ -1133,7 +1138,7 @@ function setRoute(state, route) {
   if (route !== 'playlist-edit:new') state.pendingSongs = [];
   state.route = route;
   state.selectedSong = null;
-  if (['library', 'search', 'queue'].includes(route)) state.tab = route;
+  if (mainTabs.some(([tab]) => tab === route)) state.tab = route;
   if (route.startsWith('playlist:')) state.playlistGenre = '';
   state.sheet = '';
   state.scroll = 0;
@@ -1316,6 +1321,7 @@ function applyAction(state, action, startJob) {
   if (key === 'go') return go(state, action.slice(key.length + 1));
   if (key === 'tab') {
     if (state.route === value) return;
+    if (value === 'profile') return go(state, value);
     go(state, value, true);
     state.scroll = state.tabScrollPositions.get(tabScrollKey(state)) ?? 0;
     return;

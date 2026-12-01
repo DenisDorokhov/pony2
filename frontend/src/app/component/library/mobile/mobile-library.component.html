@@ -1,18 +1,14 @@
 <main class="mobile-library">
   @if (!isDetailSection) {
-    <header class="mobile-header d-flex align-items-center justify-content-between gap-3">
+    <header class="mobile-header d-flex align-items-center">
       <h1 class="h6 fw-bold d-flex align-items-center gap-2 mb-0">
         <img src="./favicon.ico" alt="" width="26" height="26">
         {{ 'mobile.title' | translate }}
       </h1>
-      <a class="btn btn-light settings-button" routerLink="/library/m/settings"
-         [attr.aria-label]="'library.toolbar.settingsButton' | translate" [title]="'library.toolbar.settingsButton' | translate">
-        <i class="bi bi-gear-fill" aria-hidden="true"></i>
-      </a>
     </header>
   } @else if (section === 'settings') {
     <header class="mobile-header settings-topbar">
-      <a class="btn settings-back" [routerLink]="settingsChild ? '/library/m/settings' : '/library/m'">
+      <a class="btn settings-back" routerLink="/library/m/settings">
         <i class="bi bi-chevron-left" aria-hidden="true"></i>
         {{ (settingsChild === 'system' ? 'mobile.system' : 'library.toolbar.settingsButton') | translate }}
       </a>
@@ -48,9 +44,10 @@
 
   <pony-mobile-search class="mobile-content fade show" [active]="section === 'search'" [class.d-none]="section !== 'search'" />
 
-  @if (section === 'queue' || isDetailSection) {
+  @if (section === 'queue' || section === 'settings' || isDetailSection) {
     <section class="mobile-content fade show" [class.detail-content]="isDetailSection && section !== 'settings'"
-             [class.settings-content]="section === 'settings'" #settingsScroll>
+             [class.settings-content]="section === 'settings'" [class.settings-root]="section === 'settings' && !isDetailSection"
+             #settingsScroll>
       <router-outlet />
     </section>
   }
@@ -58,7 +55,7 @@
   <footer class="mobile-footer">
     <pony-mobile-player />
 
-    <nav class="nav nav-fill mobile-navigation">
+    <nav class="nav nav-justified mobile-navigation">
       <a class="nav-link" routerLink="/library/m" [class.active]="isLibrarySection">
         <i class="bi bi-list" aria-hidden="true"></i>{{ 'mobile.library' | translate }}
       </a>
@@ -67,6 +64,9 @@
       </a>
       <a class="nav-link" routerLink="/library/m/queue" [class.active]="section === 'queue'">
         <i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'library.toolbar.queueButton' | translate }}
+      </a>
+      <a class="nav-link" routerLink="/library/m/settings" [class.active]="section === 'settings'">
+        <i class="bi bi-gear-fill" aria-hidden="true"></i>{{ 'library.toolbar.settingsButton' | translate }}
       </a>
     </nav>
   </footer>

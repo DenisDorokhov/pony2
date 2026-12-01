@@ -44,11 +44,12 @@ export class MobileLibraryComponent implements OnInit {
   protected requestedArtistFilter: string | undefined;
 
   protected get isLibrarySection(): boolean {
-    return this.section !== 'search' && this.section !== 'queue';
+    return this.section !== 'search' && this.section !== 'queue' && this.section !== 'settings';
   }
 
   protected get isDetailSection(): boolean {
-    return this.section === 'artist' || this.section === 'album' || this.section === 'playlist' || this.section === 'settings';
+    return this.section === 'artist' || this.section === 'album' || this.section === 'playlist' ||
+      (this.section === 'settings' && this.settingsChild !== '');
   }
 
   ngOnInit(): void {
