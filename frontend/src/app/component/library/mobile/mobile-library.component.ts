@@ -11,9 +11,10 @@ import {MobileScrollRestorationService} from '../../../service/mobile-scroll-res
 import {MobileArtistsComponent} from './mobile-artists.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlayerComponent} from './mobile-player.component';
+import {MobileSearchComponent} from './mobile-search.component';
 
 @Component({
-    imports: [TranslateModule, RouterLink, RouterOutlet, MobileArtistsComponent, MobilePanelDirective, MobilePlayerComponent],
+    imports: [TranslateModule, RouterLink, RouterOutlet, MobileArtistsComponent, MobilePanelDirective, MobilePlayerComponent, MobileSearchComponent],
     providers: [MobileOverlayService, MobileScrollRestorationService],
     selector: 'pony-mobile-library',
     templateUrl: './mobile-library.component.html',

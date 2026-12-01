@@ -30,6 +30,8 @@ export default {
     libraryCounts: '{artistCount, plural, one {# artist} other {# artists}} · {albumCount, plural, one {# album} other {# albums}} · {songCount, plural, one {# song} other {# songs}}',
     playlist: 'Playlist',
     search: 'Search',
+    clearSearch: 'Clear search',
+    noSearchResults: 'No results found.',
     nowPlaying: 'Now Playing',
     playbackMode: 'Playback mode',
     artistFilter: 'Filters and sorting',

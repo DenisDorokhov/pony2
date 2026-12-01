@@ -70,13 +70,13 @@
   position: relative;
   height: min(235px, 38vh);
   overflow: hidden;
+  clip-path: inset(0 round var(--bs-border-radius));
 
   img {
     position: absolute;
-    left: 50%;
+    left: 0;
     width: 100%;
     height: auto;
-    transform: translateX(-50%);
   }
 
   &.pending img {

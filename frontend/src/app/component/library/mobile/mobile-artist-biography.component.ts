@@ -46,7 +46,7 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   @Output() closeRequested = new EventEmitter<void>();
 
   @ViewChild('scroller', {static: true}) private scroller!: ElementRef<HTMLElement>;
-  @ViewChild('hero') private heroElement?: ElementRef<HTMLElement>;
+  @ViewChild('article') private articleElement?: ElementRef<HTMLElement>;
   @ViewChild('image') private imageElement?: ElementRef<HTMLImageElement>;
   @ViewChild('similarArtists') private similarArtistsElement?: ElementRef<HTMLElement>;
 
@@ -141,7 +141,7 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   protected updateCrop(): void {
     const image = this.imageElement?.nativeElement;
     const width = this.element.nativeElement.getBoundingClientRect().width;
-    const displayWidth = this.heroElement?.nativeElement.getBoundingClientRect().width;
+    const displayWidth = this.articleElement?.nativeElement.getBoundingClientRect().width;
     if (!image || !width || !displayWidth) {
       return;
     }

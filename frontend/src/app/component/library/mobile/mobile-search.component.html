@@ -1,0 +1,93 @@
+@if (active) {
+  <h2 class="mb-0">{{ 'mobile.search' | translate }}</h2>
+  <div class="search-box position-relative mt-3">
+    <label for="mobile-search-query" class="visually-hidden">{{ 'mobile.search' | translate }}</label>
+    <input #queryInput id="mobile-search-query" ponyAutoFocus class="form-control pe-5" type="search" autocomplete="off"
+           [placeholder]="'mobile.search' | translate" [value]="query" (input)="search(queryInput.value)">
+    @if (query) {
+      <button type="button" class="btn clear-search position-absolute top-50 end-0 translate-middle-y"
+              [title]="'mobile.clearSearch' | translate" (click)="search(''); queryInput.focus()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    } @else {
+      <i class="bi bi-search search-icon position-absolute top-50 end-0 me-3 pe-none"></i>
+    }
+  </div>
+}
+
+<div class="search-content">
+  <div #results class="search-results" data-pony-image-loader-scroller>
+    @switch (loadingState) {
+      @case (LoadingState.LOADING) {
+        <pony-loading-indicator />
+      }
+      @case (LoadingState.ERROR) {
+        <pony-error-indicator />
+      }
+      @case (LoadingState.EMPTY) {
+        <pony-no-content-indicator [message]="'mobile.noSearchResults' | translate" />
+      }
+    }
+    @if (searchResult && loadingState === LoadingState.LOADED) {
+      @if (searchResult.artists.length) {
+        <section>
+          <h3 class="h5 mb-2">{{ 'fastSearch.foundArtistsHeader' | translate }}</h3>
+          <div class="list-group">
+            @for (artist of searchResult.artists; track artist.id) {
+              <a class="search-row list-group-item list-group-item-action border-0"
+                 [routerLink]="['/library/m/artist', artist.id]">
+                <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
+                                   [rounded]="!!artist.discoveryData?.avatarExternalImageUrl" />
+                <strong class="search-label text-truncate">{{ artist.name | ponyUnknownArtist }}</strong>
+              </a>
+            }
+          </div>
+        </section>
+      }
+      @if (searchResult.songs.length) {
+        <section>
+          <h3 class="h5 mb-2">{{ 'fastSearch.foundSongsHeader' | translate }}</h3>
+          <div class="list-group">
+            @for (song of searchResult.songs; track song.id) {
+              <a class="search-row list-group-item list-group-item-action border-0"
+                 [routerLink]="['/library/m/album', song.album.id]" [info]="song">
+                <pony-image-loader [url]="song.album.smallArtworkUrl" />
+                <span class="search-label">
+                  <strong class="d-block text-truncate">{{ song.name | ponyUnknownSong }}</strong>
+                  <span class="search-details d-block text-truncate text-body-secondary">
+                    {{ song.album.artist.name | ponyUnknownArtist }} · {{ song.album.name | ponyUnknownAlbum }}
+                  </span>
+                </span>
+                @if (likedSongIds.has(song.id)) {
+                  <i class="bi bi-star-fill favorite-icon"></i>
+                }
+                @if (isTopTrack(song)) {
+                  <i class="bi bi-fire top-track-icon"></i>
+                }
+              </a>
+            }
+          </div>
+        </section>
+      }
+      @if (searchResult.albums.length) {
+        <section>
+          <h3 class="h5 mb-2">{{ 'fastSearch.foundAlbumsHeader' | translate }}</h3>
+          <div class="list-group">
+            @for (album of searchResult.albums; track album.id) {
+              <a class="search-row list-group-item list-group-item-action border-0"
+                 [routerLink]="['/library/m/album', album.id]">
+                <pony-image-loader [url]="album.smallArtworkUrl" />
+                <span class="search-label">
+                  <strong class="d-block text-truncate">{{ album.name | ponyUnknownAlbum }}</strong>
+                  <span class="search-details d-block text-truncate text-body-secondary">
+                    {{ album.artist.name | ponyUnknownArtist }}{{ album.year ? ' · ' + album.year : '' }}
+                  </span>
+                </span>
+              </a>
+            }
+          </div>
+        </section>
+      }
+    }
+  </div>
+</div>

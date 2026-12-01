@@ -27,11 +27,10 @@
     </nav>
   </pony-mobile-artists>
 
-  @if (!isLibrarySection || isDetailSection) {
+  <pony-mobile-search class="mobile-content fade show" [active]="section === 'search'" [class.d-none]="section !== 'search'" />
+
+  @if (section === 'queue' || isDetailSection) {
     <section class="mobile-content fade show" [class.detail-content]="isDetailSection">
-      @if (section === 'search') {
-        <h2 class="mb-0">{{ 'mobile.search' | translate }}</h2>
-      }
       <router-outlet />
     </section>
   }

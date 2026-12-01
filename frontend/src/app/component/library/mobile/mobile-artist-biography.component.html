@@ -37,11 +37,12 @@
       </nav>
     }
 
-    <article class="mt-3">
+    <article #article class="mt-3">
       @if (biography.imageUrl && !imageFailed) {
-        <div #hero class="biography-image rounded mb-3" [class.pending]="!crop" [style.height.px]="crop?.height">
+        <div class="biography-image mx-auto mb-3" [class.pending]="!crop"
+             [style.width.px]="crop?.width" [style.height.px]="crop?.height">
           <img #image [src]="biography.imageUrl" [alt]="biography.artist.name | ponyUnknownArtist" decoding="async"
-               [style.top.px]="crop ? -crop.top : null" [style.width.px]="crop?.width"
+               [style.top.px]="crop ? -crop.top : null"
                (load)="onImageLoaded()" (error)="onImageError()">
         </div>
       }
