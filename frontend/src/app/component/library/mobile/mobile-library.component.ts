@@ -1,3 +1,4 @@
+import {NgTemplateOutlet} from '@angular/common';
 import {Component, DestroyRef, inject, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet} from '@angular/router';
@@ -9,12 +10,17 @@ import {LibraryScanService} from '../../../service/library-scan.service';
 import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
 import {MobileArtistsComponent} from './mobile-artists.component';
+import {MobileHistoryComponent} from './mobile-history.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlayerComponent} from './mobile-player.component';
+import {MobilePlaylistsComponent} from './mobile-playlists.component';
 import {MobileSearchComponent} from './mobile-search.component';
 
 @Component({
-    imports: [TranslateModule, RouterLink, RouterOutlet, MobileArtistsComponent, MobilePanelDirective, MobilePlayerComponent, MobileSearchComponent],
+    imports: [
+      NgTemplateOutlet, TranslateModule, RouterLink, RouterOutlet, MobileArtistsComponent, MobileHistoryComponent,
+      MobilePanelDirective, MobilePlayerComponent, MobilePlaylistsComponent, MobileSearchComponent,
+    ],
     providers: [MobileOverlayService, MobileScrollRestorationService],
     selector: 'pony-mobile-library',
     templateUrl: './mobile-library.component.html',
@@ -39,7 +45,7 @@ export class MobileLibraryComponent implements OnInit {
   }
 
   protected get isDetailSection(): boolean {
-    return this.section === 'artist' || this.section === 'album';
+    return this.section === 'artist' || this.section === 'album' || this.section === 'playlist';
   }
 
   ngOnInit(): void {

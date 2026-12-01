@@ -1,0 +1,121 @@
+:host {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin-inline: calc(-1 * var(--side-padding));
+
+  &::before {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: var(--content-fade-height);
+    background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
+    pointer-events: none;
+    content: '';
+  }
+}
+
+.song-list-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--content-fade-height) var(--side-padding);
+  scroll-padding-block: var(--content-fade-height);
+  scrollbar-gutter: stable;
+}
+
+.song-list-rows {
+  contain: inline-size;
+}
+
+.song-row {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  border-radius: 9px;
+  background-color: var(--bs-body-bg);
+  user-select: none;
+
+  &.current {
+    background-color: var(--color-current-item-background);
+  }
+}
+
+.song-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 3px;
+  text-align: start;
+  font-size: 14px;
+
+  pony-image-loader {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+  }
+}
+
+.song-label {
+  min-width: 0;
+}
+
+.song-details, .song-duration, .played-at {
+  font-size: 12px;
+}
+
+.played-at {
+  flex: 0 0 4ch;
+  text-align: center;
+}
+
+.song-duration {
+  flex: 0 0 5ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-track-icon {
+  color: var(--color-top-track-icon);
+}
+
+.favorite-button, .options-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--color-text-muted);
+}
+
+.favorite-button.liked {
+  color: var(--color-like-icon);
+}
+
+.cdk-drag-placeholder {
+  visibility: hidden;
+}
+
+.cdk-drag-preview {
+  box-shadow: var(--bs-box-shadow);
+}
+
+.sheet-artwork {
+  flex: 0 0 44px;
+  height: 44px;
+}
+
+.song-sheet {
+  padding-top: 0;
+  padding-bottom: max(var(--bs-offcanvas-padding-y), env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+
+.song-action {
+  min-height: 44px;
+}

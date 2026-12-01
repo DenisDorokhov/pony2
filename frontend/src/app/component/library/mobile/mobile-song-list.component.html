@@ -1,0 +1,109 @@
+<div #scroller class="song-list-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
+     (scroll)="scrolled.emit(scroller.scrollTop)" (wheel)="onWheel($event)">
+  <ng-content />
+  <cdk-virtual-scroll-viewport [itemSize]="rowHeight">
+    <ul class="song-list-rows list-unstyled mb-0" cdkDropList cdkDropListLockAxis="y" cdkDropListAutoScrollDisabled
+        [cdkDropListData]="entries" [cdkDropListDisabled]="!reorderable || saving || pendingFavorites.size > 0"
+        (cdkDropListDropped)="dropSong($event)">
+      <li *cdkVirtualFor="let entry of entries; let i = index; trackBy: trackByEntry"
+          class="song-row" [class.current]="entry.song.id === currentSongId"
+          cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
+        <button type="button" class="btn song-link" (click)="playOrPause(i)">
+          @if (showPlayedAt) {
+            <span class="played-at text-body-secondary text-truncate">
+              @if (entry.song.id === currentSongId) {
+                <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
+              } @else {
+                {{ formatPlayedAt(entry) }}
+              }
+            </span>
+          }
+          <pony-image-loader [url]="entry.song.album.smallArtworkUrl" />
+          <span class="song-label">
+            <strong class="d-block text-truncate">{{ entry.song.name | ponyUnknownSong }}</strong>
+            <span class="song-details d-flex align-items-center gap-1 text-body-secondary">
+              <span class="text-truncate">
+                {{ entry.song.artistName | ponyUnknownArtist }}
+                @if (showPlayedAt) {
+                  · {{ entry.song.album.name | ponyUnknownAlbum }}{{ entry.song.album.year ? ' (' + entry.song.album.year + ')' : '' }}
+                }
+              </span>
+              @if (isTopTrack(entry.song)) {
+                <i class="bi bi-fire top-track-icon"></i>
+              }
+            </span>
+          </span>
+        </button>
+        <button type="button" class="btn favorite-button" [class.liked]="isFavorite(entry.song)"
+                [disabled]="saving || pendingFavorites.has(entry.song.id)"
+                [title]="(isFavorite(entry.song) ? 'library.song.likedSongButtonTooltip' : 'library.song.notLikedSongButtonTooltip') | translate"
+                (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
+                (click)="toggleFavorite(entry.song)">
+          <i class="bi" [class.bi-star-fill]="isFavorite(entry.song)" [class.bi-star]="!isFavorite(entry.song)" aria-hidden="true"></i>
+        </button>
+        <span class="song-duration text-body-secondary text-truncate">{{ entry.song.durationInMinutes }}</span>
+        <button type="button" class="btn options-button" [title]="'mobile.songActions' | translate:{name: (entry.song.name | ponyUnknownSong)}"
+                (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
+                (click)="showSongActions(entry)">
+          <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+        </button>
+      </li>
+    </ul>
+  </cdk-virtual-scroll-viewport>
+</div>
+
+@if (active && overlays.has('list-song-actions') && actionEntry; as entry) {
+  <ng-template ponyMobilePanel="list-song-actions" let-panel>
+    <div class="offcanvas-header gap-2">
+      <pony-image-loader class="sheet-artwork" [url]="entry.song.album.smallArtworkUrl" />
+      <h2 class="offcanvas-title h5 flex-grow-1 text-truncate">{{ entry.song.name | ponyUnknownSong }}</h2>
+      <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
+              (click)="panel.dismiss()"></button>
+    </div>
+    <div class="offcanvas-body song-sheet">
+      <div class="list-group">
+        <button type="button" class="list-group-item list-group-item-action song-action border-0 rounded-2"
+                (click)="panel.close(); playNext(entry.song)">
+          <i class="bi bi-play-circle-fill me-2"></i>{{ 'library.song.playNext' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action song-action border-0 rounded-2"
+                (click)="panel.close(); addToQueue(entry.song)">
+          <i class="bi bi-plus-circle me-2"></i>{{ 'library.song.addToQueue' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action song-action border-0 rounded-2"
+                (click)="panel.close(); switchQueue(entry.id)">
+          <i class="bi bi-sign-merge-right me-2"></i>{{ 'library.song.switchQueue' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action song-action border-0 rounded-2"
+                (click)="panel.close(); createQueue(entry.song)">
+          <i class="bi bi-plus-lg me-2"></i>{{ 'library.song.createQueue' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action song-action border-0 rounded-2"
+                (click)="overlays.replace('list-song-playlist')">
+          <i class="bi bi-music-note-list me-2"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
+        </button>
+        <a class="list-group-item list-group-item-action song-action border-0 rounded-2"
+           [href]="'/library/m/album/' + entry.song.album.id"
+           (click)="overlays.followLink($event, ['/library/m/album', entry.song.album.id], {info: entry.song})">
+          <i class="bi bi-chevron-right me-2"></i>{{ 'largeSong.goToSongButton' | translate }}
+        </a>
+        <button type="button" class="list-group-item list-group-item-action song-action border-0 rounded-2"
+                (click)="panel.close(); download(entry.song)">
+          <i class="bi bi-download me-2"></i>{{ 'library.song.download' | translate }}
+        </button>
+        @if (removable) {
+          <button type="button" class="list-group-item list-group-item-action song-action border-0 rounded-2"
+                  [disabled]="saving" (click)="panel.close(); songRemoved.emit(entry.id)">
+            <i class="bi bi-x-circle me-2"></i>{{ 'largeSong.removeSongButton' | translate }}
+          </button>
+        }
+      </div>
+    </div>
+  </ng-template>
+}
+
+@if (active && overlays.has('list-song-playlist') && actionEntry; as entry) {
+  <ng-template ponyMobilePanel="list-song-playlist">
+    <pony-mobile-playlist-add-song [songs]="[entry.song]" />
+  </ng-template>
+}

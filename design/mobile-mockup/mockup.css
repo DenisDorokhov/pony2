@@ -23,6 +23,7 @@ a { color: inherit; }
 .review-tabs { display: flex; gap: 7px; flex-wrap: wrap; }
 .review-tabs button, .review-tabs select { border: 1px solid #293547; background: #141c28; border-radius: 8px; padding: 8px 11px; font-size: 13px; color: #c6d1df; }
 .review-tabs button[aria-pressed="true"] { background: #6fbbf1; border-color: #6fbbf1; color: #0a1d30; font-weight: 700; }
+.review-state { display: inline-flex; align-items: center; gap: 7px; color: #c6d1df; font-size: 13px; }
 .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 380px)); justify-content: center; gap: clamp(22px, 6vw, 72px); padding-top: 20px; padding-bottom: 30px; }
 .sample { min-width: 0; }
 .sample-label { display: flex; align-items: center; justify-content: center; gap: 8px; color: #aebed1; text-transform: uppercase; letter-spacing: .11em; font-size: 11px; font-weight: 700; margin: 0 0 11px; }
@@ -158,11 +159,12 @@ a { color: inherit; }
 @starting-style {
   .phone-content > .view.fade.show { opacity: 0; }
 }
-.view:has(> .history-state) { display: flex; flex-direction: column; }
-.view:has(> .history-state) > .btn-group { align-self: flex-start; }
-.history-state { display: flex; flex: 1; min-height: 44px; align-items: center; justify-content: center; gap: 10px; }
-.history-state .spinner-border { --bs-spinner-width: 20px; --bs-spinner-height: 20px; --bs-spinner-border-width: 3px; }
-.history-state-error { color: var(--bs-danger-text-emphasis); }
+.request-state { display: flex; min-height: 24px; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.request-state img { flex-shrink: 0; }
+.request-state .spinner-border { --bs-spinner-width: 20px; --bs-spinner-height: 20px; --bs-spinner-border-width: 3px; flex-shrink: 0; }
+.request-state-error { color: var(--bs-danger-text-emphasis); }
+.search-results > .request-state, .view[data-screen="queue"] > .request-state { margin-top: 16px; }
+form > .request-state { margin-bottom: 8px; }
 .view[data-screen="album"] { container: album-view / size; }
 .view[data-screen="queue"] { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
 .view[data-screen="queue"] :is(.topbar, .intro) { flex-shrink: 0; }

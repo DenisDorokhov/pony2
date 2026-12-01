@@ -12,8 +12,7 @@
     </header>
   }
 
-  <pony-mobile-artists class="mobile-content fade show" [class.d-none]="!isLibrarySection || isDetailSection"
-                       [active]="section === ''" [requestedFilter]="requestedArtistFilter">
+  <ng-template #librarySections>
     <nav class="btn-group library-sections">
       <a class="btn btn-light" routerLink="/library/m" [class.active]="section === ''">
         {{ 'fastSearch.foundArtistsHeader' | translate }}
@@ -25,7 +24,20 @@
         {{ 'library.toolbar.historyButton' | translate }}
       </a>
     </nav>
+  </ng-template>
+
+  <pony-mobile-artists class="mobile-content" [active]="section === ''"
+                       [class.d-none]="section !== ''" [requestedFilter]="requestedArtistFilter">
+    <ng-container [ngTemplateOutlet]="librarySections" />
   </pony-mobile-artists>
+
+  <pony-mobile-playlists class="mobile-content" [active]="section === 'playlists'" [class.d-none]="section !== 'playlists'">
+    <ng-container [ngTemplateOutlet]="librarySections" />
+  </pony-mobile-playlists>
+
+  <pony-mobile-history class="mobile-content" [active]="section === 'history'" [class.d-none]="section !== 'history'">
+    <ng-container [ngTemplateOutlet]="librarySections" />
+  </pony-mobile-history>
 
   <pony-mobile-search class="mobile-content fade show" [active]="section === 'search'" [class.d-none]="section !== 'search'" />
 

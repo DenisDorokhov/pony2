@@ -47,8 +47,20 @@ const demoScreens = [
 ];
 
 const moreScreens = [
-  ['scanning', 'Scanning'], ['discovery', 'Discovery'],
-  ['login', 'Sign In'], ['install', 'Installation'],
+  ['library:playlists', 'Library · Playlists'], ['library:history', 'Library · History'],
+  ['playlist:mix', 'Custom Playlist'], ['playlist-edit:new', 'Create Playlist'], ['playlist-edit:mix', 'Edit Playlist'],
+  [`bio:${artistIds.find(id => artists[id].biographyParagraphs?.length) ?? firstArtistWithAlbums}`, 'About Artist'],
+  [`artist-likes:${firstArtistWithAlbums}`, 'Top Tracks'], [`artwork:${previewAlbum}`, 'Album Artwork'],
+  [`artwork:${firstArtistWithAlbums}:artist`, 'Artist Artwork'],
+  [`artist-edit:${firstArtistWithAlbums}`, 'Edit Artist'], [`album-edit:${previewAlbum}`, 'Edit Album'],
+  ['profile-edit', 'Edit Profile'], ['login', 'Sign In'], ['install', 'Installation'],
+  ['scanning', 'Scanning'], ['admin-details:scanning:0', 'Scan Job'],
+  ['discovery', 'Discovery'], ['admin-details:discovery:0', 'Discovery Job'],
+  ['admin-tasks', 'All Discovery Tasks'], ['admin-tasks:0', 'Job Discovery Tasks'],
+  [`admin-tasks:artist:${firstArtistWithAlbums}`, 'Artist Discovery Tasks'],
+  [`admin-tasks:album:${previewAlbum}`, 'Album Discovery Tasks'], ['admin-task:0', 'Discovery Task'],
+  ['log', 'Log'], ['users', 'Users'], ['user-edit:new', 'Create User'], ['user-edit:anna', 'Edit User'],
+  ['settings', 'System Settings'],
 ];
 
 const dashboardScreens = {
@@ -149,6 +161,16 @@ function topbar(title, trailing = '', back = 'back', year) {
   return `<div class="topbar"><button class="btn border-0 bg-transparent topbar-back" type="button" data-action="${back}" aria-label="${escapeText(label)}">${icon(arrow)}<span class="text-truncate">${escapeText(title)}</span>${releaseYear ? `<span class="flex-shrink-0 text-nowrap">${escapeText(releaseYear)}</span>` : ''}</button>${trailing}</div>`;
 }
 
+function requestState(state) {
+  if (state.previewState === 'loading') {
+    return '<div class="request-state" role="status"><span class="spinner-border text-body-secondary" aria-hidden="true"></span><span>Loading...</span></div>';
+  }
+  if (state.previewState === 'error') {
+    return '<div class="request-state request-state-error" role="alert"><img src="error-indicator.png" width="20" height="20" alt=""><span>Operation failed!</span></div>';
+  }
+  return '';
+}
+
 function section(title, content, action = '') {
   return `<section class="section"><div class="section-head"><h3 class="h5">${escapeText(title)}</h3>${action}</div>${content}</section>`;
 }
@@ -192,8 +214,15 @@ function playlistIcon(id) {
 }
 
 function inlinePlay(state, trackId, action) {
+  const className = 'btn btn-light btn-lg play-button';
+  if (action === 'transport' && state.route === 'now') {
+    if (state.previewState === 'loading') {
+      return `<button type="button" class="${className}" disabled><span class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></span></button>`;
+    }
+    if (state.previewState === 'error') return iconButton('arrow-clockwise', 'Retry playback', action, { className });
+  }
   const active = state.playing && state.current === trackId;
-  return iconButton(active ? 'pause-fill' : 'play-fill', active ? 'Pause' : 'Play', action, { className: 'btn btn-light btn-lg play-button', disabled: trackId === undefined });
+  return iconButton(active ? 'pause-fill' : 'play-fill', active ? 'Pause' : 'Play', action, { className, disabled: trackId === undefined });
 }
 
 function favoriteButton(state, id) {
@@ -290,6 +319,7 @@ function libraryScreen(state) {
   const artistsTab = state.libraryTab === 'artists';
   const playlistTab = state.libraryTab === 'playlists';
   const historyTab = state.libraryTab === 'history';
+  const status = requestState(state);
   let counter;
   let action = '';
   let content;
@@ -308,26 +338,18 @@ function libraryScreen(state) {
     action = iconButton('plus', 'Create Playlist', 'go:playlist-edit:new');
     content = `<div class="list-group">${playlists.map(id => playlistRow(state, id)).join('')}</div>`;
   } else {
-    if (!historyPreview) {
-      const { songs, totalCount } = state.history;
-      const total = `${countOf(totalCount, 'song')} in history`;
-      counter = songs.length === totalCount ? total : `${songs.length} of ${total}`;
-    }
+    const { songs, totalCount } = state.history;
+    const total = `${countOf(totalCount, 'song')} in history`;
+    counter = songs.length === totalCount ? total : `${songs.length} of ${total}`;
     content = historyList(state);
   }
-  const statistics = counter ? `<p class="sub">${counter}</p>` : '';
+  const statistics = `<p class="sub">${status ? '&nbsp;' : counter}</p>`;
   return `${shellHeader()}<div class="intro"><div><h2>Library</h2>${statistics}</div>${action}</div>
     <div class="btn-group my-3" role="group" aria-label="Library sections">${chip('Artists', 'lib:artists', artistsTab)}${chip('Playlist', 'lib:playlists', playlistTab)}${chip('History', 'lib:history', historyTab)}</div>
-    ${content}`;
+    ${status || content}`;
 }
 
 function historyList(state) {
-  if (historyPreview === 'loading') {
-    return '<div class="history-state" role="status"><span class="spinner-border text-body-secondary" aria-hidden="true"></span><span>Loading...</span></div>';
-  }
-  if (historyPreview === 'error') {
-    return '<div class="history-state history-state-error" role="alert"><img src="error-indicator.png" width="20" height="20" alt=""><span>Operation failed!</span></div>';
-  }
   const rows = state.history.songs.map(({ id }, index) => trackRow(state, id, index, 'history')).join('');
   return rows ? `<div class="list-group">${rows}</div>` : '<p class="quiet text-center">No songs played yet :-(</p>';
 }
@@ -415,6 +437,8 @@ function mountArtistList(state, view) {
 }
 
 function searchResults(state) {
+  const status = requestState(state);
+  if (status) return status;
   const query = state.query.trim().toLocaleLowerCase();
   if (query.length < 2) return '';
   const limit = 20;
@@ -459,6 +483,8 @@ function artistLikesStatistics({ favoriteCount, topTrackCount }, name) {
 }
 
 function artistScreen(state, id) {
+  const status = requestState(state);
+  if (status) return `${topbar('Artists')}${status}`;
   const artist = artists[id];
   const albumIds = sortedAlbums(artist, state.albumSort);
   const songs = albumIds.flatMap(albumTracks);
@@ -501,6 +527,8 @@ function sortedAlbums(artist, order) {
 }
 
 function albumScreen(state, id) {
+  const status = requestState(state);
+  if (status) return `${topbar('Unknown Album')}${status}`;
   const album = albums[id];
   const artist = artists[album.artist];
   const ids = albumTracks(id);
@@ -532,17 +560,19 @@ function nowScreen(state) {
       <button class="now-art" type="button" aria-label="View artwork" data-action="go:artwork:${song.album}">${albumArt(song.album)}</button>
       <div class="now-controls">
         <div class="now-title"><div class="spacer"><h2><button class="btn btn-link border-0 p-0 text-start" type="button" data-action="go-song:${song.id}">${escapeText(song.title)}</button></h2><p class="sub">${escapeText(artist.name)} · ${escapeText(albums[song.album].name)}</p></div>${favoriteButton(state, song.id)}</div>
-        <label class="seek"><input class="form-range" type="range" min="0" max="${song.duration}" value="${state.progress}" style="--seek-fill: ${progressPercent(state.progress, song.duration)}%" data-field="seek" aria-label="Playback position"><span class="time"><span class="elapsed">${time(state.progress)}</span><span>${time(song.duration)}</span></span></label>
+        ${state.previewState === 'error' ? requestState(state) : ''}
+        <label class="seek"><input class="form-range"${state.previewState === 'ready' ? '' : ' disabled'} type="range" min="0" max="${song.duration}" value="${state.progress}" style="--seek-fill: ${progressPercent(state.progress, song.duration)}%" data-field="seek" aria-label="Playback position"><span class="time"><span class="elapsed">${time(state.progress)}</span><span>${time(song.duration)}</span></span></label>
         <div class="transport">${iconButton(modes[state.mode][0], `Mode: ${modes[state.mode][1]}`, 'sheet:modes')}${iconButton('skip-backward-fill', 'Previous song', 'previous', { className: 'btn btn-light' })}${inlinePlay(state, state.current, 'transport')}${iconButton('skip-forward-fill', 'Next song', 'next', { className: 'btn btn-light', disabled: !hasNextSong(state) })}${iconButton('list-ol', 'Queue', 'go:queue')}</div>
       </div>
     </div>`;
 }
 
 function queueScreen(state) {
+  const status = requestState(state);
   const rows = state.queue.map((id, index) => `<li>${trackRow(state, id, index, 'queue')}</li>`).join('');
-  const statistics = state.queue.length ? `<p class="sub">${songCountWithDuration(state.queue)}</p>` : '';
+  const statistics = state.queue.length ? `<p class="sub">${status ? '&nbsp;' : songCountWithDuration(state.queue)}</p>` : '';
   return `${shellHeader()}<div class="intro"><div><h2>Playback Queue</h2>${statistics}</div>${iconButton(modes[state.mode][0], 'Playback mode', 'sheet:modes')}</div>
-    ${rows ? `<ol class="queue-list reorderable-track-list" role="list" aria-label="Playback queue">${rows}</ol>` : '<p class="quiet">Your playback queue is currently empty.</p>'}`;
+    ${status || (rows ? `<ol class="queue-list reorderable-track-list" role="list" aria-label="Playback queue">${rows}</ol>` : '<p class="quiet">Your playback queue is currently empty.</p>')}`;
 }
 
 function mountTrackReorder(list, move) {
@@ -624,6 +654,8 @@ function mountTrackReorder(list, move) {
 }
 
 function playlistScreen(state, id) {
+  const status = requestState(state);
+  if (status) return `${topbar('Playlist')}${status}`;
   const liked = id === 'liked';
   const name = liked ? 'Favorites' : escapeText(state.playlists[id]?.name ?? 'Playlist');
   const songs = playlistSongs(state, id);
@@ -638,6 +670,8 @@ function playlistScreen(state, id) {
 }
 
 function profileScreen(state) {
+  const status = requestState(state);
+  if (status) return `${topbar('Settings')}${status}`;
   const theme = state.theme === 'dark' ? menuRow('moon-stars-fill', 'Theme', 'theme', 'Dark') : menuRow('sun-fill', 'Theme', 'theme', 'Light');
   return `${topbar('Settings')}<h2>${escapeText(state.profileName)}</h2>
     <div class="row-group">${menuRow('person-lines-fill', 'Profile', 'go:profile-edit')}${theme}${menuRow('box-arrow-right', 'Logout', 'go:login')}</div>
@@ -675,7 +709,7 @@ function systemJobList(state, screen) {
       <button class="btn btn-primary" type="button" data-action="job:${screen}"${running ? ' disabled' : ''}>${discovery ? 'Full Discovery' : 'Re-Scan'}</button>
       ${discovery ? '<button class="btn btn-outline-dark" type="button" data-action="go:admin-tasks">All Tasks</button>' : ''}
     </div>
-    <table class="table table-striped align-middle border small system-records" aria-label="${discovery ? 'Discovery Jobs' : 'Scan Jobs'}"><tbody>${rows}</tbody></table>`;
+    ${requestState(state) || `<table class="table table-striped align-middle border small system-records" aria-label="${discovery ? 'Discovery Jobs' : 'Scan Jobs'}"><tbody>${rows}</tbody></table>`}`;
 }
 
 function systemLogRows(level) {
@@ -689,11 +723,13 @@ function adminScreen(state, screen) {
   if (screen === 'scanning' || screen === 'discovery') body = systemJobList(state, screen);
   if (screen === 'log') {
     const options = logLevels.map(level => `<option${level === state.logLevel ? ' selected' : ''}>${level}</option>`).join('');
-    body = `<select class="form-select control w-auto mb-3" aria-label="Minimum log level" data-field="log-level">${options}</select><table class="table table-striped border small system-records system-log" aria-label="Log"><tbody>${systemLogRows(state.logLevel)}</tbody></table>`;
+    body = `<select class="form-select control w-auto mb-3" aria-label="Minimum log level" data-field="log-level">${options}</select>
+      ${requestState(state) || `<table class="table table-striped border small system-records system-log" aria-label="Log"><tbody>${systemLogRows(state.logLevel)}</tbody></table>`}`;
   }
   if (screen === 'users') {
     const users = Object.entries(state.users).map(([id, user]) => menuRow('person', user.name, `go:user-edit:${id}`, user.role)).join('');
-    body = `<div class="row-group">${menuRow('plus', 'Create User', 'go:user-edit:new')}${menuRow('person', state.profileName, 'go:user-edit:admin', 'Admin')}${users}</div>`;
+    const status = requestState(state);
+    body = `<div class="row-group">${menuRow('plus', 'Create User', 'go:user-edit:new')}${status || menuRow('person', state.profileName, 'go:user-edit:admin', 'Admin') + users}</div>`;
   }
   if (screen === 'settings') {
     const config = state.config;
@@ -706,14 +742,14 @@ function adminJobDetails(state, screen, index) {
   const job = systemJob(state, screen, index);
   const discovery = screen === 'discovery';
   return `${topbar(dashboardScreens[screen][1])}<div class="system-content"><h2 class="mb-3">${discovery ? 'Discovery Job' : 'Scan Job'}</h2>
-    <dl class="job-progress">
+    ${requestState(state) || `<dl class="job-progress">
       <dt>Created:</dt><dd>${job.start}</dd>
       ${job.status === 'STARTED' ? '' : `<dt>Updated:</dt><dd>${job.end}</dd>`}
       ${job.type ? `<dt>Type:</dt><dd data-job-type="${job.type}">${job.type}</dd>` : ''}
       <dt>Status:</dt><dd>${systemStatus(job.status)}</dd>
       <dt>Log message:</dt><dd>${job.message}</dd>
     </dl>
-    ${discovery ? `<div class="d-flex align-items-center gap-2"><strong>Tasks:</strong><span>${discoveryTasks.filter(task => task.job === index).length}</span><button type="button" class="btn btn-outline-dark" data-action="go:admin-tasks:${index}">Details</button></div>` : ''}
+    ${discovery ? `<div class="d-flex align-items-center gap-2"><strong>Tasks:</strong><span>${discoveryTasks.filter(task => task.job === index).length}</span><button type="button" class="btn btn-outline-dark" data-action="go:admin-tasks:${index}">Details</button></div>` : ''}`}
     </div>`;
 }
 
@@ -742,10 +778,12 @@ function discoveryTaskList(state, scope) {
       ${selectField('Result:', 'taskResult', resultOptions, state.taskResult)}
       ${selectField('Type:', 'taskType', typeOptions, state.taskType)}
     </div>${scope === undefined ? '' : '<button class="btn btn-outline-dark mb-3" type="button" data-action="go:admin-tasks">All Tasks</button>'}
-    <table class="table table-striped align-middle border small system-records discovery-tasks" aria-label="Discovery Tasks"><tbody>${discoveryTaskRows(state)}</tbody></table></div>`;
+    ${requestState(state) || `<table class="table table-striped align-middle border small system-records discovery-tasks" aria-label="Discovery Tasks"><tbody>${discoveryTaskRows(state)}</tbody></table>`}</div>`;
 }
 
-function discoveryTaskDetails(index) {
+function discoveryTaskDetails(state, index) {
+  const status = requestState(state);
+  if (status) return `${topbar('Discovery')}<div class="system-content"><h2 class="mb-3">Discovery Task</h2>${status}</div>`;
   const task = discoveryTasks[index];
   const sections = ['Result', 'Raw Requests', 'Raw Responses'].map(label => `<div class="d-flex align-items-center justify-content-between gap-2"><strong>${label}:</strong><button type="button" class="btn btn-outline-dark btn-sm" data-action="sheet:json:${label}:${index}">More</button></div>`).join('');
   return `${topbar('Discovery')}<div class="system-content"><h2 class="mb-3">Discovery Task</h2><dl class="job-progress"><dt>Target:</dt><dd>${escapeText(task.target)}</dd><dt>Status:</dt><dd>${systemStatus(task.status)}</dd><dt>Type:</dt><dd class="task-type" data-task-type="${task.type}">${task.type}</dd></dl><div class="d-grid gap-2">${sections}</div></div>`;
@@ -870,6 +908,8 @@ function similarArtistsSection(ids) {
 }
 
 function biographyScreen(state, id) {
+  const status = requestState(state);
+  if (status) return `${topbar('About')}${status}`;
   const artist = artists[id];
   const country = artistCountry(state, id);
   const countryLabel = country ? `<span class="artist-country">${escapeText(country)}${countryFlag(country)}</span>` : '';
@@ -951,10 +991,14 @@ function renderScreen(state) {
   if (Object.hasOwn(dashboardScreens, screen)) return adminScreen(state, screen);
   if (screen.endsWith('-edit')) return editorScreen(state, screen, screen === 'artist-edit' || screen === 'album-edit' ? id : key);
   if (screen === 'artwork') {
+    const status = requestState(state);
+    if (status) return `${topbar('Artwork')}${status}`;
     const item = index === 'artist' ? artists[id] : albums[id];
     return `${topbar('Artwork')}<h2>${escapeText(item.name)}</h2><div class="artwork-full">${art(item.avatar ?? item.artwork)}</div>`;
   }
   if (screen === 'artist-likes') {
+    const status = requestState(state);
+    if (status) return `${topbar('Top Tracks')}${status}`;
     const likes = artistLikes(state, id);
     const name = artists[id].name;
     const rows = likes.songs.map((track, i) => trackRow(state, track, i, 'artist')).join('');
@@ -962,7 +1006,7 @@ function renderScreen(state) {
   }
   if (screen === 'bio') return biographyScreen(state, id);
   if (screen === 'admin-tasks') return discoveryTaskList(state, key);
-  if (screen === 'admin-task') return discoveryTaskDetails(id);
+  if (screen === 'admin-task') return discoveryTaskDetails(state, id);
   if (screen === 'admin-details') return adminJobDetails(state, key, Number(index || 0));
   return libraryScreen(state);
 }
@@ -1043,7 +1087,8 @@ const sortTitles = { name: 'Sort by name', recent: 'Sort by update' };
 const previewParams = new URLSearchParams(location.search);
 const simulatedFailures = new Set(previewParams.getAll('fail'));
 const historyStatus = previewParams.get('history');
-const historyPreview = ['loading', 'error'].includes(historyStatus) ? historyStatus : '';
+const requestedState = previewParams.get('state') ?? historyStatus;
+const previewState = ['ready', 'loading', 'error'].includes(requestedState) ? requestedState : 'ready';
 const partialHistoryPreview = historyStatus === 'partial';
 const phoneLayout = matchMedia('(max-width: 680px), (max-width: 1000px) and (pointer: coarse)');
 const storedMobileTheme = () => {
@@ -1056,11 +1101,11 @@ function demoState(theme) {
   const ages = ['2m', '1h', '1d', '1d', '2d'];
   if (partialHistoryPreview) ages.push('3d', '4d');
   return {
-    theme, route: 'library', tab: 'library', back: [], tabScrollPositions: new Map(), sheet: '', current, queueIndex: current === null ? -1 : 0, selectedSong: null,
+    theme, previewState, route: 'library', tab: 'library', back: [], tabScrollPositions: new Map(), sheet: '', current, queueIndex: current === null ? -1 : 0, selectedSong: null,
     queue: seededTracks.slice(0, 5), originalQueue: null, playing: current !== null, progress: Math.floor((tracks[current]?.duration ?? 0) / 3), mode: 'NORMAL',
     playedSongs: seededTracks.slice(0, ages.length).map((id, index) => ({ id, age: ages[index] })),
     unloadedHistoryCount: partialHistoryPreview ? 1_420 - ages.length : 0,
-    liked: new Set(seededTracks.slice(0, 4)), favoriteOrder: null, libraryTab: historyPreview || partialHistoryPreview ? 'history' : 'artists', query: '',
+    liked: new Set(seededTracks.slice(0, 4)), favoriteOrder: null, libraryTab: 'artists', query: '',
     artistFilter: 'all', artistSort: 'name', albumSort: 0, playlistGenre: '', pendingSongs: [],
     playlists: { mix: { name: 'Evening Mix', songs: seededTracks.slice(0, 3) }, focus: { name: 'Focus', songs: seededTracks.slice(3, 6) } },
     playlistCounter: 0, profileName: 'Demo User', profileEmail: 'demo@example.invalid', admin: true, jobs: new Map(),
@@ -1637,6 +1682,12 @@ function createPhone(panel, state) {
       if (showHistory) view.dataset.libraryTab = 'history';
       view.innerHTML = renderScreen(state);
     }
+    const formSubmit = view.querySelector('form button[type="submit"]');
+    if (formSubmit) {
+      formSubmit.form.querySelector(':scope > .request-state')?.remove();
+      formSubmit.disabled = state.previewState === 'loading';
+      formSubmit.insertAdjacentHTML('beforebegin', requestState(state));
+    }
     view.classList.toggle('fade', screenChanged);
     view.classList.toggle('show', screenChanged);
     surface.replaceChildren(view);
@@ -1731,17 +1782,20 @@ function createPhone(panel, state) {
   panel.addEventListener('change', event => {
     if (event.target.dataset.field === 'log-level') {
       state.logLevel = event.target.value;
-      panel.querySelector('.system-log tbody').innerHTML = systemLogRows(state.logLevel);
+      const rows = panel.querySelector('.system-log tbody');
+      if (rows) rows.innerHTML = systemLogRows(state.logLevel);
     }
     if (event.target.name === 'taskResult' || event.target.name === 'taskType') {
       state[event.target.name] = event.target.value;
-      panel.querySelector('.discovery-tasks tbody').innerHTML = discoveryTaskRows(state);
+      const rows = panel.querySelector('.discovery-tasks tbody');
+      if (rows) rows.innerHTML = discoveryTaskRows(state);
     }
   });
 
   panel.addEventListener('submit', event => {
     if (!event.target.dataset.form) return;
     event.preventDefault();
+    if (state.previewState === 'loading') return;
     state.scroll = scrollContainer().scrollTop;
     if (applyForm(state, event.target, startJob) === false) return;
     render(state.sheetOrigin);
@@ -1769,13 +1823,21 @@ phoneLayout.addEventListener('change', event => {
 });
 
 const reviewTabs = document.getElementById('review-tabs');
-reviewTabs.innerHTML = `${demoScreens.map(([route, label]) => `<button type="button" data-review="${route}" aria-pressed="${route === 'library'}">${label}</button>`).join('')}<select aria-label="Additional screens"><option value="">More screens</option>${moreScreens.map(([route, label]) => `<option value="${route}">${label}</option>`).join('')}</select>`;
+reviewTabs.innerHTML = `${demoScreens.map(([route, label]) => `<button type="button" data-review="${route}" aria-pressed="false">${label}</button>`).join('')}
+  <select id="review-screen" aria-label="Additional screens"><option value="">More screens</option>${moreScreens.map(([route, label]) => `<option value="${route}">${label}</option>`).join('')}</select>
+  <label class="review-state">State <select id="review-state"><option value="ready">Ready</option><option value="loading">Loading</option><option value="error">Error</option></select></label>`;
+const reviewScreen = document.getElementById('review-screen');
+const reviewState = document.getElementById('review-state');
+reviewState.value = previewState;
 
-function showBoth(route) {
-  for (const button of reviewTabs.querySelectorAll('[data-review]')) button.setAttribute('aria-pressed', String(button.dataset.review === route));
-  reviewTabs.querySelector('select').value = moreScreens.some(([screen]) => screen === route) ? route : '';
+function showBoth(example) {
+  const library = example === 'library' || example.startsWith('library:');
+  const route = library ? 'library' : example;
+  for (const button of reviewTabs.querySelectorAll('[data-review]')) button.setAttribute('aria-pressed', String(button.dataset.review === example));
+  reviewScreen.value = moreScreens.some(([screen]) => screen === example) ? example : '';
   for (const { state, render } of phones) {
     if (route === 'search' && !state.query) state.query = artists[firstArtistWithAlbums].name;
+    if (library) state.libraryTab = example.split(':')[1] ?? 'artists';
     go(state, route, true);
     render('', route === 'queue');
   }
@@ -1785,4 +1847,18 @@ reviewTabs.addEventListener('click', event => {
   const tab = event.target.closest('[data-review]');
   if (tab) showBoth(tab.dataset.review);
 });
-reviewTabs.addEventListener('change', event => { if (event.target.value) showBoth(event.target.value); });
+reviewScreen.addEventListener('change', () => { if (reviewScreen.value) showBoth(reviewScreen.value); });
+reviewState.addEventListener('change', () => {
+  for (const { state, render } of phones) {
+    state.previewState = reviewState.value;
+    state.scroll = 0;
+    render();
+  }
+});
+
+const previewScreen = previewParams.get('screen');
+if ([...demoScreens, ...moreScreens].some(([screen]) => screen === previewScreen)) {
+  showBoth(previewScreen);
+} else {
+  showBoth(['loading', 'error', 'partial'].includes(historyStatus) ? 'library:history' : 'library');
+}

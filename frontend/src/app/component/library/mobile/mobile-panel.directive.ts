@@ -24,6 +24,7 @@ export class MobilePanelDirective implements OnDestroy {
   @Input() modalOptions?: NgbModalOptions;
   @Input() closeOnSuccess = 1;
   @Output() panelOpened = new EventEmitter<void>();
+  @Output() panelClosed = new EventEmitter<unknown>();
 
   private panel: NgbOffcanvasRef | NgbModalRef | undefined;
 
@@ -34,7 +35,10 @@ export class MobilePanelDirective implements OnDestroy {
         this.offcanvas.open(this.template, {position: 'bottom', panelClass: 'h-auto rounded-top-4', ...this.panelOptions});
       this.panel = panel;
       this.overlays.panelOpened(this.name);
-      panel.closed.subscribe(result => this.onClose(result ? this.closeOnSuccess : 1));
+      panel.closed.subscribe(result => {
+        this.panelClosed.emit(result);
+        this.onClose(result ? this.closeOnSuccess : 1);
+      });
       panel.dismissed.subscribe(() => this.onClose(1));
       panel.hidden.subscribe(() => this.overlays.panelHidden(this.name));
     });

@@ -1,0 +1,61 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.create-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 20px;
+}
+
+.playlist-content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-inline: calc(-1 * var(--side-padding));
+
+  &::before {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: var(--content-fade-height);
+    background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
+    pointer-events: none;
+    content: '';
+  }
+}
+
+.playlist-scroll {
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--content-fade-height) var(--side-padding);
+  scrollbar-gutter: stable;
+}
+
+.playlist-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 51px;
+  padding: 4px 4.5px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+
+.playlist-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  font-size: 20px;
+}
+
+.favorite-icon {
+  color: var(--color-like-icon);
+}

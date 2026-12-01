@@ -1,0 +1,41 @@
+<div class="d-flex align-items-start justify-content-between gap-3">
+  <div>
+    <h2 class="mb-0">{{ 'mobile.library' | translate }}</h2>
+    <p class="small text-body-secondary mb-0">{{ 'mobile.playlistCount' | translate:{count: playlists.length} }}</p>
+  </div>
+  <button type="button" class="btn btn-light create-button mt-1" [title]="'playlistEdit.createHeader' | translate"
+          (click)="overlays.show('create-playlist')">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+  </button>
+</div>
+
+<ng-content />
+
+<div class="playlist-content">
+  <div #scroller class="playlist-scroll">
+    @if (playlists.length) {
+      <div class="list-group">
+        @for (playlist of playlists; track playlist.id) {
+          <a class="playlist-row list-group-item list-group-item-action border-0"
+             [routerLink]="['/library/m/playlist', playlist.id]">
+            @if (playlist.type === PlaylistType.LIKE) {
+              <span class="playlist-icon favorite-icon"><i class="bi bi-star-fill"></i></span>
+              <strong class="text-truncate">{{ 'mobile.favorites' | translate }}</strong>
+            } @else {
+              <span class="playlist-icon"><i class="bi bi-music-note-list"></i></span>
+              <strong class="text-truncate">{{ playlist.name }}</strong>
+            }
+          </a>
+        }
+      </div>
+    } @else {
+      <pony-no-content-indicator [message]="'playlist.noPlaylistsLabel' | translate" />
+    }
+  </div>
+</div>
+
+@if (active && overlays.has('create-playlist')) {
+  <ng-template ponyMobilePanel="create-playlist" [modalOptions]="{}" (panelClosed)="openCreatedPlaylist($event)">
+    <pony-playlist-edit />
+  </ng-template>
+}
