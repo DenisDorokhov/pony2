@@ -8,26 +8,31 @@ export class MobileScrollRestorationService {
 
   private readonly router = inject(Router);
   private readonly offsets = new Map<number, number>();
-  private restoredNavigationId: number | undefined;
+  private restoredOffset: number | undefined;
 
   constructor() {
     this.router.events.pipe(
       filter(event => event instanceof NavigationStart),
       takeUntilDestroyed(),
-    ).subscribe(event => this.restoredNavigationId = event.restoredState?.navigationId);
+    ).subscribe(event => {
+      const previous = this.router.lastSuccessfulNavigation();
+      let offset: number | undefined;
+      if (previous && event.url.split('#', 1)[0] === this.router.url.split('#', 1)[0]) {
+        offset = this.offsets.get(previous.id);
+      } else {
+        offset = event.restoredState ? this.offsets.get(event.restoredState.navigationId) : undefined;
+        this.restoredOffset = offset;
+      }
+      if (offset !== undefined) {
+        this.offsets.set(event.id, offset);
+      }
+    });
   }
 
   restoreOffset(): number | undefined {
-    const restoredId = this.restoredNavigationId;
-    this.restoredNavigationId = undefined;
-    if (restoredId !== undefined) {
-      const offset = this.offsets.get(restoredId);
-      if (offset !== undefined) {
-        this.saveOffset(offset);
-      }
-      return offset;
-    }
-    return undefined;
+    const offset = this.restoredOffset;
+    this.restoredOffset = undefined;
+    return offset;
   }
 
   saveOffset(offset: number): void {

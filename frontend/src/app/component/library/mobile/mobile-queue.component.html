@@ -6,7 +6,7 @@
     }
   </div>
   <button type="button" class="btn btn-light playback-mode-button" [title]="'mobile.playbackMode' | translate"
-          (click)="showPlaybackModes(modeSheet)">
+          (click)="overlay.show('queue-modes')">
     @switch (playbackMode) {
       @case (PlaybackMode.NORMAL) {
         <i class="bi bi-vinyl-fill" aria-hidden="true"></i>
@@ -67,7 +67,7 @@
       <span class="queue-duration text-body-secondary text-truncate">{{ song.durationInMinutes }}</span>
       <button type="button" class="btn options-button" [title]="'mobile.songActions' | translate:{name: name}"
               (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
-              (click)="showSongActions(songSheet, song, i)">
+              (click)="showSongActions(song, i)">
         <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
       </button>
     </div>
@@ -80,8 +80,8 @@
   </button>
 </span>
 
-<ng-template #songSheet let-panel>
-  @if (songActions; as selection) {
+@if (overlay.has('queue-song-actions') && songActions; as selection) {
+  <ng-template ponyMobilePanel="queue-song-actions" let-panel>
     <div class="offcanvas-header song-sheet-heading gap-2">
       <pony-image-loader [url]="selection.song.album.smallArtworkUrl" />
       <h2 class="offcanvas-title h5 flex-grow-1 text-truncate">{{ selection.song.name | ponyUnknownSong }}</h2>
@@ -106,11 +106,12 @@
           <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'library.song.createQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
-                (click)="selectOrCreatePlaylist(selection.song)">
+                (click)="overlay.replace('queue-song-playlist')">
           <i class="bi bi-music-note-list" aria-hidden="true"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
         </button>
         <a class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
-           [routerLink]="['/library/m/album', selection.song.album.id]" [state]="{songId: selection.song.id}">
+           [href]="'/library/m/album/' + selection.song.album.id"
+           (click)="overlay.followLink($event, ['/library/m/album', selection.song.album.id], {info: selection.song})">
           <i class="bi bi-chevron-right" aria-hidden="true"></i>{{ 'largeSong.goToSongButton' | translate }}
         </a>
         <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
@@ -123,51 +124,59 @@
         </button>
       </div>
     </div>
-  }
-</ng-template>
+  </ng-template>
+}
 
-<ng-template #modeSheet let-panel>
-  <div class="offcanvas-header">
-    <h2 class="offcanvas-title h5">{{ 'mobile.playbackMode' | translate }}</h2>
-    <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
-  </div>
-  <div class="offcanvas-body mode-sheet">
-    <div class="list-group">
-      <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
-              (click)="selectPlaybackMode(PlaybackMode.NORMAL, panel)">
-        <i class="bi bi-vinyl-fill" aria-hidden="true"></i>{{ 'library.toolbar.normalModeButton' | translate }}
-        @if (playbackMode === PlaybackMode.NORMAL) {
-          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
-        }
-      </button>
-      <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
-              (click)="selectPlaybackMode(PlaybackMode.SHUFFLE, panel)">
-        <i class="bi bi-shuffle" aria-hidden="true"></i>{{ 'library.toolbar.shuffleModeButton' | translate }}
-        @if (playbackMode === PlaybackMode.SHUFFLE) {
-          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
-        }
-      </button>
-      <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
-              [disabled]="queue.length > 0 && currentIndex < 0" (click)="selectPlaybackMode(PlaybackMode.RADIO, panel)">
-        <i class="bi bi-broadcast-pin" aria-hidden="true"></i>{{ 'library.toolbar.radioModeButton' | translate }}
-        @if (playbackMode === PlaybackMode.RADIO) {
-          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
-        }
-      </button>
-      <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
-              (click)="selectPlaybackMode(PlaybackMode.REPEAT_ONE, panel)">
-        <i class="bi bi-repeat-1" aria-hidden="true"></i>{{ 'library.toolbar.repeatOneModeButton' | translate }}
-        @if (playbackMode === PlaybackMode.REPEAT_ONE) {
-          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
-        }
-      </button>
-      <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
-              (click)="selectPlaybackMode(PlaybackMode.REPEAT_ALL, panel)">
-        <i class="bi bi-repeat" aria-hidden="true"></i>{{ 'library.toolbar.repeatAllModeButton' | translate }}
-        @if (playbackMode === PlaybackMode.REPEAT_ALL) {
-          <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
-        }
-      </button>
+@if (overlay.has('queue-song-playlist') && songActions; as selection) {
+  <ng-template ponyMobilePanel="queue-song-playlist">
+    <pony-mobile-playlist-add-song [songs]="[selection.song]" />
+  </ng-template>
+}
+
+@if (overlay.has('queue-modes')) {
+  <ng-template ponyMobilePanel="queue-modes" let-panel>
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title h5">{{ 'mobile.playbackMode' | translate }}</h2>
+      <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
     </div>
-  </div>
-</ng-template>
+    <div class="offcanvas-body mode-sheet">
+      <div class="list-group">
+        <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
+                (click)="selectPlaybackMode(PlaybackMode.NORMAL, panel)">
+          <i class="bi bi-vinyl-fill" aria-hidden="true"></i>{{ 'library.toolbar.normalModeButton' | translate }}
+          @if (playbackMode === PlaybackMode.NORMAL) {
+            <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+          }
+        </button>
+        <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
+                (click)="selectPlaybackMode(PlaybackMode.SHUFFLE, panel)">
+          <i class="bi bi-shuffle" aria-hidden="true"></i>{{ 'library.toolbar.shuffleModeButton' | translate }}
+          @if (playbackMode === PlaybackMode.SHUFFLE) {
+            <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+          }
+        </button>
+        <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
+                [disabled]="queue.length > 0 && currentIndex < 0" (click)="selectPlaybackMode(PlaybackMode.RADIO, panel)">
+          <i class="bi bi-broadcast-pin" aria-hidden="true"></i>{{ 'library.toolbar.radioModeButton' | translate }}
+          @if (playbackMode === PlaybackMode.RADIO) {
+            <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+          }
+        </button>
+        <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
+                (click)="selectPlaybackMode(PlaybackMode.REPEAT_ONE, panel)">
+          <i class="bi bi-repeat-1" aria-hidden="true"></i>{{ 'library.toolbar.repeatOneModeButton' | translate }}
+          @if (playbackMode === PlaybackMode.REPEAT_ONE) {
+            <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+          }
+        </button>
+        <button type="button" class="list-group-item list-group-item-action mode-option d-flex align-items-center gap-2 border-0 rounded-2"
+                (click)="selectPlaybackMode(PlaybackMode.REPEAT_ALL, panel)">
+          <i class="bi bi-repeat" aria-hidden="true"></i>{{ 'library.toolbar.repeatAllModeButton' | translate }}
+          @if (playbackMode === PlaybackMode.REPEAT_ALL) {
+            <i class="bi bi-check-lg ms-auto" aria-hidden="true"></i>
+          }
+        </button>
+      </div>
+    </div>
+  </ng-template>
+}

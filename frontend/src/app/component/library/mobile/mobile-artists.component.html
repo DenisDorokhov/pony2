@@ -7,7 +7,7 @@
   </div>
   @if (active) {
     <button type="button" class="btn btn-light filter-button" [class.has-filter]="hasFilter"
-            aria-haspopup="dialog" (click)="showFilters(filterSheet)">
+            aria-haspopup="dialog" (click)="overlays.show('artist-filters')">
       <i class="bi bi-sliders" aria-hidden="true"></i>
     </button>
   }
@@ -73,46 +73,48 @@
   </div>
 </div>
 
-<ng-template #filterSheet let-panel>
-  <div class="offcanvas-header">
-    <h2 class="offcanvas-title h5">{{ 'mobile.artistFilter' | translate }}</h2>
-    <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
-  </div>
-  <div class="offcanvas-body filter-sheet">
-    <form (ngSubmit)="applyFilters(panel)">
-      <div class="mb-3">
-        <label for="mobile-artist-filter" class="form-label">{{ 'mobile.filter' | translate }}</label>
-        <select id="mobile-artist-filter" name="artistFilter" class="form-select" [(ngModel)]="draftFilterId">
-          @for (option of commonOptions; track option.id) {
-            <option [value]="option.id">{{ option.menuEntry }}</option>
-          }
-          @if (genreOptions.length > 0) {
-            <optgroup [label]="'mobile.genres' | translate">
-              @for (option of genreOptions; track option.id) {
-                <option [value]="option.id">{{ option.menuEntry }}</option>
-              }
-            </optgroup>
-          }
-          @if (countryOptions.length > 0) {
-            <optgroup [label]="'mobile.countries' | translate">
-              @for (option of countryOptions; track option.id) {
-                <option [value]="option.id">{{ option.menuEntry }}</option>
-              }
-            </optgroup>
-          }
-        </select>
-      </div>
-      <div class="mb-3">
-        <label for="mobile-artist-sort" class="form-label">{{ 'mobile.sortBy' | translate }}</label>
-        <select id="mobile-artist-sort" name="artistSort" class="form-select" [(ngModel)]="draftSortingOrder">
-          <option [ngValue]="ArtistSortingOrder.NAME_ASCENDING">{{ 'library.artist.sortByNameAsc' | translate }}</option>
-          <option [ngValue]="ArtistSortingOrder.MODIFICATION_DESCENDING">{{ 'library.artist.sortByModificationDesc' | translate }}</option>
-        </select>
-      </div>
-      <div class="d-flex justify-content-end gap-2">
-        <button type="button" class="btn btn-light" (click)="resetFilters(panel)">{{ 'mobile.reset' | translate }}</button>
-        <button type="submit" class="btn btn-primary">{{ 'mobile.apply' | translate }}</button>
-      </div>
-    </form>
-  </div>
-</ng-template>
+@if (overlays.has('artist-filters') && active && commonOptions.length) {
+  <ng-template ponyMobilePanel="artist-filters" (panelOpened)="initializeFilters()" let-panel>
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title h5">{{ 'mobile.artistFilter' | translate }}</h2>
+      <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+    </div>
+    <div class="offcanvas-body filter-sheet">
+      <form (ngSubmit)="applyFilters(panel)">
+        <div class="mb-3">
+          <label for="mobile-artist-filter" class="form-label">{{ 'mobile.filter' | translate }}</label>
+          <select id="mobile-artist-filter" name="artistFilter" class="form-select" [(ngModel)]="draftFilterId">
+            @for (option of commonOptions; track option.id) {
+              <option [value]="option.id">{{ option.menuEntry }}</option>
+            }
+            @if (genreOptions.length > 0) {
+              <optgroup [label]="'mobile.genres' | translate">
+                @for (option of genreOptions; track option.id) {
+                  <option [value]="option.id">{{ option.menuEntry }}</option>
+                }
+              </optgroup>
+            }
+            @if (countryOptions.length > 0) {
+              <optgroup [label]="'mobile.countries' | translate">
+                @for (option of countryOptions; track option.id) {
+                  <option [value]="option.id">{{ option.menuEntry }}</option>
+                }
+              </optgroup>
+            }
+          </select>
+        </div>
+        <div class="mb-3">
+          <label for="mobile-artist-sort" class="form-label">{{ 'mobile.sortBy' | translate }}</label>
+          <select id="mobile-artist-sort" name="artistSort" class="form-select" [(ngModel)]="draftSortingOrder">
+            <option [ngValue]="ArtistSortingOrder.NAME_ASCENDING">{{ 'library.artist.sortByNameAsc' | translate }}</option>
+            <option [ngValue]="ArtistSortingOrder.MODIFICATION_DESCENDING">{{ 'library.artist.sortByModificationDesc' | translate }}</option>
+          </select>
+        </div>
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-light" (click)="resetFilters(panel)">{{ 'mobile.reset' | translate }}</button>
+          <button type="submit" class="btn btn-primary">{{ 'mobile.apply' | translate }}</button>
+        </div>
+      </form>
+    </div>
+  </ng-template>
+}

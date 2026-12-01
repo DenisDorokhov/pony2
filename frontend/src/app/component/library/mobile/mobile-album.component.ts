@@ -1,21 +1,21 @@
 import {
   afterNextRender, AfterRenderRef, Component, DestroyRef, ElementRef, EventEmitter, inject, Injector, Input,
-  OnChanges, OnDestroy, OnInit, Output, SimpleChanges, TemplateRef, ViewChild
+  OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild
 } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
-import {NgbActiveOffcanvas, NgbModal, NgbOffcanvas, NgbOffcanvasRef} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {finalize, merge, Subscription, take} from 'rxjs';
+import {finalize} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {AlbumDiscoveryDataDto} from '../../../domain/library.dto';
-import {Album, AlbumSongs, Song} from '../../../domain/library.model';
+import {AlbumSongs, Song} from '../../../domain/library.model';
 import {UnknownAlbumPipe} from '../../../pipe/unknown-album.pipe';
 import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../../pipe/unknown-song.pipe';
 import {PlaybackState} from '../../../service/audio-player.service';
 import {InstallationService} from '../../../service/installation.service';
 import {LibraryService} from '../../../service/library.service';
+import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
 import {NotificationService} from '../../../service/notification.service';
 import {PlaybackService} from '../../../service/playback.service';
@@ -26,8 +26,9 @@ import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
-import {MobileArtworkComponent} from './mobile-artwork.component';
 import {MobileAlbumActionsComponent} from './mobile-album-actions.component';
+import {MobileArtworkComponent} from './mobile-artwork.component';
+import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from './mobile-playlist-add-song.component';
 
 interface AlbumDisc {
@@ -38,7 +39,7 @@ interface AlbumDisc {
 @Component({
   imports: [
     ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobileAlbumActionsComponent,
-    NoContentIndicatorComponent, RouterLink, TranslateModule,
+    MobileArtworkComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NoContentIndicatorComponent, RouterLink, TranslateModule,
     UnknownAlbumPipe, UnknownArtistPipe, UnknownSongPipe,
   ],
   selector: 'pony-mobile-album',
@@ -55,10 +56,10 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   private readonly playlistService = inject(PlaylistService);
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
-  private readonly modal = inject(NgbModal);
-  private readonly offcanvas = inject(NgbOffcanvas);
   private readonly destroyRef = inject(DestroyRef);
   private readonly scrollRestorationService = inject(MobileScrollRestorationService);
+
+  protected readonly overlay = inject(MobileOverlayService);
 
   @ViewChild('scroller', {static: true})
   private scroller!: ElementRef<HTMLElement>;
@@ -66,8 +67,6 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   private favoriteIds = new Set<string>();
   private scrollNavigationId: number | undefined;
   private scrollRestore: AfterRenderRef | undefined;
-  private songActionsRef: NgbOffcanvasRef | undefined;
-  private playlistPickerSubscription: Subscription | undefined;
 
   @Input({required: true}) albumSongs: AlbumSongs | undefined;
   @Input() loadingState = LoadingState.LOADING;
@@ -81,6 +80,7 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   protected readonly releaseTypes = AlbumDiscoveryDataDto.ReleaseType;
   protected readonly pendingFavorites = new Map<string, boolean>();
   protected currentSong: Song | undefined;
+  protected actionSong: Song | undefined;
   protected isPlaying = false;
   protected discs: AlbumDisc[] = [];
   protected duration = '';
@@ -93,9 +93,8 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['albumSongs']) {
-      const previousAlbumSongs: AlbumSongs | undefined = changes['albumSongs'].previousValue;
-      if (previousAlbumSongs?.album.id !== this.albumSongs?.album.id) {
-        this.dismissSongActions();
+      if (this.actionSong?.album.id !== this.albumSongs?.album.id) {
+        this.actionSong = undefined;
       }
       this.updateAlbumDetails();
     }
@@ -160,19 +159,6 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.scrollRestore?.destroy();
-    this.dismissSongActions();
-  }
-
-  private dismissSongActions(): void {
-    this.playlistPickerSubscription?.unsubscribe();
-    this.playlistPickerSubscription = undefined;
-    this.songActionsRef?.dismiss();
-  }
-
-  protected showSongActions(template: TemplateRef<unknown>): void {
-    const panel = this.offcanvas.open(template, {position: 'bottom', panelClass: 'h-auto rounded-top-4'});
-    this.songActionsRef = panel;
-    merge(panel.closed, panel.dismissed).pipe(take(1)).subscribe(() => this.songActionsRef = undefined);
   }
 
   protected rememberScroll(scroller: HTMLElement): void {
@@ -181,10 +167,9 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
-  protected openArtwork(album: Album): void {
-    if (album.largeArtworkUrl) {
-      const component: MobileArtworkComponent = this.modal.open(MobileArtworkComponent, {centered: true}).componentInstance;
-      component.url = album.largeArtworkUrl;
+  protected async showSongActions(song: Song): Promise<void> {
+    if (await this.overlay.show('album-song-actions')) {
+      this.actionSong = song;
     }
   }
 
@@ -245,21 +230,5 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
 
   protected download(song: Song): void {
     this.libraryService.downloadSong(song.id);
-  }
-
-  protected selectOrCreatePlaylist(song: Song, panel: NgbActiveOffcanvas): void {
-    const songActionsRef = this.songActionsRef;
-    if (!songActionsRef) {
-      return;
-    }
-    this.playlistPickerSubscription = songActionsRef.hidden.pipe(take(1))
-      .subscribe(() => {
-        this.playlistPickerSubscription = undefined;
-        const picker = this.offcanvas.open(MobilePlaylistAddSongComponent, {position: 'bottom', panelClass: 'h-auto rounded-top-4'});
-        this.songActionsRef = picker;
-        (picker.componentInstance as MobilePlaylistAddSongComponent).songs = [song];
-        merge(picker.closed, picker.dismissed).pipe(take(1)).subscribe(() => this.songActionsRef = undefined);
-      });
-    panel.close();
   }
 }

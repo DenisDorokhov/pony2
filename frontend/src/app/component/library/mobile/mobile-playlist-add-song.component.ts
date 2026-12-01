@@ -1,19 +1,21 @@
 import {Component, DestroyRef, inject, Input, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
-import {NgbActiveOffcanvas, NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {NgbActiveOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {LoadingState} from '../../../domain/common.model';
 import {PlaylistDto} from '../../../domain/library.dto';
 import {Playlist, Song} from '../../../domain/library.model';
+import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {NotificationService} from '../../../service/notification.service';
 import {PlaylistService} from '../../../service/playlist.service';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {PlaylistEditComponent} from '../modal/playlist-edit.component';
+import {MobilePanelDirective} from './mobile-panel.directive';
 
 @Component({
-  imports: [TranslateModule, FormsModule, ErrorIndicatorComponent, LoadingIndicatorComponent],
+  imports: [TranslateModule, FormsModule, ErrorIndicatorComponent, LoadingIndicatorComponent, MobilePanelDirective, PlaylistEditComponent],
   selector: 'pony-mobile-playlist-add-song',
   templateUrl: './mobile-playlist-add-song.component.html',
   styleUrl: './mobile-playlist-add-song.component.scss',
@@ -21,13 +23,13 @@ import {PlaylistEditComponent} from '../modal/playlist-edit.component';
 export class MobilePlaylistAddSongComponent implements OnInit {
 
   protected readonly activeOffcanvas = inject(NgbActiveOffcanvas);
+  protected readonly overlays = inject(MobileOverlayService);
   private readonly playlistService = inject(PlaylistService);
   private readonly translateService = inject(TranslateService);
   private readonly notificationService = inject(NotificationService);
-  private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
 
-  @Input() songs!: Song[];
+  @Input({required: true}) songs!: Song[];
 
   protected readonly LoadingState = LoadingState;
   protected loadingState = LoadingState.LOADING;
@@ -60,17 +62,6 @@ export class MobilePlaylistAddSongComponent implements OnInit {
           this.translateService.instant('playlistAddSong.notificationTextFailure'),
         );
       },
-    });
-  }
-
-  protected createPlaylist(): void {
-    const modalRef = this.modal.open(PlaylistEditComponent);
-    const component: PlaylistEditComponent = modalRef.componentInstance;
-    component.songs = this.songs;
-    modalRef.closed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(playlist => {
-      if (playlist) {
-        this.activeOffcanvas.close();
-      }
     });
   }
 }

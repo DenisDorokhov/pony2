@@ -1,37 +1,37 @@
-import {Component, DestroyRef, inject, OnDestroy, OnInit, TemplateRef} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
-import {NgbOffcanvas, NgbOffcanvasRef} from '@ng-bootstrap/ng-bootstrap';
-import {filter} from 'rxjs';
+import {distinctUntilChanged, filter, map} from 'rxjs';
 import {AuthenticationService} from '../../../service/authentication.service';
 import {BrowserNotificationService} from '../../../service/browser-notification.service';
 import {LibraryScanService} from '../../../service/library-scan.service';
+import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
 import {MobileArtistsComponent} from './mobile-artists.component';
+import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlayerComponent} from './mobile-player.component';
 
 @Component({
-    imports: [TranslateModule, RouterLink, RouterOutlet, MobileArtistsComponent, MobilePlayerComponent],
-    providers: [MobileScrollRestorationService],
+    imports: [TranslateModule, RouterLink, RouterOutlet, MobileArtistsComponent, MobilePanelDirective, MobilePlayerComponent],
+    providers: [MobileOverlayService, MobileScrollRestorationService],
     selector: 'pony-mobile-library',
     templateUrl: './mobile-library.component.html',
     styleUrl: './mobile-library.component.scss',
 })
-export class MobileLibraryComponent implements OnInit, OnDestroy {
+export class MobileLibraryComponent implements OnInit {
 
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly browserNotificationService = inject(BrowserNotificationService);
-  private readonly offcanvas = inject(NgbOffcanvas);
   private readonly destroyRef = inject(DestroyRef);
-  private settingsSheet: NgbOffcanvasRef | undefined;
+
+  protected readonly overlays = inject(MobileOverlayService);
 
   protected section = '';
   protected requestedArtistFilter: string | undefined;
-  protected playerExpanded = false;
 
   protected get isLibrarySection(): boolean {
     return this.section !== 'search' && this.section !== 'queue';
@@ -45,12 +45,10 @@ export class MobileLibraryComponent implements OnInit, OnDestroy {
     this.readRoute();
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd),
+      map(event => event.urlAfterRedirects.split('#', 1)[0]),
+      distinctUntilChanged(),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => {
-      this.readRoute();
-      this.playerExpanded = false;
-      this.settingsSheet?.close();
-    });
+    ).subscribe(() => this.readRoute());
     this.authenticationService.observeLogout().pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(user => {
         console.info(`User ${user?.email} has been logged out.`);
@@ -60,10 +58,6 @@ export class MobileLibraryComponent implements OnInit, OnDestroy {
     this.browserNotificationService.requestPermission().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
-  ngOnDestroy(): void {
-    this.settingsSheet?.close();
-  }
-
   private readRoute(): void {
     this.section = this.route.snapshot.firstChild?.url[0]?.path ?? '';
     if (this.section === '') {
@@ -71,14 +65,6 @@ export class MobileLibraryComponent implements OnInit, OnDestroy {
       const country = params.get('country');
       this.requestedArtistFilter = country ? `country:${country}` : (params.get('genre') ?? undefined);
     }
-  }
-
-  protected showSettings(template: TemplateRef<unknown>): void {
-    this.settingsSheet = this.offcanvas.open(template, {
-      position: 'bottom',
-      panelClass: 'h-auto rounded-top-4',
-    });
-    this.settingsSheet.hidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.settingsSheet = undefined);
   }
 
   protected signOut(): void {

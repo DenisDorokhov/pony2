@@ -2,7 +2,6 @@ import {
   Component, ElementRef, EventEmitter, HostListener, inject, Input, NgZone, OnChanges, OnDestroy,
   Output, SimpleChanges, ViewChild
 } from '@angular/core';
-import {RouterLink} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
@@ -11,6 +10,7 @@ import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
 import {UnknownGenrePipe} from '../../../pipe/unknown-genre.pipe';
 import {CountryService} from '../../../service/country.service';
 import {LibraryService} from '../../../service/library.service';
+import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {
   ARTIST_BIOGRAPHY_LINKS, ArtistBiographyImageCrop, ArtistBiographyTextPart, cropArtistBiographyImage,
   formatArtistBiographyText
@@ -23,7 +23,7 @@ import {NoContentIndicatorComponent} from '../../common/no-content-indicator.com
 @Component({
   imports: [
     ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, NoContentIndicatorComponent,
-    RouterLink, TranslateModule, UnknownArtistPipe, UnknownGenrePipe
+    TranslateModule, UnknownArtistPipe, UnknownGenrePipe
   ],
   selector: 'pony-mobile-artist-biography',
   templateUrl: './mobile-artist-biography.component.html',
@@ -39,6 +39,7 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   private readonly countryService = inject(CountryService);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ngZone = inject(NgZone);
+  protected readonly overlays = inject(MobileOverlayService);
 
   @Input({required: true}) artistId!: string;
 

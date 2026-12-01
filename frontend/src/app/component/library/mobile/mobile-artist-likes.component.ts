@@ -1,50 +1,53 @@
 import {
-  afterNextRender, Component, DestroyRef, ElementRef, EventEmitter, inject, Injector, Input, OnDestroy, OnInit,
-  Output, TemplateRef, ViewChild
+  afterNextRender, Component, DestroyRef, ElementRef, EventEmitter, inject, Injector, Input, OnInit, Output, ViewChild
 } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {RouterLink} from '@angular/router';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
-import {NgbActiveOffcanvas, NgbOffcanvas, NgbOffcanvasRef} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {finalize, merge, Subscription, take} from 'rxjs';
+import {finalize} from 'rxjs';
 import {ArtistSongs, Song} from '../../../domain/library.model';
 import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../../pipe/unknown-song.pipe';
 import {LibraryService} from '../../../service/library.service';
+import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {NotificationService} from '../../../service/notification.service';
 import {PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
+import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from './mobile-playlist-add-song.component';
 
 @Component({
   imports: [
     CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport,
-    ImageLoaderComponent, NoContentIndicatorComponent, RouterLink, TranslateModule, UnknownArtistPipe, UnknownSongPipe
+    ImageLoaderComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NoContentIndicatorComponent,
+    TranslateModule, UnknownArtistPipe, UnknownSongPipe
   ],
   selector: 'pony-mobile-artist-likes',
   templateUrl: './mobile-artist-likes.component.html',
   styleUrls: ['./mobile-artist-likes.component.scss'],
-  host: {class: 'fade show', '(keydown.escape)': 'closeOnEscape()'},
+  host: {class: 'fade show', '(keydown.escape)': 'closeOnEscape($event)'},
 })
-export class MobileArtistLikesComponent implements OnInit, OnDestroy {
+export class MobileArtistLikesComponent implements OnInit {
 
   private readonly libraryService = inject(LibraryService);
   private readonly playbackService = inject(PlaybackService);
   private readonly playlistService = inject(PlaylistService);
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
-  private readonly offcanvas = inject(NgbOffcanvas);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  protected readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly overlays = inject(MobileOverlayService);
 
   @Input({required: true}) artistSongs!: ArtistSongs;
   @Input() songs: Song[] = [];
   @Input() likeCount = 0;
+  @Input() actionSong: Song | undefined;
 
+  @Output() actionSongChange = new EventEmitter<Song>();
   @Output() closeRequested = new EventEmitter<void>();
   @Output() playRequested = new EventEmitter<Song>();
   @Output() switchQueueRequested = new EventEmitter<Song>();
@@ -54,11 +57,7 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
 
   protected readonly rowHeight = 52;
   protected currentSongId: string | undefined;
-  protected actionSong: Song | undefined;
   protected favoritePending = false;
-
-  private songActionsRef: NgbOffcanvasRef | undefined;
-  private playlistPickerSubscription: Subscription | undefined;
 
   ngOnInit(): void {
     this.playbackService.observeCurrentSong().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(song => {
@@ -66,13 +65,9 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    this.playlistPickerSubscription?.unsubscribe();
-    this.songActionsRef?.dismiss();
-  }
-
-  protected closeOnEscape(): void {
-    if (!this.songActionsRef && !this.playlistPickerSubscription) {
+  protected closeOnEscape(event: Event): void {
+    if (event.target instanceof Element &&
+      event.target.closest('ngb-offcanvas-panel') === this.element.nativeElement.closest('ngb-offcanvas-panel')) {
       this.closeRequested.emit();
     }
   }
@@ -119,15 +114,10 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
     });
   }
 
-  protected showSongActions(template: TemplateRef<unknown>, song: Song): void {
-    this.actionSong = song;
-    const panel = this.offcanvas.open(template, {
-      container: this.element.nativeElement,
-      position: 'bottom',
-      panelClass: 'h-auto rounded-top-4',
-    });
-    this.songActionsRef = panel;
-    merge(panel.closed, panel.dismissed).pipe(take(1)).subscribe(() => this.songActionsRef = undefined);
+  protected async showSongActions(song: Song): Promise<void> {
+    if (await this.overlays.show('top-track-actions')) {
+      this.actionSongChange.emit(song);
+    }
   }
 
   protected playNext(song: Song): void {
@@ -144,25 +134,5 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
 
   protected download(song: Song): void {
     this.libraryService.downloadSong(song.id);
-  }
-
-  protected selectOrCreatePlaylist(song: Song, panel: NgbActiveOffcanvas): void {
-    const songActionsRef = this.songActionsRef;
-    if (!songActionsRef) {
-      return;
-    }
-    this.playlistPickerSubscription = songActionsRef.hidden.pipe(take(1))
-      .subscribe(() => {
-        this.playlistPickerSubscription = undefined;
-        const picker = this.offcanvas.open(MobilePlaylistAddSongComponent, {
-          container: this.element.nativeElement,
-          position: 'bottom',
-          panelClass: 'h-auto rounded-top-4',
-        });
-        this.songActionsRef = picker;
-        (picker.componentInstance as MobilePlaylistAddSongComponent).songs = [song];
-        merge(picker.closed, picker.dismissed).pipe(take(1)).subscribe(() => this.songActionsRef = undefined);
-      });
-    panel.close();
   }
 }

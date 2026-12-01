@@ -6,7 +6,7 @@
         {{ 'mobile.title' | translate }}
       </h1>
       <button type="button" class="btn btn-light settings-button" [title]="'library.toolbar.settingsButton' | translate"
-              (click)="showSettings(settingsSheet)">
+              (click)="overlays.show('settings')">
         <i class="bi bi-gear-fill" aria-hidden="true"></i>
       </button>
     </header>
@@ -37,7 +37,7 @@
   }
 
   <footer class="mobile-footer">
-    <pony-mobile-player [expanded]="playerExpanded" (openPlayer)="playerExpanded = true" (closePlayer)="playerExpanded = false" />
+    <pony-mobile-player />
 
     <nav class="nav nav-fill mobile-navigation">
       <a class="nav-link" routerLink="/library/m" [class.active]="isLibrarySection">
@@ -53,15 +53,17 @@
   </footer>
 </main>
 
-<ng-template #settingsSheet let-panel>
-  <div class="offcanvas-header">
-    <h2 class="offcanvas-title h5">{{ 'library.toolbar.settingsButton' | translate }}</h2>
-    <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
-  </div>
-  <div class="offcanvas-body settings-sheet">
-    <button type="button" class="list-group-item list-group-item-action settings-option d-flex align-items-center gap-2 border-0 rounded-2"
-            (click)="panel.close(); signOut()">
-      <i class="bi bi-box-arrow-right" aria-hidden="true"></i>{{ 'library.toolbar.logOutButton' | translate }}
-    </button>
-  </div>
-</ng-template>
+@if (overlays.has('settings')) {
+  <ng-template ponyMobilePanel="settings" let-panel>
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title h5">{{ 'library.toolbar.settingsButton' | translate }}</h2>
+      <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+    </div>
+    <div class="offcanvas-body settings-sheet">
+      <button type="button" class="list-group-item list-group-item-action settings-option d-flex align-items-center gap-2 border-0 rounded-2"
+              (click)="signOut()">
+        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>{{ 'library.toolbar.logOutButton' | translate }}
+      </button>
+    </div>
+  </ng-template>
+}

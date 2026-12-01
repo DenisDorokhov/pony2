@@ -1,7 +1,7 @@
 import {Component, DestroyRef, inject, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationEnd, NavigationSkipped, NavigationSkippedCode, Router} from '@angular/router';
-import {catchError, EMPTY, filter, map, merge, Observable, startWith, switchMap} from 'rxjs';
+import {catchError, EMPTY, filter, map, merge, Observable, switchMap} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {AlbumSongs, ArtistSongs, PlaylistSongs, Song} from '../../../domain/library.model';
 import {AlbumSortingOrder, LibraryService} from '../../../service/library.service';
@@ -49,17 +49,19 @@ export class MobileArtistRouteComponent implements OnInit {
       this.updateArtistLikes();
     });
     this.router.events.pipe(
-      filter((event): event is NavigationSkipped => event instanceof NavigationSkipped &&
-        event.code === NavigationSkippedCode.IgnoredSameUrlNavigation &&
-        this.router.currentNavigation()?.extras.info === 'selectCurrentSong'),
+      filter((event): event is NavigationEnd | NavigationSkipped => event instanceof NavigationEnd ||
+        (event instanceof NavigationSkipped && event.code === NavigationSkippedCode.IgnoredSameUrlNavigation)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(event => {
-      this.navigationId = event.id;
-      this.requestedSongId = undefined;
-      this.selectSong();
+      const song = this.router.currentNavigation()?.extras.info;
+      if (song instanceof Song && song.album.id === this.albumId) {
+        this.navigationId = event.id;
+        this.requestedSongId = song.id;
+        this.selectSong();
+      }
     });
     merge(
-      this.router.events.pipe(filter(event => event instanceof NavigationEnd), startWith(undefined), map(() => false)),
+      this.route.paramMap.pipe(map(() => false)),
       this.libraryService.observeRefreshRequest().pipe(map(() => true)),
     ).pipe(
       switchMap(refresh => this.loadArtistSongs(refresh)),
@@ -84,9 +86,9 @@ export class MobileArtistRouteComponent implements OnInit {
     const artistId = params.get('artistId');
     const albumId = params.get('albumId');
     if (!refresh) {
-      const navigation = this.router.lastSuccessfulNavigation();
-      const songId: unknown = navigation?.extras.state?.['songId'];
-      this.requestedSongId = typeof songId === 'string' ? songId : undefined;
+      const navigation = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation();
+      const song = navigation?.extras.info;
+      this.requestedSongId = song instanceof Song ? song.id : undefined;
       this.navigationId = navigation?.id ?? 0;
       this.albumId = albumId;
       this.updateAlbumSongs();

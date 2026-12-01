@@ -1,9 +1,9 @@
-import {AfterViewInit, Component, DestroyRef, inject, Input, OnDestroy, OnInit, TemplateRef, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, DestroyRef, inject, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
-import {NgbActiveOffcanvas, NgbOffcanvas} from '@ng-bootstrap/ng-bootstrap';
+import {NgbActiveOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {combineLatest} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
@@ -14,11 +14,13 @@ import {CountryService} from '../../../service/country.service';
 import {InstallationService} from '../../../service/installation.service';
 import {LibraryScanService} from '../../../service/library-scan.service';
 import {ArtistSortingOrder, LibraryService} from '../../../service/library.service';
+import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {shouldShowNewIndicator} from '../../../utils/indicator.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
+import {MobilePanelDirective} from './mobile-panel.directive';
 
 const ALL_ARTISTS = 'all';
 const UPDATED_ARTISTS = 'updated';
@@ -34,7 +36,7 @@ interface ArtistFilterOption {
 @Component({
   imports: [
     CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport, FormsModule, TranslateModule,
-    ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, NoContentIndicatorComponent, RouterLink, UnknownArtistPipe
+    ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobilePanelDirective, NoContentIndicatorComponent, RouterLink, UnknownArtistPipe
   ],
   selector: 'pony-mobile-artists',
   templateUrl: './mobile-artists.component.html',
@@ -47,8 +49,9 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   private readonly countryService = inject(CountryService);
   private readonly installationService = inject(InstallationService);
   private readonly translateService = inject(TranslateService);
-  private readonly offcanvas = inject(NgbOffcanvas);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly overlays = inject(MobileOverlayService);
 
   protected readonly ArtistSortingOrder = ArtistSortingOrder;
   protected readonly LoadingState = LoadingState;
@@ -165,13 +168,9 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
     return shouldShowNewIndicator(artist.updateDate, status) || shouldShowNewIndicator(artist.creationDate, status);
   }
 
-  protected showFilters(template: TemplateRef<unknown>): void {
+  protected initializeFilters(): void {
     this.draftFilterId = this.selectedFilter?.id ?? ALL_ARTISTS;
     this.draftSortingOrder = this.sortingOrder;
-    this.offcanvas.open(template, {
-      position: 'bottom',
-      panelClass: 'h-auto rounded-top-4',
-    });
   }
 
   protected applyFilters(panel: NgbActiveOffcanvas): void {

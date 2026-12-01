@@ -17,7 +17,7 @@
   }
   <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
     <button type="button" class="btn btn-light" (click)="activeOffcanvas.dismiss()">{{ 'shared.cancelButton' | translate }}</button>
-    <button type="button" class="btn btn-light" [disabled]="saving" (click)="createPlaylist()">
+    <button type="button" class="btn btn-light" [disabled]="saving" (click)="overlays.show('create-playlist')">
       {{ 'playlistAddSong.createPlaylistButton' | translate }}
     </button>
     <button type="button" class="btn btn-primary" [disabled]="!selectedPlaylist || saving" (click)="save()">
@@ -25,3 +25,9 @@
     </button>
   </div>
 </div>
+
+@if (songs.length && overlays.has('create-playlist')) {
+  <ng-template ponyMobilePanel="create-playlist" [modalOptions]="{}" [closeOnSuccess]="2">
+    <pony-playlist-edit [songs]="songs" />
+  </ng-template>
+}
