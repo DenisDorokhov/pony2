@@ -44,6 +44,7 @@ export class MobilePlayerComponent implements OnInit {
   private queue: Song[] = [];
   private state = PlaybackState.STOPPED;
   private seekProgress: number | undefined;
+  private seekTouchId: number | undefined;
 
   protected readonly PlaybackMode = PlaybackMode;
   protected playbackMode = this.playbackService.mode;
@@ -84,7 +85,7 @@ export class MobilePlayerComponent implements OnInit {
   ngOnInit(): void {
     this.playbackService.observeCurrentSong().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(song => {
       if (song?.id !== this.song?.id) {
-        this.seekProgress = undefined;
+        this.cancelSeekPreview();
       }
       this.song = song;
       this.pageTitleService.song = song;
@@ -147,8 +148,39 @@ export class MobilePlayerComponent implements OnInit {
     this.seekProgress = progress;
   }
 
+  protected seekByTouch(event: TouchEvent, range: HTMLInputElement): void {
+    if (range.disabled) {
+      return;
+    }
+    event.preventDefault();
+    if (event.type === 'touchstart') {
+      this.seekTouchId ??= event.changedTouches.item(0)?.identifier;
+    }
+    const touch = Array.from(event.changedTouches).find(touch => touch.identifier === this.seekTouchId);
+    if (!touch) {
+      return;
+    }
+    const progress = this.touchSeekProgress(touch.clientX, range);
+    if (event.type === 'touchend') {
+      this.seek(progress);
+    } else {
+      this.previewSeek(progress);
+    }
+  }
+
+  private touchSeekProgress(clientX: number, range: HTMLInputElement): number {
+    const bounds = range.getBoundingClientRect();
+    // Bootstrap's slider thumb is 1rem wide.
+    const thumbRadius = parseFloat(getComputedStyle(range.ownerDocument.documentElement).fontSize) / 2;
+    const offset = getComputedStyle(range).direction === 'rtl' ? bounds.right - clientX : clientX - bounds.left;
+    const progress = (offset - thumbRadius) / Math.max(1, bounds.width - 2 * thumbRadius);
+    const step = Number(range.step);
+    return Math.max(0, Math.min(1, Math.round(progress / step) * step));
+  }
+
   protected cancelSeekPreview(): void {
     this.seekProgress = undefined;
+    this.seekTouchId = undefined;
   }
 
   protected seek(progress: number): void {

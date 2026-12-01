@@ -44,12 +44,14 @@
 
 .mini-progress {
   position: absolute;
-  inset: auto 0 0;
+  // The 2px bar becomes visible 4px into the rounded corner.
+  inset: auto 4px 0;
   border: 0;
   --bs-progress-height: 2px;
   --bs-progress-border-radius: 0;
   --bs-progress-bg: var(--bs-border-color);
   --bs-progress-bar-bg: var(--color-playback-progress-background);
+  --bs-progress-bar-transition: none;
   pointer-events: none;
 }
 
@@ -182,6 +184,7 @@
   input {
     display: block;
     margin: 0;
+    touch-action: none;
   }
 
   input::-webkit-slider-runnable-track {
