@@ -579,7 +579,7 @@ function queueScreen(state) {
   const status = requestState(state);
   const rows = state.queue.map((id, index) => `<li>${trackRow(state, id, index, 'queue')}</li>`).join('');
   const statistics = state.queue.length ? `<p class="sub">${status ? '&nbsp;' : songCountWithDuration(state.queue)}</p>` : '';
-  return `${shellHeader()}<div class="intro"><div><h2>Playback Queue</h2>${statistics}</div>${iconButton(modes[state.mode][0], 'Playback mode', 'sheet:modes')}</div>
+  return `${shellHeader()}<div class="intro"><div class="queue-heading"><h2 class="h5">Playback Queue</h2>${statistics}</div>${iconButton(modes[state.mode][0], 'Playback mode', 'sheet:modes')}</div>
     ${status || (rows ? `<ol class="queue-list reorderable-track-list" role="list" aria-label="Playback queue">${rows}</ol>` : '<p class="quiet">Your playback queue is currently empty.</p>')}`;
 }
 
@@ -681,9 +681,11 @@ function profileScreen(state) {
   const status = requestState(state);
   if (status) return `${shellHeader()}${status}`;
   const theme = state.theme === 'dark' ? menuRow('moon-stars-fill', 'Theme', 'theme', 'Dark') : menuRow('sun-fill', 'Theme', 'theme', 'Light');
-  return `${shellHeader()}<h2>${escapeText(state.profileName)}</h2>
+  return `${shellHeader()}<h2 class="h5">${escapeText(state.profileName)}</h2>
     <div class="row-group">${menuRow('person-lines-fill', 'Profile', 'go:profile-edit')}${theme}${menuRow('box-arrow-right', 'Logout', 'go:login')}</div>
-    ${state.admin ? section('System', `<div class="list-group mt-3">${Object.entries(dashboardScreens).filter(([route]) => route !== 'discovery' || state.config.discovery).map(([route, [glyph, label]]) => menuRow(glyph, label, `go:${route}`)).join('')}</div>`) : ''}`;
+    ${state.admin ? `<section class="section"><div class="section-head"><h3 class="h6">System</h3></div>
+      <div class="list-group mt-3">${Object.entries(dashboardScreens).filter(([route]) => route !== 'discovery' || state.config.discovery).map(([route, [glyph, label]]) => menuRow(glyph, label, `go:${route}`)).join('')}</div>
+    </section>` : ''}`;
 }
 
 function systemStatus(status) {
@@ -743,13 +745,13 @@ function adminScreen(state, screen) {
     const config = state.config;
     body = `<form data-form="settings">${field('Library Folders', 'text', 'folder', config.folder)}<label class="form-check"><input class="form-check-input" type="checkbox" name="discovery"${config.discovery ? ' checked' : ''}> <span class="form-check-label">Discovery Enabled</span></label>${field('LLM URL', 'url', 'url', config.url)}${field('LLM Model', 'text', 'model', config.model)}${field('LLM API Key', 'password', 'key', config.key)}${submit('Save')}</form>`;
   }
-  return `${topbar('System')}<div class="system-content"><h2 class="d-flex align-items-center gap-2 mb-3">${icon(glyph)}${title}</h2>${body}</div>`;
+  return `${topbar('System')}<div class="system-content"><h2 class="h5 d-flex align-items-center gap-2 mb-3">${icon(glyph)}${title}</h2>${body}</div>`;
 }
 
 function adminJobDetails(state, screen, index) {
   const job = systemJob(state, screen, index);
   const discovery = screen === 'discovery';
-  return `${topbar(dashboardScreens[screen][1])}<div class="system-content"><h2 class="mb-3">${discovery ? 'Discovery Job' : 'Scan Job'}</h2>
+  return `${topbar(dashboardScreens[screen][1])}<div class="system-content"><h2 class="h5 mb-3">${discovery ? 'Discovery Job' : 'Scan Job'}</h2>
     ${requestState(state) || `<dl class="job-progress">
       <dt>Created:</dt><dd>${job.start}</dd>
       ${job.status === 'STARTED' ? '' : `<dt>Updated:</dt><dd>${job.end}</dd>`}
@@ -782,7 +784,7 @@ function discoveryTaskList(state, scope) {
   const title = entityTitles[scope] ?? (scope === undefined ? 'All Discovery Tasks' : 'Job Discovery Tasks');
   const resultOptions = ['All', 'Failed', 'No result'];
   const typeOptions = ['All', ...new Set(discoveryTasks.map(task => task.type))];
-  return `${topbar('Discovery')}<div class="system-content"><h2>${title}</h2><div class="task-filters d-grid gap-2 mb-3">
+  return `${topbar('Discovery')}<div class="system-content"><h2 class="h5">${title}</h2><div class="task-filters d-grid gap-2 mb-3">
       ${selectField('Result:', 'taskResult', resultOptions, state.taskResult)}
       ${selectField('Type:', 'taskType', typeOptions, state.taskType)}
     </div>${scope === undefined ? '' : '<button class="btn btn-outline-dark mb-3" type="button" data-action="go:admin-tasks">All Tasks</button>'}
@@ -791,10 +793,10 @@ function discoveryTaskList(state, scope) {
 
 function discoveryTaskDetails(state, index) {
   const status = requestState(state);
-  if (status) return `${topbar('Discovery')}<div class="system-content"><h2 class="mb-3">Discovery Task</h2>${status}</div>`;
+  if (status) return `${topbar('Discovery')}<div class="system-content"><h2 class="h5 mb-3">Discovery Task</h2>${status}</div>`;
   const task = discoveryTasks[index];
   const sections = ['Result', 'Raw Requests', 'Raw Responses'].map(label => `<div class="d-flex align-items-center justify-content-between gap-2"><strong>${label}:</strong><button type="button" class="btn btn-outline-dark btn-sm" data-action="sheet:json:${label}:${index}">More</button></div>`).join('');
-  return `${topbar('Discovery')}<div class="system-content"><h2 class="mb-3">Discovery Task</h2><dl class="job-progress"><dt>Target:</dt><dd>${escapeText(task.target)}</dd><dt>Status:</dt><dd>${systemStatus(task.status)}</dd><dt>Type:</dt><dd class="task-type" data-task-type="${task.type}">${task.type}</dd></dl><div class="d-grid gap-2">${sections}</div></div>`;
+  return `${topbar('Discovery')}<div class="system-content"><h2 class="h5 mb-3">Discovery Task</h2><dl class="job-progress"><dt>Target:</dt><dd>${escapeText(task.target)}</dd><dt>Status:</dt><dd>${systemStatus(task.status)}</dd><dt>Type:</dt><dd class="task-type" data-task-type="${task.type}">${task.type}</dd></dl><div class="d-grid gap-2">${sections}</div></div>`;
 }
 
 function authScreen(screen) {
@@ -813,11 +815,11 @@ function editorScreen(state, screen, id) {
     return `${topbar('Playlists')}<h2>${id === 'new' ? 'Create Playlist' : 'Edit Playlist'}</h2><form data-form="playlist:${id}"><label class="field"><span class="form-label small text-body-secondary">Title</span><input class="form-control control" name="name" value="${escapeText(name)}"><span class="invalid-feedback">must not be blank</span></label>${submit('Save')}</form>`;
   }
   const keepPassword = 'Leave empty to keep old password';
-  if (screen === 'profile-edit') return `${topbar('Settings')}<div class="intro"><h2>My Profile</h2>${textButton('Generate API Key', 'sheet:key', 'text-button', 'key-fill')}</div><form data-form="profile">${field('Name', 'text', 'name', state.profileName)}${field('Email', 'email', 'email', state.profileEmail)}${field('Old password', 'password', 'oldPassword')}${field('New password', 'password', 'newPassword', '', { placeholder: keepPassword })}${field('Repeat new password', 'password', 'repeatPassword')}${submit('Save')}</form>`;
+  if (screen === 'profile-edit') return `${topbar('Settings')}<div class="intro"><h2 class="h5">My Profile</h2>${textButton('Generate API Key', 'sheet:key', 'text-button', 'key-fill')}</div><form data-form="profile">${field('Name', 'text', 'name', state.profileName)}${field('Email', 'email', 'email', state.profileEmail)}${field('Old password', 'password', 'oldPassword')}${field('New password', 'password', 'newPassword', '', { placeholder: keepPassword })}${field('Repeat new password', 'password', 'repeatPassword')}${submit('Save')}</form>`;
   if (screen === 'user-edit') {
     const user = id === 'admin' ? { name: state.profileName, email: state.profileEmail, role: 'Admin' } : state.users[id];
     const creating = id === 'new';
-    return `${topbar('Users')}<h2>${creating ? 'Create User' : 'Edit User'}</h2><form data-form="user:${id}">
+    return `${topbar('Users')}<h2 class="h5">${creating ? 'Create User' : 'Edit User'}</h2><form data-form="user:${id}">
       ${field('Name', 'text', 'name', user?.name ?? '', { required: true })}${field('Email', 'email', 'email', user?.email ?? '', { required: true })}
       ${id === 'admin' ? '' : selectField('Role', 'role', ['User', 'Admin'], user?.role ?? 'User')}
       ${field(creating ? 'Password' : 'New password', 'password', 'password', '', { required: creating, placeholder: creating ? '' : keepPassword })}

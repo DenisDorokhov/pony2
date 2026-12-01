@@ -149,7 +149,7 @@ a { color: inherit; }
 .phone .form-check-input:checked { background-color: var(--brand); border-color: var(--brand); }
 .phone-content { min-height: 0; }
 .view, .queue-list { min-height: 0; flex: 1; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--divider) transparent; overscroll-behavior: contain; }
-.view:not([data-screen="queue"]), .queue-list { scrollbar-gutter: stable; }
+.view, .queue-list { scrollbar-gutter: stable; }
 .view { --view-padding-inline: 17px; padding: calc(16px + var(--safe-top)) var(--view-padding-inline) 18px; }
 .view:has(> .topbar > .topbar-back) { --topbar-padding-top: calc(12px + var(--safe-top)); padding-top: 0; scroll-padding-top: calc(44px + var(--topbar-padding-top) + var(--content-fade-height)); }
 .view:has(+ .bottom) { padding-bottom: var(--content-fade-height); }
@@ -191,6 +191,7 @@ form > .request-state { margin-bottom: 8px; }
 .intro { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .intro > .text-button { flex-shrink: 0; }
 .intro .sub, .detail-head .sub { margin-top: 6px; }
+.queue-heading .sub { margin-top: 0; line-height: 1.25rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 15px 0; }
 .chip, .text-button, .primary, .minor { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 12px; text-decoration: none; font-size: 13px; font-weight: 660; }
 .phone .chip.active { --bs-btn-active-bg: var(--selection); --bs-btn-active-border-color: var(--selection); --bs-btn-active-color: var(--selection-text); }

@@ -31,7 +31,7 @@ const canAccessSystem: CanActivateChildFn = route => {
   imports: [TranslateModule],
   selector: 'pony-mobile-system-entry',
   template: `
-    <h2 class="d-flex align-items-center gap-2 mb-3">
+    <h2 class="h5 d-flex align-items-center gap-2 mb-3">
       <i [class]="'bi bi-' + section.icon" aria-hidden="true"></i>
       {{ section.label | translate }}
     </h2>
