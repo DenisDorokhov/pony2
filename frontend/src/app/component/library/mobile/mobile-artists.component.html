@@ -1,19 +1,16 @@
-<div class="d-flex align-items-start justify-content-between gap-3">
-  <div>
-    <h2 class="mb-0">{{ 'mobile.library' | translate }}</h2>
-    @if (active && scanStatistics; as statistics) {
-      <p class="small text-body-secondary mb-0">{{ 'mobile.libraryCounts' | translate:statistics }}</p>
-    }
-  </div>
+<div class="d-flex align-items-center justify-content-between gap-2">
+  <ng-content />
   @if (active) {
-    <button type="button" class="btn btn-light filter-button mt-1" [class.has-filter]="hasFilter"
+    <button type="button" class="btn btn-light filter-button" [class.has-filter]="hasFilter"
             aria-haspopup="dialog" (click)="overlays.show('artist-filters')">
       <i class="bi bi-sliders" aria-hidden="true"></i>
     </button>
   }
 </div>
 
-<ng-content />
+@if (active && scanStatistics; as statistics) {
+  <p class="small text-body-secondary mt-2 mb-0">{{ 'mobile.libraryCounts' | translate:statistics }}</p>
+}
 
 <div class="artist-content" [hidden]="!active">
   @if (hasFilter) {

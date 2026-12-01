@@ -1,16 +1,13 @@
-<div>
-  <h2 class="mb-0">{{ 'mobile.library' | translate }}</h2>
-  <p class="small text-body-secondary mb-0">
-    @if (loadingState !== LoadingState.LOADING && playbackHistory) {
-      {{ (playbackHistory.songs.length === playbackHistory.statistics.totalCount ? 'mobile.historyCount' : 'mobile.partialHistoryCount')
-        | translate:{count: playbackHistory.songs.length, totalCount: playbackHistory.statistics.totalCount} }}
-    } @else {
-      &nbsp;
-    }
-  </p>
-</div>
-
 <ng-content />
+
+<p class="small text-body-secondary mt-2 mb-0">
+  @if (loadingState !== LoadingState.LOADING && playbackHistory) {
+    {{ (playbackHistory.songs.length === playbackHistory.statistics.totalCount ? 'mobile.historyCount' : 'mobile.partialHistoryCount')
+      | translate:{count: playbackHistory.songs.length, totalCount: playbackHistory.statistics.totalCount} }}
+  } @else {
+    &nbsp;
+  }
+</p>
 
 <pony-mobile-song-list [active]="active" [showPlayedAt]="true"
                        [entries]="loadingState === LoadingState.LOADED ? (playbackHistory?.songs ?? []) : []"

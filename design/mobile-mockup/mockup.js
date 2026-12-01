@@ -350,9 +350,10 @@ function libraryScreen(state) {
     counter = songs.length === totalCount ? total : `${songs.length} of ${total}`;
     content = historyList(state);
   }
-  const statistics = `<p class="sub">${status ? '&nbsp;' : counter}</p>`;
-  return `${shellHeader()}<div class="intro"><div><h2>Library</h2>${statistics}</div>${action}</div>
-    <div class="btn-group my-3" role="group" aria-label="Library sections">${chip('Artists', 'lib:artists', artistsTab)}${chip('Playlist', 'lib:playlists', playlistTab)}${chip('History', 'lib:history', historyTab)}</div>
+  return `${shellHeader()}<div class="intro">
+    <div class="btn-group" role="group" aria-label="Library sections">${chip('Artists', 'lib:artists', artistsTab)}${chip('Playlist', 'lib:playlists', playlistTab)}${chip('History', 'lib:history', historyTab)}</div>
+    ${action}</div>
+    <p class="sub mt-2 mb-3">${status ? '&nbsp;' : counter}</p>
     ${status || content}`;
 }
 
@@ -473,7 +474,7 @@ function searchResults(state) {
 }
 
 function searchScreen(state) {
-  return `${shellHeader()}<h2>Search</h2><div class="search-box position-relative mt-3"><input class="form-control control pe-5" type="search" aria-label="Search" placeholder="Search" data-field="query" value="${escapeText(state.query)}"><span class="search-icon position-absolute top-50 end-0 translate-middle-y me-3 pe-none">${icon('search')}</span></div><div class="search-results">${searchResults(state)}</div>`;
+  return `${shellHeader()}<div class="search-box position-relative"><input class="form-control control pe-5" type="search" aria-label="Search" placeholder="Search" data-field="query" value="${escapeText(state.query)}"><span class="search-icon position-absolute top-50 end-0 translate-middle-y me-3 pe-none">${icon('search')}</span></div><div class="search-results">${searchResults(state)}</div>`;
 }
 
 function artistLikes(state, id) {

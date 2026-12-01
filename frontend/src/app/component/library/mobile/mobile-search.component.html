@@ -1,6 +1,5 @@
 @if (active) {
-  <h2 class="mb-0">{{ 'mobile.search' | translate }}</h2>
-  <div class="search-box position-relative mt-3">
+  <div class="search-box position-relative">
     <label for="mobile-search-query" class="visually-hidden">{{ 'mobile.search' | translate }}</label>
     <input #queryInput id="mobile-search-query" ponyAutoFocus class="form-control pe-5" type="search" autocomplete="off"
            [placeholder]="'mobile.search' | translate" [value]="query" (input)="search(queryInput.value)">
@@ -31,7 +30,7 @@
     @if (searchResult && loadingState === LoadingState.LOADED) {
       @if (searchResult.artists.length) {
         <section>
-          <h3 class="h5 mb-2">{{ 'fastSearch.foundArtistsHeader' | translate }}</h3>
+          <h2 class="h5 mb-2">{{ 'fastSearch.foundArtistsHeader' | translate }}</h2>
           <div class="list-group">
             @for (artist of searchResult.artists; track artist.id) {
               <a class="search-row list-group-item list-group-item-action border-0"
@@ -46,7 +45,7 @@
       }
       @if (searchResult.songs.length) {
         <section>
-          <h3 class="h5 mb-2">{{ 'fastSearch.foundSongsHeader' | translate }}</h3>
+          <h2 class="h5 mb-2">{{ 'fastSearch.foundSongsHeader' | translate }}</h2>
           <div class="list-group">
             @for (song of searchResult.songs; track song.id) {
               <a class="search-row list-group-item list-group-item-action border-0"
@@ -71,7 +70,7 @@
       }
       @if (searchResult.albums.length) {
         <section>
-          <h3 class="h5 mb-2">{{ 'fastSearch.foundAlbumsHeader' | translate }}</h3>
+          <h2 class="h5 mb-2">{{ 'fastSearch.foundAlbumsHeader' | translate }}</h2>
           <div class="list-group">
             @for (album of searchResult.albums; track album.id) {
               <a class="search-row list-group-item list-group-item-action border-0"
