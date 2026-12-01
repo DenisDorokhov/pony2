@@ -1,4 +1,4 @@
-import {afterNextRender, Directive, EventEmitter, forwardRef, inject, Input, OnDestroy, Output, TemplateRef} from '@angular/core';
+import {afterNextRender, Directive, EventEmitter, forwardRef, inject, Input, NgZone, OnDestroy, Output, TemplateRef} from '@angular/core';
 import {
   NgbActiveModal, NgbActiveOffcanvas, NgbModal, NgbModalOptions, NgbModalRef,
   NgbOffcanvas, NgbOffcanvasOptions, NgbOffcanvasRef
@@ -18,6 +18,7 @@ export class MobilePanelDirective implements OnDestroy {
   private readonly offcanvas = inject(NgbOffcanvas);
   private readonly modal = inject(NgbModal);
   private readonly template = inject(TemplateRef);
+  private readonly ngZone = inject(NgZone);
 
   @Input({alias: 'ponyMobilePanel', required: true}) name!: string;
   @Input() panelOptions?: NgbOffcanvasOptions;
@@ -29,7 +30,7 @@ export class MobilePanelDirective implements OnDestroy {
   private panel: NgbOffcanvasRef | NgbModalRef | undefined;
 
   constructor() {
-    afterNextRender(() => {
+    afterNextRender(() => this.ngZone.run(() => {
       this.panelOpened.emit();
       const panel = this.modalOptions ? this.modal.open(this.template, this.modalOptions) :
         this.offcanvas.open(this.template, {position: 'bottom', panelClass: 'h-auto rounded-top-4', ...this.panelOptions});
@@ -41,7 +42,7 @@ export class MobilePanelDirective implements OnDestroy {
       });
       panel.dismissed.subscribe(() => this.onClose(1));
       panel.hidden.subscribe(() => this.overlays.panelHidden(this.name));
-    });
+    }));
   }
 
   close(result?: unknown): void {

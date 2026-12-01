@@ -17,11 +17,12 @@ import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from './mobile-playlist-add-song.component';
+import {MobileTouchPressDirective} from './mobile-touch-press.directive';
 
 @Component({
   imports: [
     CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport,
-    ImageLoaderComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NoContentIndicatorComponent,
+    ImageLoaderComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, MobileTouchPressDirective, NoContentIndicatorComponent,
     TranslateModule, UnknownArtistPipe, UnknownSongPipe
   ],
   selector: 'pony-mobile-artist-likes',

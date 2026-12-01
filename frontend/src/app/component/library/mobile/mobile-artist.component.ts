@@ -12,14 +12,12 @@ import {Album, Artist, ArtistSongs, Song} from '../../../domain/library.model';
 import {UnknownAlbumPipe} from '../../../pipe/unknown-album.pipe';
 import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
 import {UnknownGenrePipe} from '../../../pipe/unknown-genre.pipe';
-import {PlaybackState} from '../../../service/audio-player.service';
 import {CountryService} from '../../../service/country.service';
 import {InstallationService} from '../../../service/installation.service';
 import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
 import {AlbumSortingOrder} from '../../../service/library.service';
 import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
-import {PlaybackService} from '../../../service/playback.service';
 import {shouldShowNewIndicator} from '../../../utils/indicator.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
@@ -46,7 +44,6 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   private readonly countryService = inject(CountryService);
   private readonly installationService = inject(InstallationService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-  private readonly playbackService = inject(PlaybackService);
   private readonly scrollRestorationService = inject(MobileScrollRestorationService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -71,7 +68,6 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   @Output() playArtistLikeRequested = new EventEmitter<Song>();
   @Output() switchArtistLikesQueueRequested = new EventEmitter<Song>();
 
-  private playingSongId: string | undefined;
   private scrollRestore: AfterRenderRef | undefined;
 
   protected readonly AlbumSortingOrder = AlbumSortingOrder;
@@ -83,17 +79,9 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   protected songCount = 0;
   protected topTrackActionSong: Song | undefined;
 
-  protected get canPause(): boolean {
-    const firstSong = this.artistSongs?.albumSongs.find(album => album.songs.length)?.songs[0];
-    return !!firstSong && firstSong.id === this.playingSongId;
-  }
-
   ngOnInit(): void {
     this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(status => {
       this.discoveryEnabled = status?.discoveryEnabled !== false;
-    });
-    this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
-      this.playingSongId = event.state === PlaybackState.PLAYING ? event.song?.id : undefined;
     });
   }
 
@@ -138,14 +126,6 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
       this.artistScrollOffsetChange.emit(0);
     }
     panel.close();
-  }
-
-  protected playOrPause(): void {
-    if (this.canPause) {
-      this.playbackService.playOrPause();
-    } else {
-      this.playRequested.emit();
-    }
   }
 
   protected showNewIndicator(item: Artist | Album): boolean {

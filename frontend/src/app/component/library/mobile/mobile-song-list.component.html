@@ -5,10 +5,11 @@
     <ul class="song-list-rows list-unstyled mb-0" cdkDropList cdkDropListLockAxis="y" cdkDropListAutoScrollDisabled
         [cdkDropListData]="entries" [cdkDropListDisabled]="!reorderable || saving || pendingFavorites.size > 0"
         (cdkDropListDropped)="dropSong($event)">
-      <li *cdkVirtualFor="let entry of entries; let i = index; trackBy: trackByEntry"
+      <li #songRow *cdkVirtualFor="let entry of entries; let i = index; trackBy: trackByEntry"
           class="song-row" [class.current]="entry.song.id === currentSongId"
-          cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
-        <button type="button" class="btn song-link" (click)="playOrPause(i)">
+          cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="songPress.clear(); startDrag(i)">
+        <button type="button" class="btn song-link" #songPress="ponyMobileTouchPress" [ponyMobileTouchPress]="songRow"
+                (click)="playOrPause(i)">
           @if (showPlayedAt) {
             <span class="played-at text-body-secondary text-truncate">
               @if (entry.song.id === currentSongId) {

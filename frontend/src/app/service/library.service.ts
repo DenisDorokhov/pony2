@@ -80,7 +80,7 @@ export class LibraryService {
   private appInForeground = true;
 
   constructor() {
-    this.authenticationService.observeLogout().subscribe(user => {
+    this.authenticationService.observeLogout().subscribe(() => {
       this.artistsById.clear();
       this.artistsSubject.next([]);
       this.genresSubject.next([]);
@@ -89,20 +89,16 @@ export class LibraryService {
       this.scrollToArtistRequestSubject.next(undefined);
       this.scrollToAlbumRequestSubject.next(undefined);
       this.scrollToSongRequestSubject.next(undefined);
-      this.storeArtistSortingOrder(undefined, user);
-      this.storeAlbumSortingOrder(undefined, user);
-      this.storeDefaultArtistId(undefined, user);
+      this.sortingOrderArtistSubject.next(DEFAULT_ARTIST_SORTING_ORDER);
+      this.sortingOrderAlbumSubject.next(DEFAULT_ALBUM_SORTING_ORDER);
     });
-    this.authenticationService.observeAuthentication().subscribe(user => {
-      const artistSortingOrder = this.findLocalStorageItem(this.resolveArtistSortingOrderLocalStorageKey(user)) as ArtistSortingOrder;
-      if (artistSortingOrder) {
-        this.sortingOrderArtistSubject.next(artistSortingOrder);
-      }
-      const albumSortingOrder = this.findLocalStorageItem(this.resolveAlbumSortingOrderLocalStorageKey(user)) as AlbumSortingOrder;
-      if (albumSortingOrder) {
-        this.sortingOrderAlbumSubject.next(albumSortingOrder);
-      }
-    });
+    this.authenticationService.observeAuthentication().pipe(filter(user => user !== undefined))
+      .subscribe(user => {
+        const artistSortingOrder = this.findLocalStorageItem(this.resolveArtistSortingOrderLocalStorageKey(user)) as ArtistSortingOrder | undefined;
+        const albumSortingOrder = this.findLocalStorageItem(this.resolveAlbumSortingOrderLocalStorageKey(user)) as AlbumSortingOrder | undefined;
+        this.sortingOrderArtistSubject.next(artistSortingOrder || DEFAULT_ARTIST_SORTING_ORDER);
+        this.sortingOrderAlbumSubject.next(albumSortingOrder || DEFAULT_ALBUM_SORTING_ORDER);
+      });
     this.observeRefreshRequest().subscribe(() => {
       this.requestGenres().subscribe();
       this.requestArtists().subscribe();

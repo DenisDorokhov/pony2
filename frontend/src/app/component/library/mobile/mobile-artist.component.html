@@ -91,8 +91,8 @@
           <i class="bi bi-three-dots-vertical"></i>
         </button>
         <button type="button" class="btn btn-light artist-control play-button" [disabled]="!songCount"
-                [title]="(canPause ? 'mobile.pause' : 'mobile.play') | translate" (click)="playOrPause()">
-          <i class="bi" [class.bi-play-fill]="!canPause" [class.bi-pause-fill]="canPause"></i>
+                [title]="'mobile.play' | translate" (click)="playRequested.emit()">
+          <i class="bi bi-play-fill"></i>
         </button>
       </div>
 

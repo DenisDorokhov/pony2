@@ -35,12 +35,13 @@
                              (scroll)="updateCurrentSongVisibility()" (wheel)="onWheel($event)">
   <div class="queue-rows" cdkDropList cdkDropListLockAxis="y" cdkDropListAutoScrollDisabled
        [cdkDropListData]="queue" (cdkDropListDropped)="dropSong($event)">
-    <div *cdkVirtualFor="let song of queue; let i = index; trackBy: trackByPosition"
+    <div #songRow *cdkVirtualFor="let song of queue; let i = index; trackBy: trackByPosition"
          class="queue-row" [class.current]="i === currentIndex"
-         cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
+         cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="songPress.clear(); startDrag(i)">
       @let name = (song.name | ponyUnknownSong);
       @let liked = isFavorite(song);
-      <button type="button" class="btn queue-song" (click)="playOrPause(i)">
+      <button type="button" class="btn queue-song" #songPress="ponyMobileTouchPress" [ponyMobileTouchPress]="songRow"
+              (click)="playOrPause(i)">
         <span class="queue-position">
           @if (i === currentIndex) {
             <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>

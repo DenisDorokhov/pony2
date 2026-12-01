@@ -30,6 +30,7 @@ import {MobileAlbumActionsComponent} from './mobile-album-actions.component';
 import {MobileArtworkComponent} from './mobile-artwork.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from './mobile-playlist-add-song.component';
+import {MobileTouchPressDirective} from './mobile-touch-press.directive';
 
 interface AlbumDisc {
   number: number;
@@ -39,8 +40,8 @@ interface AlbumDisc {
 @Component({
   imports: [
     ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobileAlbumActionsComponent,
-    MobileArtworkComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NoContentIndicatorComponent, RouterLink, TranslateModule,
-    UnknownAlbumPipe, UnknownArtistPipe, UnknownSongPipe,
+    MobileArtworkComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, MobileTouchPressDirective,
+    NoContentIndicatorComponent, RouterLink, TranslateModule, UnknownAlbumPipe, UnknownArtistPipe, UnknownSongPipe,
   ],
   selector: 'pony-mobile-album',
   templateUrl: './mobile-album.component.html',
@@ -85,11 +86,6 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   protected discs: AlbumDisc[] = [];
   protected duration = '';
   protected isNew = false;
-
-  protected get isFirstSongPlaying(): boolean {
-    const firstSong = this.albumSongs?.songs[0];
-    return !!firstSong && this.isPlaying && this.currentSong?.id === firstSong.id;
-  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['albumSongs']) {
@@ -182,13 +178,9 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   protected playAlbum(album: AlbumSongs): void {
-    if (this.isFirstSongPlaying) {
-      this.playbackService.playOrPause();
-    } else {
-      const firstSong = album.songs[0];
-      if (firstSong) {
-        this.playRequested.emit(firstSong);
-      }
+    const firstSong = album.songs[0];
+    if (firstSong) {
+      this.playRequested.emit(firstSong);
     }
   }
 

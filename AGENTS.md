@@ -46,11 +46,15 @@
 - Prefer local component styles over changes in global stylesheets.
 - Use global styles only for framework styles already customized in the global stylesheet, or when no local solution is available.
 - Before adding a global rule, check whether the change can be implemented locally without bypassing style encapsulation.
-- Check that a tap in the mobile UI does not leave hover styling on the current or next screen, including styling from UI libraries. Keep feedback for pressed and keyboard-focused elements.
+- After a tap that opens another mobile screen, check that the destination does not show hover styling caused by that tap, including styling from UI libraries. Keep feedback for pressed and keyboard-focused elements.
 
 # Frontend markup
 
 - Do not add explicit `aria-*` or `role` attributes in frontend templates, code, or framework options.
+
+# Frontend panels
+
+- Open UI panels inside Angular's `NgZone`. When opening a panel from `afterNextRender()`, wrap the opening code in `NgZone.run()` so the panel's event handlers are registered inside the Angular zone.
 
 # Browser automation
 

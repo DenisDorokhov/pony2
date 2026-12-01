@@ -60,9 +60,9 @@
       </a>
       <pony-mobile-album-actions [albumSongs]="albumSongs" (switchQueueRequested)="switchQueueRequested.emit($event)" />
       <button type="button" class="btn btn-light album-play" [disabled]="!albumSongs.songs.length"
-              [title]="(isFirstSongPlaying ? 'mobile.pause' : 'mobile.play') | translate"
+              [title]="'mobile.play' | translate"
               (click)="playAlbum(albumSongs)">
-        <i class="bi" [class.bi-play-fill]="!isFirstSongPlaying" [class.bi-pause-fill]="isFirstSongPlaying"></i>
+        <i class="bi bi-play-fill"></i>
       </button>
     </div>
 
@@ -74,8 +74,8 @@
         <ul class="p-0 mb-0">
           @for (song of disc.songs; track song.id; let index = $index) {
             @let liked = isFavorite(song);
-            <li class="album-song-row" [class.current]="currentSong?.id === song.id" [class.selected]="selectedSongId === song.id">
-              <button type="button" class="btn album-song" (click)="playSong(song)">
+            <li #songRow class="album-song-row" [class.current]="currentSong?.id === song.id" [class.selected]="selectedSongId === song.id">
+              <button type="button" class="btn album-song" [ponyMobileTouchPress]="songRow" (click)="playSong(song)">
                 <span class="track-number">
                   @if (currentSong?.id === song.id) {
                     <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>

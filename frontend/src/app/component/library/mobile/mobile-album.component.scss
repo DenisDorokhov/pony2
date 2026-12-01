@@ -1,4 +1,4 @@
-@use './mobile-list-group';
+@use './mobile-touch-states';
 
 :host {
   display: flex;
@@ -170,7 +170,7 @@
     background-color: var(--color-current-item-background);
   }
 
-  &.selected {
+  &.selected:not(.pressed) {
     background-color: var(--color-selection-background);
     color: var(--color-selection-text);
     --track-secondary-color: var(--color-selection-text);
