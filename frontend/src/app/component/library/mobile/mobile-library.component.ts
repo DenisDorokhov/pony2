@@ -1,9 +1,9 @@
 import {NgTemplateOutlet} from '@angular/common';
-import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, OnInit, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet} from '@angular/router';
+import {ActivatedRoute, NavigationEnd, NavigationStart, Router, RouterLink, RouterOutlet} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
-import {distinctUntilChanged, filter, map} from 'rxjs';
+import {distinctUntilChanged, filter, map, tap} from 'rxjs';
 import {AuthenticationService} from '../../../service/authentication.service';
 import {BrowserNotificationService} from '../../../service/browser-notification.service';
 import {LibraryScanService} from '../../../service/library-scan.service';
@@ -11,7 +11,6 @@ import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
 import {MobileArtistsComponent} from './mobile-artists.component';
 import {MobileHistoryComponent} from './mobile-history.component';
-import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlayerComponent} from './mobile-player.component';
 import {MobilePlaylistsComponent} from './mobile-playlists.component';
 import {MobileSearchComponent} from './mobile-search.component';
@@ -19,7 +18,7 @@ import {MobileSearchComponent} from './mobile-search.component';
 @Component({
     imports: [
       NgTemplateOutlet, TranslateModule, RouterLink, RouterOutlet, MobileArtistsComponent, MobileHistoryComponent,
-      MobilePanelDirective, MobilePlayerComponent, MobilePlaylistsComponent, MobileSearchComponent,
+      MobilePlayerComponent, MobilePlaylistsComponent, MobileSearchComponent,
     ],
     providers: [MobileOverlayService, MobileScrollRestorationService],
     selector: 'pony-mobile-library',
@@ -34,10 +33,14 @@ export class MobileLibraryComponent implements OnInit {
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly browserNotificationService = inject(BrowserNotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
-  protected readonly overlays = inject(MobileOverlayService);
+  @ViewChild('settingsScroll')
+  private settingsScroll?: ElementRef<HTMLElement>;
+  private settingsMenuOffset = 0;
 
   protected section = '';
+  protected settingsChild = '';
   protected requestedArtistFilter: string | undefined;
 
   protected get isLibrarySection(): boolean {
@@ -45,12 +48,17 @@ export class MobileLibraryComponent implements OnInit {
   }
 
   protected get isDetailSection(): boolean {
-    return this.section === 'artist' || this.section === 'album' || this.section === 'playlist';
+    return this.section === 'artist' || this.section === 'album' || this.section === 'playlist' || this.section === 'settings';
   }
 
   ngOnInit(): void {
     this.readRoute();
     this.router.events.pipe(
+      tap(event => {
+        if (event instanceof NavigationStart && this.section === 'settings' && !this.settingsChild) {
+          this.settingsMenuOffset = this.settingsScroll?.nativeElement.scrollTop ?? 0;
+        }
+      }),
       filter(event => event instanceof NavigationEnd),
       map(event => event.urlAfterRedirects.split('#', 1)[0]),
       distinctUntilChanged(),
@@ -66,15 +74,18 @@ export class MobileLibraryComponent implements OnInit {
   }
 
   private readRoute(): void {
-    this.section = this.route.snapshot.firstChild?.url[0]?.path ?? '';
+    const child = this.route.snapshot.firstChild;
+    this.section = child?.url[0]?.path ?? '';
+    this.settingsChild = this.section === 'settings' ? (child?.firstChild?.url[0]?.path ?? '') : '';
+    if (this.section === 'settings') {
+      afterNextRender({
+        write: () => this.settingsScroll?.nativeElement.scrollTo({top: this.settingsChild ? 0 : this.settingsMenuOffset}),
+      }, {injector: this.injector});
+    }
     if (this.section === '') {
       const params = this.route.snapshot.queryParamMap;
       const country = params.get('country');
       this.requestedArtistFilter = country ? `country:${country}` : (params.get('genre') ?? undefined);
     }
-  }
-
-  protected signOut(): void {
-    this.authenticationService.logout().subscribe();
   }
 }

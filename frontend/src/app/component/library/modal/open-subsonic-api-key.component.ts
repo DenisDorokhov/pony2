@@ -7,7 +7,7 @@ import {NotificationService} from '../../../service/notification.service';
   imports: [
     TranslateModule
   ],
-  selector: 'pony-log',
+  selector: 'pony-open-subsonic-api-key',
   templateUrl: './open-subsonic-api-key.component.html',
   styleUrls: ['./open-subsonic-api-key.component.scss']
 })

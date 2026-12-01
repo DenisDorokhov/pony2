@@ -32,3 +32,42 @@ pony-loading-indicator, pony-error-indicator {
   position: absolute;
   left: 16px;
 }
+
+:host(.profile-page) {
+  display: block;
+
+  .profile-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .profile-body {
+    position: relative;
+  }
+
+  .profile-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+
+  .form-control {
+    font-size: 16px;
+  }
+
+  pony-loading-indicator, pony-error-indicator {
+    position: static;
+  }
+
+  .btn-primary {
+    margin-left: auto;
+  }
+}

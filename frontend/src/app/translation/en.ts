@@ -27,6 +27,10 @@ export default {
   mobile: {
     title: 'Pony · Music Streamer',
     library: 'Library',
+    system: 'System',
+    systemSectionPending: 'This screen is coming in a later update.',
+    lightTheme: 'Light',
+    darkTheme: 'Dark',
     libraryCounts: '{artistCount, plural, one {# artist} other {# artists}} · {albumCount, plural, one {# album} other {# albums}} · {songCount, plural, one {# song} other {# songs}}',
     playlist: 'Playlist',
     playlistCount: '{count, plural, one {# playlist} other {# playlists}}',

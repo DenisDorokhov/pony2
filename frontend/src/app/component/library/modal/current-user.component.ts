@@ -1,4 +1,5 @@
-import {Component, inject, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit, output} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ErrorContainerComponent} from '../../common/error-container.component';
@@ -17,11 +18,14 @@ import {OpenSubsonicApiKeyComponent} from './open-subsonic-api-key.component';
   imports: [TranslateModule, ErrorContainerComponent, ReactiveFormsModule, LoadingIndicatorComponent, ErrorIndicatorComponent],
   selector: 'pony-current-user',
   templateUrl: './current-user.component.html',
-  styleUrls: ['./current-user.component.scss']
+  styleUrls: ['./current-user.component.scss'],
+  host: {'[class.profile-page]': '!activeModal'},
 })
 export class CurrentUserComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  readonly activeModal = inject(NgbActiveModal, {optional: true});
+  readonly saved = output<void>();
+  readonly apiKeyGenerated = output<string>();
 
   private readonly formBuilder = inject(FormBuilder);
   private readonly authenticationService = inject(AuthenticationService);
@@ -29,6 +33,7 @@ export class CurrentUserComponent implements OnInit {
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
   private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
 
   LoadingState = LoadingState;
 
@@ -49,7 +54,7 @@ export class CurrentUserComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.authenticationService.authenticate().subscribe({
+    this.authenticationService.authenticate().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: user => {
         this.user = user;
         this.form.controls['name'].setValue(this.user.name);
@@ -75,7 +80,11 @@ export class CurrentUserComponent implements OnInit {
     this.userService.updateCurrentUser(command).subscribe({
       next: user => {
         this.loadingState = LoadingState.LOADED;
-        this.activeModal.close(user);
+        if (this.activeModal) {
+          this.activeModal.close(user);
+        } else {
+          this.saved.emit();
+        }
       },
       error: error => {
         this.error = error;
@@ -85,11 +94,15 @@ export class CurrentUserComponent implements OnInit {
   }
 
   generateOpenSubsonicApiKey() {
-    this.userService.generateCurrentUserOpenSubsonicApiKey().subscribe({
+    this.userService.generateCurrentUserOpenSubsonicApiKey().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: apiKey => {
-        const modalRef = this.modal.open(OpenSubsonicApiKeyComponent, {size: '400px'});
-        const userComponent: OpenSubsonicApiKeyComponent = modalRef.componentInstance;
-        userComponent.apiKey = apiKey.value;
+        if (this.activeModal) {
+          const modalRef = this.modal.open(OpenSubsonicApiKeyComponent, {size: '400px'});
+          const keyComponent: OpenSubsonicApiKeyComponent = modalRef.componentInstance;
+          keyComponent.apiKey = apiKey.value;
+        } else {
+          this.apiKeyGenerated.emit(apiKey.value);
+        }
       },
       error: () => {
         this.notificationService.error(

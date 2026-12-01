@@ -1,0 +1,33 @@
+@if (currentUser; as user) {
+  <h2 class="user-name">{{ user.name }}</h2>
+  <div class="list-group">
+    <a class="list-group-item list-group-item-action" routerLink="profile" [state]="{returnToSettings: true}">
+      <i class="bi bi-person-lines-fill" aria-hidden="true"></i>
+      {{ 'library.toolbar.profileButton' | translate }}
+    </a>
+    @let dark = currentTheme === 'dark';
+    <button type="button" class="list-group-item list-group-item-action" (click)="toggleTheme()">
+      <i class="bi" [class.bi-moon-stars-fill]="dark" [class.bi-sun-fill]="!dark" aria-hidden="true"></i>
+      {{ (dark ? 'library.toolbar.switchToLightThemeButton' : 'library.toolbar.switchToDarkThemeButton') | translate }}
+      <span class="ms-auto text-body-secondary">{{ (dark ? 'mobile.darkTheme' : 'mobile.lightTheme') | translate }}</span>
+    </button>
+    <button type="button" class="list-group-item list-group-item-action" (click)="signOut()">
+      <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+      {{ 'library.toolbar.logOutButton' | translate }}
+    </button>
+  </div>
+
+  @if (user.role === adminRole) {
+    <h3 class="h6 mt-4 mb-2">{{ 'mobile.system' | translate }}</h3>
+    <div class="list-group">
+      @for (section of systemSections; track section.path) {
+        @if (section.path !== 'discovery' || discoveryEnabled) {
+          <a class="list-group-item list-group-item-action" [routerLink]="['system', section.path]">
+            <i [class]="'bi bi-' + section.icon" aria-hidden="true"></i>
+            {{ section.label | translate }}
+          </a>
+        }
+      }
+    </div>
+  }
+}

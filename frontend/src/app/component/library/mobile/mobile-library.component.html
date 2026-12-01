@@ -5,10 +5,17 @@
         <img src="./favicon.ico" alt="" width="26" height="26">
         {{ 'mobile.title' | translate }}
       </h1>
-      <button type="button" class="btn btn-light settings-button" [title]="'library.toolbar.settingsButton' | translate"
-              (click)="overlays.show('settings')">
+      <a class="btn btn-light settings-button" routerLink="/library/m/settings"
+         [attr.aria-label]="'library.toolbar.settingsButton' | translate" [title]="'library.toolbar.settingsButton' | translate">
         <i class="bi bi-gear-fill" aria-hidden="true"></i>
-      </button>
+      </a>
+    </header>
+  } @else if (section === 'settings') {
+    <header class="mobile-header settings-topbar">
+      <a class="btn settings-back" [routerLink]="settingsChild ? '/library/m/settings' : '/library/m'">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        {{ (settingsChild === 'system' ? 'mobile.system' : 'library.toolbar.settingsButton') | translate }}
+      </a>
     </header>
   }
 
@@ -42,7 +49,8 @@
   <pony-mobile-search class="mobile-content fade show" [active]="section === 'search'" [class.d-none]="section !== 'search'" />
 
   @if (section === 'queue' || isDetailSection) {
-    <section class="mobile-content fade show" [class.detail-content]="isDetailSection">
+    <section class="mobile-content fade show" [class.detail-content]="isDetailSection && section !== 'settings'"
+             [class.settings-content]="section === 'settings'" #settingsScroll>
       <router-outlet />
     </section>
   }
@@ -63,18 +71,3 @@
     </nav>
   </footer>
 </main>
-
-@if (overlays.has('settings')) {
-  <ng-template ponyMobilePanel="settings" let-panel>
-    <div class="offcanvas-header">
-      <h2 class="offcanvas-title h5">{{ 'library.toolbar.settingsButton' | translate }}</h2>
-      <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
-    </div>
-    <div class="offcanvas-body settings-sheet">
-      <button type="button" class="list-group-item list-group-item-action settings-option d-flex align-items-center gap-2 border-0 rounded-2"
-              (click)="signOut()">
-        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>{{ 'library.toolbar.logOutButton' | translate }}
-      </button>
-    </div>
-  </ng-template>
-}
