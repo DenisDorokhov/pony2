@@ -9,7 +9,8 @@ import {
   ViewChild,
   ViewChildren
 } from '@angular/core';
-import {fromEvent, Subscription} from 'rxjs';
+import {ActivatedRoute, NavigationEnd, Router} from '@angular/router';
+import {filter, fromEvent, Subscription} from 'rxjs';
 import {Artist, Genre} from '../../domain/library.model';
 import {ArtistSortingOrder, LibraryService} from '../../service/library.service';
 import {CountryService} from '../../service/country.service';
@@ -63,6 +64,8 @@ export class NavigationItem {
 })
 export class ArtistListComponent implements OnInit, AfterViewInit, OnDestroy {
 
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly libraryService = inject(LibraryService);
   private readonly countryService = inject(CountryService);
   private readonly translateService = inject(TranslateService);
@@ -114,17 +117,26 @@ export class ArtistListComponent implements OnInit, AfterViewInit, OnDestroy {
       this.filterArtists();
       if (artists.length > 0) {
         this.loadingState = LoadingState.LOADED;
-        const oldSelectedArtist = this.libraryService.selectedArtist;
-        const selectedArtist = this.libraryService.selectDefaultArtist(artists)!;
-        if (!Artist.equals(selectedArtist, oldSelectedArtist)) {
-          this.libraryService.requestScrollToArtist(selectedArtist);
-        }
       } else {
         this.loadingState = LoadingState.EMPTY;
         this.libraryService.deselectArtist();
         this.libraryService.deselectSong();
       }
+      this.selectArtistFromRoute(this.routeArtist);
     }));
+    this.subscriptions.push(this.libraryService.observeSelectedArtist().subscribe(artist => {
+      const routeArtist = this.routeArtist;
+      if (artist && routeArtist && artist.id !== routeArtist.id) {
+        this.router.navigate(['/library/d/artist', artist.id]);
+      }
+    }));
+    this.subscriptions.push(this.router.events.pipe(filter(event => event instanceof NavigationEnd))
+      .subscribe(() => {
+        const routeArtist = this.routeArtist;
+        if (!routeArtist || !Artist.equals(routeArtist, this.libraryService.selectedArtist)) {
+          this.selectArtistFromRoute(routeArtist);
+        }
+      }));
     this.subscriptions.push(this.libraryService.observeArtistSortingOrder().subscribe(sortingOrder => {
       const oldSortingOrder = this.sortingOrder;
       this.sortingOrder = sortingOrder;
@@ -170,6 +182,33 @@ export class ArtistListComponent implements OnInit, AfterViewInit, OnDestroy {
         event.preventDefault();
       }
     }));
+  }
+
+  private get routeArtist(): Artist | undefined {
+    const artistId = this.route.snapshot.firstChild?.paramMap.get('artistId');
+    return this.artists.find(artist => artist.id === artistId);
+  }
+
+  private selectArtistFromRoute(artist: Artist | undefined): void {
+    const oldSelectedArtist = this.libraryService.selectedArtist;
+    if (artist) {
+      const selectedSong = this.libraryService.selectedSong;
+      if (selectedSong && selectedSong.album.artist.id !== artist.id) {
+        this.libraryService.deselectSong();
+        this.libraryService.finishScrollToSong();
+      }
+      this.libraryService.selectArtistAndMakeDefault(artist);
+    } else {
+      artist = this.libraryService.selectDefaultArtist(this.artists);
+      if (artist) {
+        this.router.navigate(['/library/d/artist', artist.id], {replaceUrl: true});
+      } else if (this.route.snapshot.firstChild?.paramMap.has('artistId')) {
+        this.router.navigate(['/library/d'], {replaceUrl: true});
+      }
+    }
+    if (artist && !Artist.equals(artist, oldSelectedArtist)) {
+      this.libraryService.requestScrollToArtist(artist);
+    }
   }
 
   ngAfterViewInit(): void {
@@ -333,7 +372,7 @@ export class ArtistListComponent implements OnInit, AfterViewInit, OnDestroy {
   private scrollToArtist(artist: Artist) {
     setTimeout(() => {
       const index = this.filteredArtists.findIndex(next => next.id === artist.id);
-      if (index >= 0) {
+      if (index >= 0 && this.viewPort) {
         const offset = this.viewPortPadding + index * this.rowHeight - (this.viewPort.getViewportSize() / 2) + (this.rowHeight / 2);
         this.viewPort.scrollToOffset(Math.max(0, offset));
       }

@@ -21,9 +21,9 @@ export const routes: Routes = [
   },
   {
     path: 'library/d',
-    pathMatch: 'full',
     canMatch: [InstalledGuard, AuthenticatedGuard],
     loadComponent: () => import('./component/library/library.component').then(module => module.LibraryComponent),
+    children: [{path: 'artist/:artistId', children: []}],
   },
   {path: 'login', component: LoginComponent, canMatch: [InstalledGuard, NotAuthenticatedGuard]},
   {path: '**', redirectTo: libraryPath},
