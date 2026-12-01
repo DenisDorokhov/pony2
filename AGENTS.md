@@ -46,6 +46,7 @@
 - Prefer local component styles over changes in global stylesheets.
 - Use global styles only for framework styles already customized in the global stylesheet, or when no local solution is available.
 - Before adding a global rule, check whether the change can be implemented locally without bypassing style encapsulation.
+- Check that a tap in the mobile UI does not leave hover styling on the current or next screen, including styling from UI libraries. Keep feedback for pressed and keyboard-focused elements.
 
 # Browser automation
 

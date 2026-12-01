@@ -161,9 +161,17 @@
   color: var(--bs-body-color);
   text-decoration: none;
 
-  &:hover, &:focus-visible, &:active {
+  &:focus-visible, &:active {
     background-color: var(--bs-secondary-bg);
     box-shadow: 0 0 0 5px var(--bs-secondary-bg);
+  }
+
+  // Tapping an artist should not highlight an album on the next screen.
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--bs-secondary-bg);
+      box-shadow: 0 0 0 5px var(--bs-secondary-bg);
+    }
   }
 
   pony-image-loader {

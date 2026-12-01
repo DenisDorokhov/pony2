@@ -150,8 +150,15 @@
   font-weight: 550;
   overflow-wrap: anywhere;
 
-  &:hover, &:focus-visible, &:active {
+  &:focus-visible, &:active {
     background-color: var(--bs-secondary-bg);
+  }
+
+  // A tap should not leave a similar artist highlighted.
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--bs-secondary-bg);
+    }
   }
 
   pony-image-loader {
