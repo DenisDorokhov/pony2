@@ -93,7 +93,12 @@ export const mobileSystemRoute: Route = {
       loadComponent: () => import('./mobile-discovery-task.component').then(module => module.MobileDiscoveryTaskComponent),
       data: {discoveryScreen: true, settingsBack: {up: 1, label: 'discoveryTask.header'}},
     },
-    ...mobileSystemSections.filter(section => section.path !== 'scanning' && section.path !== 'discovery').map(section => ({
+    {
+      path: 'log',
+      loadComponent: () => import('./mobile-log.component').then(module => module.MobileLogComponent),
+      data: {settingsBack: {label: 'log.header'}},
+    },
+    ...mobileSystemSections.filter(section => section.path === 'users' || section.path === 'settings').map(section => ({
       path: section.path,
       component: MobileSystemEntryComponent,
       data: {section},
