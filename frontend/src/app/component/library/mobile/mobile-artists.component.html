@@ -47,8 +47,9 @@
       <cdk-virtual-scroll-viewport [itemSize]="rowHeight">
         <div class="list-group">
           <div *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist">
+            @let current = artist.id === currentArtistId;
             <a class="artist-row list-group-item border-0 text-decoration-none"
-               [routerLink]="['/library/m/artist', artist.id]" [class.current]="artist.id === currentArtistId">
+               [routerLink]="['/library/m/artist', artist.id]" [class.current]="current">
               <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
                                  [rounded]="!!artist.discoveryData?.avatarExternalImageUrl"></pony-image-loader>
               <div class="artist-label">
@@ -64,6 +65,9 @@
                   <div class="artist-details small text-body-secondary text-truncate">{{ genreName }}@if (genreName && countryName) { · }{{ countryName }}</div>
                 }
               </div>
+              @if (current) {
+                <i class="bi playback-indicator" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
+              }
             </a>
           </div>
         </div>

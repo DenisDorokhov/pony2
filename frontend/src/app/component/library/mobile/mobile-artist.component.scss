@@ -189,17 +189,29 @@
 .album-label {
   display: flex;
   flex: 1;
-  flex-direction: column;
   gap: 4px;
   padding: 0 3px 4px;
 }
 
+.album-label-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.playback-indicator {
+  display: flex;
+  flex: 0 0 20px;
+  align-self: center;
+
+  &.bi-volume-up-fill::before {
+    transform: translateX(0.25em);
+  }
+}
+
 .album-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
   font-size: 14px;
   line-height: 1.3;
 }
@@ -207,14 +219,27 @@
 .album-details {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 3px 5px;
   margin-top: auto;
+  overflow: hidden;
   font-size: 12px;
 }
 
-.new-indicator, .release-type {
+.album-count:has(+ .album-badges)::after {
+  display: inline-block;
+  width: 5px;
+  content: '';
+}
+
+.album-badges {
+  display: flex;
   flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.new-indicator, .release-type {
   padding: 1px 2px;
   border: 1px solid;
   border-radius: 2px;

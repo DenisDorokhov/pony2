@@ -5,7 +5,7 @@ import {RouterLink} from '@angular/router';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {NgbActiveOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {combineLatest, distinctUntilChanged, map} from 'rxjs';
+import {combineLatest, distinctUntilChanged} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {ScanStatisticsDto} from '../../../domain/library.dto';
 import {Artist, Genre} from '../../../domain/library.model';
@@ -82,6 +82,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   protected selectedFilter: ArtistFilterOption | undefined;
   protected filteredArtists: Artist[] = [];
   protected currentArtistId: string | undefined;
+  protected isPlaying = false;
   protected draftFilterId = ALL_ARTISTS;
   protected draftSortingOrder = ArtistSortingOrder.NAME_ASCENDING;
 
@@ -115,15 +116,15 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
 
   ngOnInit(): void {
     this.playbackService.observePlaybackEvent().pipe(
-      map(({state, song}) => {
-        if (state === PlaybackState.LOADING || state === PlaybackState.PLAYING || state === PlaybackState.PAUSED) {
-          return song?.album.artist.id;
-        }
-        return undefined;
-      }),
-      distinctUntilChanged(),
+      distinctUntilChanged((previous, current) =>
+        previous.state === current.state && previous.song?.album.artist.id === current.song?.album.artist.id),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(artistId => this.currentArtistId = artistId);
+    ).subscribe(({state, song}) => {
+      this.isPlaying = state === PlaybackState.PLAYING;
+      this.currentArtistId = state === PlaybackState.LOADING || this.isPlaying || state === PlaybackState.PAUSED
+        ? song?.album.artist.id
+        : undefined;
+    });
     combineLatest([this.libraryService.observeArtists(), this.libraryService.observeGenres()])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

@@ -6,7 +6,7 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
 import {NgbActiveOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule} from '@ngx-translate/core';
-import {distinctUntilChanged, map} from 'rxjs';
+import {distinctUntilChanged} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {AlbumDiscoveryDataDto} from '../../../domain/library.dto';
 import {Album, Artist, ArtistSongs, Song} from '../../../domain/library.model';
@@ -82,19 +82,20 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   protected countryName: string | undefined;
   protected songCount = 0;
   protected currentAlbumId: string | undefined;
+  protected isPlaying = false;
   protected topTrackActionSong: Song | undefined;
 
   ngOnInit(): void {
     this.playbackService.observePlaybackEvent().pipe(
-      map(({state, song}) => {
-        if (state === PlaybackState.LOADING || state === PlaybackState.PLAYING || state === PlaybackState.PAUSED) {
-          return song?.album.id;
-        }
-        return undefined;
-      }),
-      distinctUntilChanged(),
+      distinctUntilChanged((previous, current) =>
+        previous.state === current.state && previous.song?.album.id === current.song?.album.id),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(albumId => this.currentAlbumId = albumId);
+    ).subscribe(({state, song}) => {
+      this.isPlaying = state === PlaybackState.PLAYING;
+      this.currentAlbumId = state === PlaybackState.LOADING || this.isPlaying || state === PlaybackState.PAUSED
+        ? song?.album.id
+        : undefined;
+    });
     this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(status => {
       this.discoveryEnabled = status?.discoveryEnabled !== false;
     });

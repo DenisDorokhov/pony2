@@ -98,27 +98,39 @@
 
       <ul class="album-grid">
         @for (album of artistSongs.albumSongs; track album.album.id) {
+          @let current = album.album.id === currentAlbumId;
           <li class="album-tile">
-            <a class="album-link" [routerLink]="['/library/m/album', album.album.id]" [class.current]="album.album.id === currentAlbumId">
+            <a class="album-link" [routerLink]="['/library/m/album', album.album.id]" [class.current]="current">
               <pony-image-loader [url]="album.album.largeArtworkUrl" />
               <span class="album-label">
-                <strong class="album-title">{{ album.album.name | ponyUnknownAlbum }}</strong>
-                <span class="album-details text-body-secondary">
-                  <span>
-                    @if (album.album.year) {
-                      {{ album.album.year }} ·
+                <span class="album-label-text">
+                  <strong class="album-title text-truncate">{{ album.album.name | ponyUnknownAlbum }}</strong>
+                  <span class="album-details text-body-secondary">
+                    @let isNew = showNewIndicator(album.album);
+                    @let releaseType = album.album.discoveryData.effectiveReleaseType;
+                    <span class="album-count text-truncate">
+                      @if (album.album.year) {
+                        {{ album.album.year }} ·
+                      }
+                      {{ 'mobile.albumSongCount' | translate:{songCount: album.songs.length} }}
+                    </span>
+                    @if (isNew || releaseType !== ReleaseType.UNKNOWN) {
+                      <span class="album-badges">
+                        @if (isNew) {
+                          <span class="new-indicator text-truncate">{{ 'shared.newLabel' | translate }}</span>
+                        }
+                        @if (releaseType !== ReleaseType.UNKNOWN) {
+                          <span class="release-type text-truncate" [class]="releaseType.toLowerCase()">
+                            {{ releaseType === ReleaseType.COMPILATION ? 'COMP' : releaseType }}
+                          </span>
+                        }
+                      </span>
                     }
-                    {{ 'mobile.albumSongCount' | translate:{songCount: album.songs.length} }}
                   </span>
-                  @if (showNewIndicator(album.album)) {
-                    <span class="new-indicator">{{ 'shared.newLabel' | translate }}</span>
-                  }
-                  @if (album.album.discoveryData.effectiveReleaseType !== ReleaseType.UNKNOWN) {
-                    <span class="release-type" [class]="album.album.discoveryData.effectiveReleaseType.toLowerCase()">{{
-                      album.album.discoveryData.effectiveReleaseType === ReleaseType.COMPILATION ? 'COMP' : album.album.discoveryData.effectiveReleaseType
-                    }}</span>
-                  }
                 </span>
+                @if (current) {
+                  <i class="bi playback-indicator" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
+                }
               </span>
             </a>
           </li>

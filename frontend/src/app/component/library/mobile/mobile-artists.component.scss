@@ -66,6 +66,7 @@
 
 .list-group {
   padding-inline: var(--side-padding);
+  contain: inline-size;
 }
 
 .artist-row {
@@ -104,6 +105,15 @@
 
 .artist-details {
   font-size: 12px;
+}
+
+.playback-indicator {
+  display: flex;
+  flex: 0 0 20px;
+
+  &.bi-volume-up-fill::before {
+    transform: translateX(0.25em);
+  }
 }
 
 .new-indicator {
