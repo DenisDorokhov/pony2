@@ -1,6 +1,6 @@
 <ng-content />
 
-<p class="small text-body-secondary mt-2 mb-0">
+<p class="small text-body-secondary text-truncate flex-shrink-0 mt-2 mb-0">
   @if (loadingState !== LoadingState.LOADING && playbackHistory) {
     {{ (playbackHistory.songs.length === playbackHistory.statistics.totalCount ? 'mobile.historyCount' : 'mobile.partialHistoryCount')
       | translate:{count: playbackHistory.songs.length, totalCount: playbackHistory.statistics.totalCount} }}

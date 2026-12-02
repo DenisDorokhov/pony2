@@ -34,7 +34,7 @@
 .playlist-scroll {
   height: 100%;
   overflow-y: auto;
-  padding: var(--content-fade-height) var(--side-padding);
+  padding: var(--side-padding) var(--side-padding) var(--content-fade-height);
   scrollbar-gutter: stable;
 }
 

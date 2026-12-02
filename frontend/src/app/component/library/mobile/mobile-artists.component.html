@@ -8,9 +8,13 @@
   }
 </div>
 
-@if (active && scanStatistics; as statistics) {
-  <p class="small text-body-secondary mt-2 mb-0">{{ 'mobile.libraryCounts' | translate:statistics }}</p>
-}
+<p class="small text-body-secondary text-truncate flex-shrink-0 mt-2 mb-0">
+  @if (active && scanStatistics; as statistics) {
+    {{ 'mobile.libraryCounts' | translate:statistics }}
+  } @else {
+    &nbsp;
+  }
+</p>
 
 <div class="artist-content" [hidden]="!active">
   @if (hasFilter) {

@@ -33,6 +33,10 @@
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
+
+  > pony-loading-indicator {
+    margin-top: var(--content-fade-height);
+  }
 }
 
 .artists-list {
