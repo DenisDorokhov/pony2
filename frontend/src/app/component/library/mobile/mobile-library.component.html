@@ -6,10 +6,10 @@
         {{ 'mobile.title' | translate }}
       </h1>
     </header>
-  } @else if (section === 'settings') {
+  } @else if (section === 'settings' || settingsBack) {
     <header class="mobile-header settings-topbar">
       <a class="btn settings-back" [routerLink]="settingsBack?.path ?? '/library/m/settings'"
-         [queryParamsHandling]="settingsBack?.path ? 'preserve' : ''">
+         [queryParamsHandling]="settingsBack?.path ? 'preserve' : ''" [state]="taskListBackState">
         <i class="bi bi-chevron-left"></i>
         {{ (settingsBack?.label ?? (settingsChild === 'system' ? 'mobile.system' : 'library.toolbar.settingsButton')) | translate }}
       </a>
@@ -46,8 +46,8 @@
   <pony-mobile-search class="mobile-content fade show" [active]="section === 'search'" [class.d-none]="section !== 'search'" />
 
   @if (section === 'queue' || section === 'settings' || isDetailSection) {
-    <section class="mobile-content fade show" [class.detail-content]="isDetailSection && section !== 'settings'"
-             [class.settings-content]="section === 'settings'" [class.settings-root]="section === 'settings' && !isDetailSection"
+    <section class="mobile-content fade show" [class.detail-content]="isDetailSection && section !== 'settings' && !settingsBack"
+             [class.settings-content]="section === 'settings' || settingsBack" [class.settings-root]="section === 'settings' && !isDetailSection"
              #settingsScroll>
       <router-outlet />
     </section>

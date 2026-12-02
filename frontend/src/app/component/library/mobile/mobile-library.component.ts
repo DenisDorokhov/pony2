@@ -1,11 +1,12 @@
-import {NgTemplateOutlet} from '@angular/common';
+import {Location, NgTemplateOutlet} from '@angular/common';
 import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, OnInit, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationEnd, NavigationStart, Router, RouterLink, RouterOutlet} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
-import {distinctUntilChanged, filter, map, tap} from 'rxjs';
+import {combineLatest, distinctUntilChanged, filter, map, startWith, tap} from 'rxjs';
 import {AuthenticationService} from '../../../service/authentication.service';
 import {BrowserNotificationService} from '../../../service/browser-notification.service';
+import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
 import {LibraryScanService} from '../../../service/library-scan.service';
 import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
@@ -29,7 +30,9 @@ export class MobileLibraryComponent implements OnInit {
 
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
   private readonly authenticationService = inject(AuthenticationService);
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly browserNotificationService = inject(BrowserNotificationService);
   private readonly destroyRef = inject(DestroyRef);
@@ -42,6 +45,7 @@ export class MobileLibraryComponent implements OnInit {
   protected section = '';
   protected settingsChild = '';
   protected settingsBack: {path?: string; label: string} | undefined;
+  protected taskListBackState: {taskListOffset: number} | undefined;
   protected requestedArtistFilter: string | undefined;
 
   protected get isLibrarySection(): boolean {
@@ -66,6 +70,19 @@ export class MobileLibraryComponent implements OnInit {
       distinctUntilChanged(),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(() => this.readRoute());
+    combineLatest([
+      this.libraryDiscoveryService.observeDiscoveryStatus(),
+      this.router.events.pipe(filter(event => event instanceof NavigationEnd), startWith(undefined)),
+    ]).pipe(
+      filter(([status]) => status?.discoveryEnabled === false),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => {
+      const child = this.route.snapshot.firstChild;
+      const detailRoute = child?.url[0]?.path === 'settings' ? child.firstChild?.firstChild : child;
+      if (detailRoute?.data['discoveryScreen'] === true) {
+        this.router.navigate(['/library/m/settings'], {replaceUrl: true});
+      }
+    });
     this.authenticationService.observeLogout().pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(user => {
         console.info(`User ${user?.email} has been logged out.`);
@@ -80,8 +97,18 @@ export class MobileLibraryComponent implements OnInit {
     this.section = child?.url[0]?.path ?? '';
     const settingsRoute = this.section === 'settings' ? child?.firstChild : undefined;
     this.settingsChild = settingsRoute?.url[0]?.path ?? (settingsRoute?.firstChild ? 'system' : '');
-    this.settingsBack = settingsRoute?.firstChild?.data['settingsBack'];
-    if (this.section === 'settings') {
+    const detailRoute = this.section === 'settings' ? settingsRoute?.firstChild : child;
+    const state = this.location.getState() as {taskListOffset?: number} | null;
+    this.taskListBackState = detailRoute?.paramMap.has('discoveryTaskId') && state?.taskListOffset !== undefined
+      ? {taskListOffset: state.taskListOffset} : undefined;
+    const back: {path?: string; up?: number; label: string} | undefined = detailRoute?.data['settingsBack'];
+    if (back?.up && detailRoute) {
+      const parentPath = detailRoute.pathFromRoot.flatMap(route => route.url.map(segment => segment.path)).slice(0, -back.up);
+      this.settingsBack = {path: '/' + parentPath.join('/'), label: back.label};
+    } else {
+      this.settingsBack = back;
+    }
+    if (this.section === 'settings' || this.settingsBack) {
       const currentPath = this.router.url.split(/[?#]/, 1)[0];
       const previousPath = this.router.lastSuccessfulNavigation()?.previousNavigation?.finalUrl?.toString().split(/[?#]/, 1)[0];
       if (currentPath !== previousPath) {

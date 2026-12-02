@@ -211,6 +211,18 @@
                       [disabled]="!songCount" (click)="shuffleRequested.emit(); panel.close()">
                 <i class="bi bi-shuffle"></i>{{ 'library.artist.shuffle' | translate }}
               </button>
+              @if (isAdmin && discoveryEnabled) {
+                <a class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
+                   [href]="'/library/m/artist/' + artistSongs.artist.id + '/discovery'"
+                   (click)="overlays.followLink($event, ['/library/m/artist', artistSongs.artist.id, 'discovery'])">
+                  <i class="bi bi-stars"></i>{{ 'library.artist.discover' | translate }}
+                </a>
+                <a class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
+                   [href]="'/library/m/artist/' + artistSongs.artist.id + '/edit'"
+                   (click)="overlays.followLink($event, ['/library/m/artist', artistSongs.artist.id, 'edit'], {info: artistSongs.artist})">
+                  <i class="bi bi-pencil"></i>{{ 'library.artist.edit' | translate }}
+                </a>
+              }
             </div>
           </div>
         </ng-template>

@@ -1,0 +1,119 @@
+@let discoveryJobProgress = discoveryStatus?.progress;
+<dl class="job-progress mb-3">
+  <dt>{{ 'discovery.statusLabel' | translate }}</dt>
+  <dd class="mb-0 text-truncate">
+    @if (discoveryJobProgress) {
+      @let step = discoveryJobProgress.discoveryProgress?.stepDescriptor?.step;
+      @if (step === Step.FULL_PLANNING) {
+        {{ 'discovery.discoveryJobProgress.fullPlanningLabel' | translate }}
+      } @else if (step) {
+        {{ 'mobile.discoveryProcessing' | translate }}
+      } @else {
+        {{ 'discovery.discoveryJobProgress.startingLabel' | translate }}
+      }
+      @if (discoveryProgressValue !== null && discoveryProgressValue !== undefined) {
+        {{ discoveryProgressValue }}%
+      }
+    } @else {
+      {{ 'discovery.discoveryJobProgress.inactiveLabel' | translate }}
+    }
+  </dd>
+  <dt>{{ 'discovery.progressLabel' | translate }}</dt>
+  <dd class="mb-0">
+    <div class="progress">
+      @if (discoveryProgressValue !== null && discoveryProgressValue !== undefined) {
+        @switch (discoveryJobProgress!.discoveryProgress!.stepDescriptor.step) {
+          @case (Step.FULL_PLANNING) {
+            <div class="progress-bar" [style.width]="discoveryProgressValue + '%'"></div>
+          }
+          @case (Step.FULL_PROCESSING) {
+            <div class="progress-bar" [style.width]="discoveryProgressValue + '%'"></div>
+          }
+          @case (Step.ARTIST_PROCESSING) {
+            <div class="progress-bar" [style.width]="discoveryProgressValue + '%'"></div>
+          }
+          @case (Step.ALBUM_PROCESSING) {
+            <div class="progress-bar" [style.width]="discoveryProgressValue + '%'"></div>
+          }
+        }
+      } @else if (discoveryJobProgress) {
+        <div class="progress-bar progress-bar-striped progress-bar-animated"
+             [style.width]="'100%'"></div>
+      } @else {
+        <div class="progress-bar" [style.width]="'0'"></div>
+      }
+    </div>
+  </dd>
+</dl>
+
+<div class="d-flex justify-content-between gap-2 mb-3">
+  @if (discoveryStatus?.discoveryEnabled !== false) {
+    <button type="button" class="btn btn-primary job-action"
+            [disabled]="discoveryStatus?.discoveryEnabled !== true || discoveryStatusLoadingState === LoadingState.LOADING || !!discoveryJobProgress"
+            (click)="startFullDiscoveryJob()">{{ 'discovery.startFullDiscoveryButton' | translate }}</button>
+  }
+  <a class="btn btn-outline-dark job-action" routerLink="tasks"
+     [queryParams]="{page: currentPage && currentPage.pageIndex > 0 ? currentPage.pageIndex + 1 : null}">
+    {{ 'discovery.allTasksButton' | translate }}
+  </a>
+</div>
+
+<table class="table table-striped align-middle border small mb-3 discovery-jobs">
+  <tbody>
+    @for (discoveryJob of discoveryJobs; track discoveryJob.id) {
+      <tr>
+        <td>
+          <div class="small text-body-secondary">{{ discoveryJob.creationDate | date:('shared.dateTimeFormat' | translate) }}</div>
+          <div class="d-flex gap-2">
+            <span class="discovery-job-type"
+                  [class.full]="discoveryJob.discoveryType === DiscoveryType.FULL"
+                  [class.artist]="discoveryJob.discoveryType === DiscoveryType.ARTIST"
+                  [class.album]="discoveryJob.discoveryType === DiscoveryType.ALBUM">{{ discoveryJob.discoveryType }}</span>
+            <span class="discovery-job-status"
+                  [class.starting]="discoveryJob.status === DiscoveryJobStatus.STARTING"
+                  [class.started]="discoveryJob.status === DiscoveryJobStatus.STARTED"
+                  [class.complete]="discoveryJob.status === DiscoveryJobStatus.COMPLETE"
+                  [class.moderate]="discoveryJob.status === DiscoveryJobStatus.MODERATE"
+                  [class.failed]="discoveryJob.status === DiscoveryJobStatus.FAILED"
+                  [class.interrupted]="discoveryJob.status === DiscoveryJobStatus.INTERRUPTED">{{ discoveryJob.status }}</span>
+          </div>
+          <div class="text-truncate">{{ discoveryJob.logMessage?.text }}</div>
+        </td>
+        <td class="job-details">
+          <a class="btn btn-light details-button" [routerLink]="[discoveryJob.id]"
+             [queryParams]="{page: currentPage && currentPage.pageIndex > 0 ? currentPage.pageIndex + 1 : null}"
+             [title]="'discovery.detailsButton' | translate"><i class="bi bi-file-text"></i></a>
+        </td>
+      </tr>
+    }
+    @for (row of [].constructor(emptyDiscoveryJobRowCount); track $index) {
+      <tr>
+        <td>&nbsp;</td>
+        <td class="job-details">&nbsp;</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<div class="d-flex align-items-center justify-content-between gap-2">
+  <button type="button" class="btn btn-outline-dark page-button"
+          [title]="'shared.previousPageButton' | translate" [disabled]="(currentPage?.pageIndex ?? 0) === 0"
+          (click)="loadDiscoveryJobsPreviousPage()">
+    <i class="bi bi-chevron-left"></i>
+  </button>
+  @if (discoveryJobsLoadingState === LoadingState.LOADING) {
+    <pony-loading-indicator />
+  }
+  @if (discoveryJobsLoadingState === LoadingState.ERROR) {
+    <pony-error-indicator />
+  }
+  @if (discoveryJobsLoadingState === LoadingState.LOADED && currentPage) {
+    <span class="small">{{ 'shared.currentPageLabel' | translate:{pageIndex: currentPage.pageIndex + 1, totalPages: currentPage.totalPages} }}</span>
+  }
+  <button type="button" class="btn btn-outline-dark page-button"
+          [title]="'shared.nextPageButton' | translate"
+          [disabled]="(currentPage?.pageIndex ?? 0) >= ((currentPage?.totalPages ?? 0) - 1)"
+          (click)="loadDiscoveryJobsNextPage()">
+    <i class="bi bi-chevron-right"></i>
+  </button>
+</div>

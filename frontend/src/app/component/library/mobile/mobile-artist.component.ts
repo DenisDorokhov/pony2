@@ -10,10 +10,12 @@ import {distinctUntilChanged} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {AlbumDiscoveryDataDto} from '../../../domain/library.dto';
 import {Album, Artist, ArtistSongs, Song} from '../../../domain/library.model';
+import {UserDto} from '../../../domain/user.dto';
 import {UnknownAlbumPipe} from '../../../pipe/unknown-album.pipe';
 import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
 import {UnknownGenrePipe} from '../../../pipe/unknown-genre.pipe';
 import {PlaybackState} from '../../../service/audio-player.service';
+import {AuthenticationService} from '../../../service/authentication.service';
 import {CountryService} from '../../../service/country.service';
 import {InstallationService} from '../../../service/installation.service';
 import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
@@ -44,6 +46,7 @@ import {MobilePanelDirective} from './mobile-panel.directive';
 })
 export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
 
+  private readonly authenticationService = inject(AuthenticationService);
   private readonly countryService = inject(CountryService);
   private readonly installationService = inject(InstallationService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
@@ -84,6 +87,10 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   protected currentAlbumId: string | undefined;
   protected isPlaying = false;
   protected topTrackActionSong: Song | undefined;
+
+  protected get isAdmin(): boolean {
+    return this.authenticationService.currentUser?.role === UserDto.Role.ADMIN;
+  }
 
   ngOnInit(): void {
     this.playbackService.observePlaybackEvent().pipe(

@@ -1,0 +1,103 @@
+<div class="d-flex justify-content-between gap-2 mb-3 flex-shrink-0">
+  @if (discoveryEnabled !== false) {
+    <button type="button" class="btn btn-primary" [disabled]="startDiscoveryDisabled" (click)="startDiscovery()">
+      {{ 'discoveryTasks.startDiscoveryButton' | translate }}
+    </button>
+  }
+  @if (showAllTasks) {
+    <a class="btn btn-outline-dark" routerLink="/library/m/settings/discovery/tasks">
+      {{ 'discovery.allTasksButton' | translate }}
+    </a>
+  }
+</div>
+
+<div class="row g-2 mb-3 flex-shrink-0">
+  <div class="col">
+    <label for="discovery-task-result-filter" class="form-label">{{ 'discoveryTasks.resultLabel' | translate }}</label>
+    <select id="discovery-task-result-filter" class="form-select" [ngModel]="taskResult" (ngModelChange)="applyResultFilter($event)">
+      <option [ngValue]="undefined">{{ 'discoveryTasks.allResults' | translate }}</option>
+      <option [ngValue]="TaskResultFilter.FAILED">{{ 'discoveryTasks.failed' | translate }}</option>
+      <option [ngValue]="TaskResultFilter.NO_RESULT">{{ 'discoveryTasks.noResult' | translate }}</option>
+    </select>
+  </div>
+  <div class="col">
+    <label for="discovery-task-type-filter" class="form-label">{{ 'discoveryTasks.typeLabel' | translate }}</label>
+    <select id="discovery-task-type-filter" class="form-select" [ngModel]="taskType" (ngModelChange)="applyTypeFilter($event)">
+      <option [ngValue]="undefined">{{ 'discoveryTasks.allTypes' | translate }}</option>
+      @for (type of taskTypes; track type) {
+        <option [ngValue]="type">{{ type }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<div #scroller class="table-scroller border mb-3" (scroll)="saveScrollOffset(scroller.scrollTop)">
+  <table class="table table-striped align-middle small mb-0 discovery-tasks">
+    <tbody>
+      @for (task of discoveryTasks; track task.id) {
+        <tr>
+          <td>
+            <div class="text-truncate" [title]="task.target">
+              @if (task.artist; as artist) {
+                <a class="discovery-task-type" [attr.data-task-type]="task.type" [routerLink]="['/library/m/artist', artist.id]">
+                  {{ artist.name | ponyUnknownArtist }}
+                </a>
+                @if (task.album; as album) {
+                  - <a class="discovery-task-type" [attr.data-task-type]="task.type" [routerLink]="['/library/m/album', album.id]">
+                    {{ album.name | ponyUnknownAlbum }}{{ album.year ? ' (' + album.year + ')' : '' }}
+                  </a>
+                }
+              } @else {
+                {{ task.target }}
+              }
+            </div>
+            <div class="small text-body-secondary">
+              {{ task.creationDate | date:('shared.dateTimeFormat' | translate) }} ·
+              <span class="discovery-task-duration"
+                    [class.minutes]="(task.duration ?? -1) >= 60 && (task.duration ?? -1) < 3600"
+                    [class.hours]="(task.duration ?? -1) >= 3600">{{ task.durationText }}</span>
+            </div>
+            <div class="d-flex gap-2">
+              <span class="discovery-task-status"
+                    [class.started]="task.status === TaskStatus.STARTED"
+                    [class.complete]="task.status === TaskStatus.COMPLETE"
+                    [class.failed]="task.status === TaskStatus.FAILED"
+                    [class.interrupted]="task.status === TaskStatus.INTERRUPTED">{{ task.status }}</span>
+              @if (task.noResult) {
+                <i class="bi bi-exclamation-triangle-fill no-result-icon" [title]="'discoveryTasks.noResult' | translate"></i>
+              }
+            </div>
+            <div class="discovery-task-type text-truncate" [attr.data-task-type]="task.type">{{ task.type }}</div>
+          </td>
+          <td class="task-details">
+            <a class="btn btn-light details-button" [routerLink]="[task.id]" [info]="task"
+               [state]="{taskListOffset: scroller.scrollTop}"
+               queryParamsHandling="preserve" [title]="'discoveryTasks.detailsButton' | translate">
+              <i class="bi bi-file-text"></i>
+            </a>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<div class="d-flex align-items-center justify-content-between gap-2 flex-shrink-0">
+  <button type="button" class="btn btn-outline-dark page-button"
+          [title]="'shared.previousPageButton' | translate" [disabled]="(page?.pageIndex ?? 0) === 0" (click)="loadPreviousPage()">
+    <i class="bi bi-chevron-left"></i>
+  </button>
+  @if (loadingState === LoadingState.LOADING) {
+    <pony-loading-indicator />
+  }
+  @if (loadingState === LoadingState.ERROR) {
+    <pony-error-indicator />
+  }
+  @if (loadingState === LoadingState.LOADED && page) {
+    <span class="small">{{ 'shared.currentPageLabel' | translate:{pageIndex: page.pageIndex + 1, totalPages: page.totalPages} }}</span>
+  }
+  <button type="button" class="btn btn-outline-dark page-button" [title]="'shared.nextPageButton' | translate"
+          [disabled]="(page?.pageIndex ?? 0) >= ((page?.totalPages ?? 0) - 1)" (click)="loadNextPage()">
+    <i class="bi bi-chevron-right"></i>
+  </button>
+</div>

@@ -1,0 +1,81 @@
+:host {
+  --color-discovery-type-full: #8055b8;
+  --color-discovery-type-artist: #216eaa;
+  --color-discovery-type-album: #0b7869;
+}
+
+:host-context([data-bs-theme="dark"]) {
+  --color-discovery-type-full: #b49ad7;
+  --color-discovery-type-artist: #80b5e0;
+  --color-discovery-type-album: #76c9c0;
+}
+
+.job-progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.job-action {
+  min-height: 44px;
+}
+
+.discovery-jobs {
+  overflow-anchor: none;
+  table-layout: fixed;
+
+  td {
+    height: 5rem;
+  }
+}
+
+.job-details {
+  width: 60px;
+}
+
+.details-button, .page-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.details-button {
+  border: 0;
+  --bs-btn-bg: transparent;
+  --bs-btn-disabled-bg: transparent;
+}
+
+.discovery-job-type.full {
+  color: var(--color-discovery-type-full);
+}
+
+.discovery-job-type.artist {
+  color: var(--color-discovery-type-artist);
+}
+
+.discovery-job-type.album {
+  color: var(--color-discovery-type-album);
+}
+
+.discovery-job-status.started {
+  color: var(--color-status-info);
+}
+
+.discovery-job-status.complete {
+  color: var(--color-status-success);
+}
+
+.discovery-job-status.failed {
+  color: var(--color-status-danger);
+}
+
+.discovery-job-status.moderate {
+  color: var(--color-status-warning);
+}
+
+.discovery-job-status.interrupted {
+  color: var(--color-status-warning);
+}

@@ -1,0 +1,266 @@
+import {afterNextRender, DestroyRef, Directive, ElementRef, inject, Injector, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {FormsModule} from '@angular/forms';
+import {defer, distinctUntilChanged, interval, map, Observable, Subscription} from 'rxjs';
+import {finalize} from 'rxjs/operators';
+import {AlbumDto, ArtistDto, DiscoveryStatusDto, DiscoveryTaskDto, DiscoveryTaskPageDto, DiscoveryTaskResultFilter, DiscoveryTaskSummaryDto, DiscoveryTaskType, GenreDto, SongDto} from '../../../domain/library.dto';
+import {PageDto} from '../../../domain/common.dto';
+import {LoadingState} from '../../../domain/common.model';
+import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
+import {LibraryService} from '../../../service/library.service';
+import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
+import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
+import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
+import {formatCompactDuration} from '../../../utils/format.utils';
+import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
+import {UnknownAlbumPipe} from '../../../pipe/unknown-album.pipe';
+
+class DiscoveryTaskRow implements DiscoveryTaskSummaryDto {
+
+  id!: string;
+  creationDate!: string;
+  updateDate: string | undefined;
+  status!: DiscoveryTaskDto.Status;
+  noResult!: boolean;
+  type!: DiscoveryTaskType;
+  duration: number | undefined;
+  genre: GenreDto | undefined;
+  artist: ArtistDto | undefined;
+  album: AlbumDto | undefined;
+  song: SongDto | undefined;
+  target!: string;
+  durationText!: string;
+
+  constructor(task: DiscoveryTaskSummaryDto, translateService: TranslateService) {
+    this.id = task.id;
+    this.creationDate = task.creationDate;
+    this.updateDate = task.updateDate;
+    this.status = task.status;
+    this.noResult = task.noResult;
+    this.type = task.type;
+    this.duration = task.duration;
+    this.genre = task.genre;
+    this.artist = task.artist;
+    this.album = task.album;
+    this.song = task.song;
+    this.target = this.formatTarget(translateService);
+    this.durationText = task.duration !== undefined ? formatCompactDuration(task.duration, translateService) : '—';
+  }
+
+  private formatTarget(translateService: TranslateService): string {
+    if (this.type === DiscoveryTaskType.MUSICBRAINZ_ALBUM_DATA) {
+      if (!this.album) {
+        return translateService.instant('discoveryTasks.deletedAlbum');
+      }
+      const artist = this.artist?.name || translateService.instant('library.artist.unknownLabel');
+      const album = this.album.name || translateService.instant('library.album.unknownLabel');
+      return artist + ' - ' + album + (this.album.year ? ' (' + this.album.year + ')' : '');
+    }
+    if (!this.artist) {
+      return translateService.instant('discoveryTasks.deletedArtist');
+    }
+    return this.artist.name || translateService.instant('library.artist.unknownLabel');
+  }
+}
+
+export const MOBILE_DISCOVERY_TASKS_IMPORTS = [
+  TranslateModule, CommonModule, LoadingIndicatorComponent, ErrorIndicatorComponent,
+  FormsModule, RouterLink, UnknownArtistPipe, UnknownAlbumPipe
+];
+
+@Directive()
+export abstract class AbstractMobileDiscoveryTasksComponent implements OnInit, OnDestroy {
+
+  protected readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  protected readonly route = inject(ActivatedRoute);
+  protected readonly router = inject(Router);
+
+  private readonly libraryService = inject(LibraryService);
+  private readonly translateService = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly scrollRestoration = inject(MobileScrollRestorationService);
+
+  readonly LoadingState = LoadingState;
+  readonly TaskStatus = DiscoveryTaskDto.Status;
+  readonly TaskResultFilter = DiscoveryTaskResultFilter;
+  readonly taskTypes = Object.values(DiscoveryTaskType);
+
+  readonly showAllTasks: boolean = true;
+
+  @ViewChild('scroller', {static: true})
+  private containerElement!: ElementRef<HTMLElement>;
+
+  loadingState = LoadingState.LOADING;
+  taskResult: DiscoveryTaskResultFilter | undefined;
+  taskType: DiscoveryTaskType | undefined;
+  discoveryTasks: DiscoveryTaskRow[] = [];
+  page: PageDto | undefined;
+  startingDiscovery = false;
+  discoveryEnabled: boolean | undefined;
+  discoveryRunning = false;
+
+  private pageToLoad: PageDto | undefined;
+  private resetScrollOnLoad = false;
+  private restoredOffset: number | undefined;
+  private tasksSubscription: Subscription | undefined;
+  private refreshSubscription: Subscription | undefined;
+  private statusSubscription: Subscription | undefined;
+  private startSubscription: Subscription | undefined;
+  private durationSubscription: Subscription | undefined;
+
+  ngOnInit(): void {
+    const navigation = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation();
+    this.restoredOffset = this.scrollRestoration.restoreOffset() ?? navigation?.extras.state?.['taskListOffset'];
+    this.statusSubscription = this.libraryDiscoveryService.observeDiscoveryStatus().subscribe(discoveryStatus => {
+      this.discoveryEnabled = discoveryStatus?.discoveryEnabled;
+      this.discoveryRunning = !!discoveryStatus?.progress;
+    });
+    this.refreshSubscription = this.libraryService.observeRefreshRequest().subscribe(() => {
+      this.loadPage(this.pageToLoad?.pageIndex ?? 0, this.pageToLoad?.pageSize ?? 30, false);
+    });
+    this.route.queryParamMap.pipe(
+      map(params => ({
+        result: this.getResultFilter(params),
+        type: this.getTypeFilter(params),
+        pageIndex: this.getPageIndex(params)
+      })),
+      distinctUntilChanged((first, second) =>
+        first.result === second.result && first.type === second.type && first.pageIndex === second.pageIndex
+      ),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(({result, type, pageIndex}) => {
+      this.taskResult = result;
+      this.taskType = type;
+      this.loadPage(pageIndex, this.pageToLoad?.pageSize ?? 30);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.tasksSubscription?.unsubscribe();
+    this.refreshSubscription?.unsubscribe();
+    this.statusSubscription?.unsubscribe();
+    this.startSubscription?.unsubscribe();
+    this.durationSubscription?.unsubscribe();
+  }
+
+  protected abstract loadTasks(pageIndex: number, pageSize: number): Observable<DiscoveryTaskPageDto>;
+
+  private loadPage(pageIndex = 0, pageSize = 30, resetScroll = true) {
+    this.pageToLoad = {pageIndex, pageSize, totalPages: this.page?.totalPages ?? 0};
+    this.resetScrollOnLoad = this.resetScrollOnLoad || resetScroll;
+    if (resetScroll) {
+      this.loadingState = LoadingState.LOADING;
+    }
+    this.tasksSubscription?.unsubscribe();
+    this.tasksSubscription = this.loadTasks(pageIndex, pageSize).subscribe({
+      next: page => {
+        this.discoveryTasks = page.discoveryTasks.map(task => new DiscoveryTaskRow(task, this.translateService));
+        this.scheduleDurationUpdate();
+        this.page = this.pageToLoad = page;
+        if (this.resetScrollOnLoad) {
+          const offset = this.restoredOffset ?? 0;
+          this.restoredOffset = undefined;
+          this.resetScrollOnLoad = false;
+          afterNextRender({
+            write: () => { this.containerElement.nativeElement.scrollTop = offset; },
+          }, {injector: this.injector});
+        }
+        this.loadingState = this.discoveryTasks.length > 0 ? LoadingState.LOADED : LoadingState.EMPTY;
+      },
+      error: () => this.loadingState = LoadingState.ERROR
+    });
+  }
+
+  private scheduleDurationUpdate(): void {
+    this.durationSubscription?.unsubscribe();
+    this.durationSubscription = undefined;
+    const startedTasks = this.discoveryTasks
+      .filter(task => task.status === DiscoveryTaskDto.Status.STARTED)
+      .map(task => ({task, initialDuration: task.duration}));
+    if (startedTasks.length > 0) {
+      const receivedAt = performance.now();
+      this.durationSubscription = interval(1000).subscribe(() => {
+        const elapsedSeconds = Math.floor((performance.now() - receivedAt) / 1000);
+        for (const {task, initialDuration} of startedTasks) {
+          if (initialDuration !== undefined) {
+            task.duration = initialDuration + elapsedSeconds;
+            task.durationText = formatCompactDuration(task.duration, this.translateService);
+          }
+        }
+      });
+    }
+  }
+
+  get startDiscoveryDisabled(): boolean {
+    return this.discoveryEnabled !== true || this.startingDiscovery || this.discoveryRunning || !this.hasDiscoveryTarget;
+  }
+
+  protected abstract get hasDiscoveryTarget(): boolean;
+
+  startDiscovery() {
+    if (this.startDiscoveryDisabled) {
+      return;
+    }
+    this.startingDiscovery = true;
+    this.startSubscription = defer(() => this.startDiscoveryJob()).pipe(
+      finalize(() => this.startingDiscovery = false)
+    ).subscribe({
+      error: () => undefined
+    });
+  }
+
+  protected abstract startDiscoveryJob(): Observable<DiscoveryStatusDto>;
+
+  protected saveScrollOffset(offset: number): void {
+    this.scrollRestoration.saveOffset(offset);
+  }
+
+  applyResultFilter(result?: DiscoveryTaskResultFilter) {
+    this.router.navigate([], {relativeTo: this.route, queryParamsHandling: 'merge', queryParams: {result: result ?? null, taskPage: null}});
+  }
+
+  applyTypeFilter(type?: DiscoveryTaskType) {
+    this.router.navigate([], {relativeTo: this.route, queryParamsHandling: 'merge', queryParams: {type: type ?? null, taskPage: null}});
+  }
+
+  loadPreviousPage() {
+    if (this.page && this.page.pageIndex > 0) {
+      this.changePage(this.page.pageIndex - 1);
+    }
+  }
+
+  loadNextPage() {
+    if (this.page && this.page.pageIndex < this.page.totalPages - 1) {
+      this.changePage(this.page.pageIndex + 1);
+    }
+  }
+
+  private changePage(pageIndex: number): void {
+    if (pageIndex === this.getPageIndex(this.route.snapshot.queryParamMap)) {
+      this.loadPage(pageIndex, this.pageToLoad?.pageSize ?? 30);
+      return;
+    }
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParamsHandling: 'merge',
+      queryParams: {taskPage: pageIndex ? pageIndex + 1 : null}
+    });
+  }
+
+  private getPageIndex(params: ParamMap): number {
+    const page = Number(params.get('taskPage'));
+    return Number.isSafeInteger(page) && page > 0 ? page - 1 : 0;
+  }
+
+  private getResultFilter(params: ParamMap): DiscoveryTaskResultFilter | undefined {
+    return Object.values(DiscoveryTaskResultFilter).find(result => result === params.get('result'));
+  }
+
+  private getTypeFilter(params: ParamMap): DiscoveryTaskType | undefined {
+    return this.taskTypes.find(type => type === params.get('type'));
+  }
+}

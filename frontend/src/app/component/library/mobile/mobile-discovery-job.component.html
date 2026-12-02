@@ -1,0 +1,105 @@
+@if (loadingState === LoadingState.LOADING) {
+  <pony-loading-indicator></pony-loading-indicator>
+}
+@if (loadingState === LoadingState.ERROR) {
+  <pony-error-indicator></pony-error-indicator>
+}
+@if (discoveryJobDetails; as details) {
+  <div class="mb-3">
+    <label class="form-label">{{ 'shared.creationDateLabel' | translate }}</label>
+    <div>{{ details.discoveryJob.creationDate | date:('shared.dateTimeFormat' | translate) }}</div>
+  </div>
+
+  @if (details.discoveryJob.updateDate) {
+    <div class="mb-3">
+      <label class="form-label">{{ 'shared.updateDateLabel' | translate }}</label>
+      <div>{{ details.discoveryJob.updateDate | date:('shared.dateTimeFormat' | translate) }}</div>
+    </div>
+  }
+
+  <div class="mb-3">
+    <label class="form-label">{{ 'discoveryJob.typeLabel' | translate }}</label>
+    <div class="discovery-job-type"
+         [class.full]="details.discoveryJob.discoveryType === DiscoveryType.FULL"
+         [class.artist]="details.discoveryJob.discoveryType === DiscoveryType.ARTIST"
+         [class.album]="details.discoveryJob.discoveryType === DiscoveryType.ALBUM"
+    >{{ details.discoveryJob.discoveryType }}</div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">{{ 'discoveryJob.statusLabel' | translate }}</label>
+    <div class="discovery-job-status"
+         [class.starting]="details.discoveryJob.status === DiscoveryJobStatus.STARTING"
+         [class.started]="details.discoveryJob.status === DiscoveryJobStatus.STARTED"
+         [class.complete]="details.discoveryJob.status === DiscoveryJobStatus.COMPLETE"
+         [class.moderate]="details.discoveryJob.status === DiscoveryJobStatus.MODERATE"
+         [class.failed]="details.discoveryJob.status === DiscoveryJobStatus.FAILED"
+         [class.interrupted]="details.discoveryJob.status === DiscoveryJobStatus.INTERRUPTED"
+    >{{ details.discoveryJob.status }}</div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">{{ 'discoveryJob.tasksLabel' | translate }}</label>
+    <div>
+      {{ details.taskCount }}
+      <a class="btn btn-outline-dark ms-2" routerLink="tasks" queryParamsHandling="merge"
+         [queryParams]="{result: null, type: null, taskPage: null}">{{ 'discoveryJob.detailsButton' | translate }}</a>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">{{ 'discoveryJob.targetLabel' | translate }}</label>
+    <div>
+      @switch (details.discoveryJob.discoveryType) {
+        @case (DiscoveryType.FULL) {
+          {{ 'discoveryJob.fullLibrary' | translate }}
+        }
+        @case (DiscoveryType.ARTIST) {
+          @if (details.discoveryJob.artist; as artist) {
+            <a class="target-link" [routerLink]="['/library/m/artist', artist.id]">{{ artist.name | ponyUnknownArtist }}</a>
+          } @else {
+            {{ 'discoveryTasks.deletedArtist' | translate }}
+          }
+        }
+        @case (DiscoveryType.ALBUM) {
+          @if (details.discoveryJob.album; as album) {
+            @if (details.discoveryJob.artist; as artist) {
+              <a class="target-link" [routerLink]="['/library/m/artist', artist.id]">{{ artist.name | ponyUnknownArtist }}</a>
+              - <a class="target-link" [routerLink]="['/library/m/album', album.id]">{{ album.name | ponyUnknownAlbum }}{{ album.year ? ' (' + album.year + ')' : '' }}</a>
+            }
+          } @else {
+            {{ 'discoveryTasks.deletedAlbum' | translate }}
+          }
+        }
+        @case (DiscoveryType.GENRE) {
+          @if (details.discoveryJob.genre; as genre) {
+            <a class="target-link" routerLink="/library/m" [queryParams]="{genre: genre.id}">{{ genre.name | ponyUnknownGenre }}</a>
+          } @else {
+            {{ 'discoveryJob.deletedGenre' | translate }}
+          }
+        }
+        @case (DiscoveryType.SONG) {
+          @if (details.discoveryJob.song; as song) {
+            <button type="button" class="btn btn-link p-0 target-link" (click)="goToSong(song)">{{ song.name | ponyUnknownSong }}</button>
+          } @else {
+            {{ 'discoveryJob.deletedSong' | translate }}
+          }
+        }
+      }
+    </div>
+  </div>
+
+  @if (details.discoveryJob.logMessage; as logMessage) {
+    <div class="mb-3">
+      <label class="form-label">{{ 'discoveryJob.logMessageLabel' | translate }}</label>
+      <div><span class="log-level"
+                 [class.info]="logMessage.level === LogMessageLevel.INFO"
+                 [class.warn]="logMessage.level === LogMessageLevel.WARN"
+                 [class.error]="logMessage.level === LogMessageLevel.ERROR"
+      >[{{ logMessage.level }}]</span> {{ logMessage.text }}</div>
+      @if (exception) {
+        <div title="{{ exception }}" class="exception"><pre>{{ exception }}</pre></div>
+      }
+    </div>
+  }
+}

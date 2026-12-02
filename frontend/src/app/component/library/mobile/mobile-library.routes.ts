@@ -5,7 +5,7 @@ import {MobileArtistRouteComponent} from './mobile-artist-route.component';
 import {MobilePlaylistComponent} from './mobile-playlist.component';
 import {MobileProfileComponent} from './mobile-profile.component';
 import {MobileSettingsComponent} from './mobile-settings.component';
-import {mobileSystemRoute} from './mobile-system.routes';
+import {canAccessDiscovery, mobileSystemRoute} from './mobile-system.routes';
 
 function matchArtistOrAlbum(segments: UrlSegment[]): UrlMatchResult | null {
   if (segments.length !== 2) {
@@ -39,6 +39,42 @@ export const mobileLibraryRoutes: Routes = [
           {path: 'profile', component: MobileProfileComponent},
           mobileSystemRoute,
         ],
+      },
+      {
+        path: 'artist/:artistId/discovery',
+        canActivate: [canAccessDiscovery],
+        loadComponent: () => import('./mobile-artist-discovery-tasks.component').then(module => module.MobileArtistDiscoveryTasksComponent),
+        data: {discoveryScreen: true, settingsBack: {up: 1, label: 'discoveryTasks.artistHeader'}},
+      },
+      {
+        path: 'artist/:artistId/discovery/:discoveryTaskId',
+        canActivate: [canAccessDiscovery],
+        loadComponent: () => import('./mobile-discovery-task.component').then(module => module.MobileDiscoveryTaskComponent),
+        data: {discoveryScreen: true, settingsBack: {up: 1, label: 'discoveryTask.header'}},
+      },
+      {
+        path: 'artist/:artistId/edit',
+        canActivate: [canAccessDiscovery],
+        loadComponent: () => import('./mobile-artist-edit.component').then(module => module.MobileArtistEditComponent),
+        data: {discoveryScreen: true, settingsBack: {up: 1, label: 'mobile.editArtist'}},
+      },
+      {
+        path: 'album/:albumId/discovery',
+        canActivate: [canAccessDiscovery],
+        loadComponent: () => import('./mobile-album-discovery-tasks.component').then(module => module.MobileAlbumDiscoveryTasksComponent),
+        data: {discoveryScreen: true, settingsBack: {up: 1, label: 'discoveryTasks.albumHeader'}},
+      },
+      {
+        path: 'album/:albumId/discovery/:discoveryTaskId',
+        canActivate: [canAccessDiscovery],
+        loadComponent: () => import('./mobile-discovery-task.component').then(module => module.MobileDiscoveryTaskComponent),
+        data: {discoveryScreen: true, settingsBack: {up: 1, label: 'discoveryTask.header'}},
+      },
+      {
+        path: 'album/:albumId/edit',
+        canActivate: [canAccessDiscovery],
+        loadComponent: () => import('./mobile-album-edit.component').then(module => module.MobileAlbumEditComponent),
+        data: {discoveryScreen: true, settingsBack: {up: 1, label: 'mobile.editAlbum'}},
       },
       {
         matcher: matchArtistOrAlbum,

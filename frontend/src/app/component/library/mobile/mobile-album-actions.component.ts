@@ -1,7 +1,11 @@
-import {Component, EventEmitter, inject, Input, Output} from '@angular/core';
+import {Component, DestroyRef, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule} from '@ngx-translate/core';
 import {AlbumSongs, Song} from '../../../domain/library.model';
+import {UserDto} from '../../../domain/user.dto';
 import {UnknownAlbumPipe} from '../../../pipe/unknown-album.pipe';
+import {AuthenticationService} from '../../../service/authentication.service';
+import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
 import {LibraryService} from '../../../service/library.service';
 import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {PlaybackService} from '../../../service/playback.service';
@@ -15,17 +19,31 @@ import {MobilePlaylistAddSongComponent} from './mobile-playlist-add-song.compone
   templateUrl: './mobile-album-actions.component.html',
   styleUrl: './mobile-album-actions.component.scss',
 })
-export class MobileAlbumActionsComponent {
+export class MobileAlbumActionsComponent implements OnInit {
 
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly playbackService = inject(PlaybackService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly overlay = inject(MobileOverlayService);
+  protected discoveryEnabled = true;
 
   @Input({required: true})
   albumSongs!: AlbumSongs;
 
   @Output() switchQueueRequested = new EventEmitter<Song>();
+
+  protected get isAdmin(): boolean {
+    return this.authenticationService.currentUser?.role === UserDto.Role.ADMIN;
+  }
+
+  ngOnInit(): void {
+    this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(status => {
+      this.discoveryEnabled = status?.discoveryEnabled !== false;
+    });
+  }
 
   protected playNext(): void {
     this.playbackService.playListNext(this.albumSongs.songs);

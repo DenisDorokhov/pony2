@@ -1,5 +1,5 @@
 import {Component, inject} from '@angular/core';
-import {ActivatedRoute, CanActivateChildFn, Route, Router} from '@angular/router';
+import {ActivatedRoute, CanActivateChildFn, CanActivateFn, Route, Router} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
 import {map} from 'rxjs';
 import {UserDto} from '../../../domain/user.dto';
@@ -16,15 +16,23 @@ export const mobileSystemSections = [
   {path: 'settings', icon: 'sliders', label: 'library.toolbar.settingsButton'},
 ];
 
-const canAccessSystem: CanActivateChildFn = route => {
+export const canAccessDiscovery: CanActivateFn = () => {
   const settings = inject(Router).createUrlTree(['/library/m/settings']);
   if (inject(AuthenticationService).currentUser?.role !== UserDto.Role.ADMIN) {
     return settings;
   }
-  if (route.routeConfig?.path === 'discovery') {
-    return inject(LibraryDiscoveryService).observeDiscoveryStatus().pipe(
-      map(status => status?.discoveryEnabled !== false || settings),
-    );
+  return inject(LibraryDiscoveryService).observeDiscoveryStatus().pipe(
+    map(status => status?.discoveryEnabled !== false || settings),
+  );
+};
+
+const canAccessSystem: CanActivateChildFn = (route, state) => {
+  if (route.url[0]?.path === 'discovery') {
+    return canAccessDiscovery(route, state);
+  }
+  const settings = inject(Router).createUrlTree(['/library/m/settings']);
+  if (inject(AuthenticationService).currentUser?.role !== UserDto.Role.ADMIN) {
+    return settings;
   }
   return true;
 };
@@ -55,7 +63,37 @@ export const mobileSystemRoute: Route = {
       component: MobileScanJobComponent,
       data: {settingsBack: {path: '/library/m/settings/scanning', label: 'scanJob.header'}},
     },
-    ...mobileSystemSections.filter(section => section.path !== 'scanning').map(section => ({
+    {
+      path: 'discovery',
+      loadComponent: () => import('./mobile-discovery.component').then(module => module.MobileDiscoveryComponent),
+      data: {discoveryScreen: true, settingsBack: {label: 'discovery.header'}},
+    },
+    {
+      path: 'discovery/tasks',
+      loadComponent: () => import('./mobile-all-discovery-tasks.component').then(module => module.MobileAllDiscoveryTasksComponent),
+      data: {discoveryScreen: true, settingsBack: {up: 1, label: 'discoveryTasks.allHeader'}},
+    },
+    {
+      path: 'discovery/tasks/:discoveryTaskId',
+      loadComponent: () => import('./mobile-discovery-task.component').then(module => module.MobileDiscoveryTaskComponent),
+      data: {discoveryScreen: true, settingsBack: {up: 1, label: 'discoveryTask.header'}},
+    },
+    {
+      path: 'discovery/:discoveryJobId',
+      loadComponent: () => import('./mobile-discovery-job.component').then(module => module.MobileDiscoveryJobComponent),
+      data: {discoveryScreen: true, settingsBack: {up: 1, label: 'discoveryJob.header'}},
+    },
+    {
+      path: 'discovery/:discoveryJobId/tasks',
+      loadComponent: () => import('./mobile-job-discovery-tasks.component').then(module => module.MobileJobDiscoveryTasksComponent),
+      data: {discoveryScreen: true, settingsBack: {up: 1, label: 'discoveryTasks.jobHeader'}},
+    },
+    {
+      path: 'discovery/:discoveryJobId/tasks/:discoveryTaskId',
+      loadComponent: () => import('./mobile-discovery-task.component').then(module => module.MobileDiscoveryTaskComponent),
+      data: {discoveryScreen: true, settingsBack: {up: 1, label: 'discoveryTask.header'}},
+    },
+    ...mobileSystemSections.filter(section => section.path !== 'scanning' && section.path !== 'discovery').map(section => ({
       path: section.path,
       component: MobileSystemEntryComponent,
       data: {section},

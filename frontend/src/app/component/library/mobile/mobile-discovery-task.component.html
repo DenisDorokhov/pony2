@@ -1,0 +1,104 @@
+@if (loadingState === LoadingState.LOADING) {
+  <pony-loading-indicator></pony-loading-indicator>
+}
+@if (loadingState === LoadingState.ERROR) {
+  <pony-error-indicator></pony-error-indicator>
+}
+@if (discoveryTask; as task) {
+  <div class="mb-3">
+    <label class="form-label">{{ 'shared.creationDateLabel' | translate }}</label>
+    <div>{{ task.creationDate | date:('shared.dateTimeFormat' | translate) }}</div>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">{{ 'shared.updateDateLabel' | translate }}</label>
+    <div>{{ (task.updateDate | date:('shared.dateTimeFormat' | translate)) ?? '—' }}</div>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">{{ 'discoveryTask.statusLabel' | translate }}</label>
+    <div class="discovery-task-status"
+         [class.started]="task.status === TaskStatus.STARTED"
+         [class.complete]="task.status === TaskStatus.COMPLETE"
+         [class.failed]="task.status === TaskStatus.FAILED"
+         [class.interrupted]="task.status === TaskStatus.INTERRUPTED"
+    ><span>{{ task.status }}</span>
+      @if (task.status === TaskStatus.COMPLETE && (task.result === undefined || task.result === null)) {
+        <i class="bi bi-exclamation-triangle-fill no-result-icon"
+           [title]="'discoveryTasks.noResult' | translate"></i>
+      }
+    </div>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">{{ 'discoveryTask.typeLabel' | translate }}</label>
+    <div class="discovery-task-type" [attr.data-task-type]="task.type">{{ task.type }}</div>
+  </div>
+  @if (taskSummary; as summary) {
+    <div class="mb-3">
+      <label class="form-label">{{ 'discoveryTask.targetLabel' | translate }}</label>
+      <div>
+        @if (summary.artist; as artist) {
+          <a class="discovery-task-type" [attr.data-task-type]="task.type" [routerLink]="['/library/m/artist', artist.id]">{{ artist.name | ponyUnknownArtist }}</a>
+          @if (summary.album; as album) {
+            - <a class="discovery-task-type" [attr.data-task-type]="task.type" [routerLink]="['/library/m/album', album.id]">{{ album.name | ponyUnknownAlbum }}{{ album.year ? ' (' + album.year + ')' : '' }}</a>
+          }
+        } @else {
+          {{ (summary.type === TaskType.MUSICBRAINZ_ALBUM_DATA ? 'discoveryTasks.deletedAlbum' : 'discoveryTasks.deletedArtist') | translate }}
+        }
+      </div>
+    </div>
+  }
+  <div class="mb-3">
+    <label class="form-label">{{ 'discoveryTask.resultLabel' | translate }}</label>
+    <div class="json-value">
+      <pre><code [highlight]="resultPreview" language="json"></code></pre>
+      @if (task.result) {
+        <span class="json-size text-body-secondary">{{ resultSize }}</span>
+        <button type="button" class="btn btn-outline-dark btn-sm details-button"
+                (click)="showDetails(task.result, 'discoveryTask.resultDetailsHeader', 'result')">{{ 'discoveryTask.detailsButton' | translate }}</button>
+      }
+    </div>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">{{ 'discoveryTask.rawRequestsLabel' | translate }}</label>
+    <div class="json-value">
+      <pre><code [highlight]="rawRequestsPreview" language="json"></code></pre>
+      @if (task.rawRequests) {
+        <span class="json-size text-body-secondary">{{ rawRequestsSize }}</span>
+        <button type="button" class="btn btn-outline-dark btn-sm details-button"
+                (click)="showDetails(task.rawRequests, 'discoveryTask.rawRequestsDetailsHeader', 'raw-requests')">{{ 'discoveryTask.detailsButton' | translate }}</button>
+      }
+    </div>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">{{ 'discoveryTask.rawResponsesLabel' | translate }}</label>
+    <div class="json-value">
+      <pre><code [highlight]="rawResponsesPreview" language="json"></code></pre>
+      @if (task.rawResponses) {
+        <span class="json-size text-body-secondary">{{ rawResponsesSize }}</span>
+        <button type="button" class="btn btn-outline-dark btn-sm details-button"
+                (click)="showDetails(task.rawResponses, 'discoveryTask.rawResponsesDetailsHeader', 'raw-responses')">{{ 'discoveryTask.detailsButton' | translate }}</button>
+      }
+    </div>
+  </div>
+}
+
+@if (overlay.has('discovery-task-json')) {
+  <ng-template ponyMobilePanel="discovery-task-json" let-panel>
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title h5">{{ jsonTitle | translate }}</h2>
+      <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+    </div>
+    <div class="offcanvas-body">
+      <pre class="json-details"><code><ng-container [ngTemplateOutlet]="jsonContent" /></code></pre>
+    </div>
+  </ng-template>
+}
+
+<ng-template #jsonContent>
+  @for (part of jsonParts; track $index) {
+    @if (part.href) {
+      <a [class]="part.className" [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
+    } @else {
+      <span [class]="part.className">{{ part.text }}</span>
+    }
+  }
+</ng-template>

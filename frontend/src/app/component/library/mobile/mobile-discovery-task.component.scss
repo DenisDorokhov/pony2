@@ -1,0 +1,79 @@
+:host {
+  overflow-wrap: anywhere;
+  --color-json-key: #0057ff;
+  --color-json-string: #00832b;
+  --color-json-number: #bd4b00;
+  --color-json-literal: #b000d4;
+}
+
+:host-context([data-bs-theme="dark"]) {
+  --color-json-key: #40bfff;
+  --color-json-string: #64f58d;
+  --color-json-number: #ffad33;
+  --color-json-literal: #f078ff;
+}
+
+// Highlight.js inserts token elements without Angular's encapsulation attributes.
+:host ::ng-deep .json-value {
+  .hljs-attr {
+    color: var(--color-json-key);
+  }
+
+  .hljs-string {
+    color: var(--color-json-string);
+  }
+
+  .hljs-number {
+    color: var(--color-json-number);
+  }
+
+  .hljs-literal {
+    color: var(--color-json-literal);
+  }
+}
+
+.discovery-task-status.started {
+  color: var(--color-status-info);
+}
+
+.discovery-task-status.complete {
+  color: var(--color-status-success);
+}
+
+.discovery-task-status.failed {
+  color: var(--color-status-danger);
+}
+
+.discovery-task-status.interrupted, .no-result-icon {
+  color: var(--color-status-warning);
+}
+
+.json-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  pre {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .json-size,
+  .details-button {
+    flex-shrink: 0;
+  }
+
+  .json-size {
+    white-space: nowrap;
+    font-size: 0.875rem;
+  }
+}
+
+.json-details {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

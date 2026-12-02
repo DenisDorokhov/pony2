@@ -48,10 +48,12 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
 
   private pageToLoad: PageDto | undefined;
   private scanJobProgressSubscription: Subscription | undefined;
+  private scanJobEndedSubscription: Subscription | undefined;
   private discoveryStatusSubscription: Subscription | undefined;
   private refreshRequestSubscription: Subscription | undefined;
   private scanJobsSubscription: Subscription | undefined;
   private discoveryRunning = false;
+  private discoveryEnabled = false;
   private scroller: HTMLElement | null = null;
   private restoredOffset: number | undefined;
 
@@ -67,6 +69,12 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
 
     this.discoveryStatusSubscription = this.libraryDiscoveryService.observeDiscoveryStatus().subscribe(discoveryStatus => {
       this.discoveryRunning = !!discoveryStatus?.progress;
+      this.discoveryEnabled = discoveryStatus?.discoveryEnabled ?? false;
+    });
+    this.scanJobEndedSubscription = this.libraryScanService.observeScanJobEnded().subscribe(scanJob => {
+      if (scanJob.status === ScanJobDto.Status.COMPLETE && this.discoveryEnabled) {
+        this.router.navigate(['/library/m/settings/discovery']);
+      }
     });
     this.scanJobProgressSubscription = this.libraryScanService.observeScanJobProgress().subscribe({
       next: scanJobProgress => {
@@ -97,6 +105,7 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.scanJobProgressSubscription?.unsubscribe();
+    this.scanJobEndedSubscription?.unsubscribe();
     this.discoveryStatusSubscription?.unsubscribe();
     this.refreshRequestSubscription?.unsubscribe();
     this.scanJobsSubscription?.unsubscribe();

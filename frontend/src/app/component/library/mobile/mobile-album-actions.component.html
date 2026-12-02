@@ -37,6 +37,18 @@
                 (click)="panel.close(); download()">
           <i class="bi bi-download me-2"></i>{{ 'library.album.download' | translate }}
         </button>
+        @if (isAdmin && discoveryEnabled) {
+          <a class="list-group-item list-group-item-action action-option border-0 rounded-2"
+             [href]="'/library/m/album/' + albumSongs.album.id + '/discovery'"
+             (click)="overlay.followLink($event, ['/library/m/album', albumSongs.album.id, 'discovery'])">
+            <i class="bi bi-stars me-2"></i>{{ 'library.album.discover' | translate }}
+          </a>
+          <a class="list-group-item list-group-item-action action-option border-0 rounded-2"
+             [href]="'/library/m/album/' + albumSongs.album.id + '/edit'"
+             (click)="overlay.followLink($event, ['/library/m/album', albumSongs.album.id, 'edit'], {info: albumSongs.album})">
+            <i class="bi bi-pencil me-2"></i>{{ 'library.album.edit' | translate }}
+          </a>
+        }
       </div>
     </div>
   </ng-template>
