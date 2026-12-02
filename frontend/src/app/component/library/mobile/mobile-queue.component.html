@@ -2,7 +2,8 @@
   <div class="queue-heading">
     <h2 class="h5 mb-0">{{ 'queue.header' | translate }}</h2>
     @if (queue.length) {
-      <p class="small text-body-secondary mb-0">{{ 'queue.sizeLabel' | translate:{songCount: queue.length, duration} }}</p>
+      @let summary = 'queue.sizeLabel' | translate:{songCount: queue.length, duration};
+      <p class="small text-body-secondary text-truncate mb-0" [title]="summary">{{ summary }}</p>
     }
   </div>
   <button type="button" class="btn btn-light playback-mode-button" [title]="'mobile.playbackMode' | translate"

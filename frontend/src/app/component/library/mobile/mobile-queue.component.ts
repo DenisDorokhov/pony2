@@ -73,7 +73,7 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit(): void {
     this.playbackService.observeQueue().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(queue => {
       this.queue = queue;
-      this.duration = formatDuration(queue.reduce((total, song) => total + song.duration, 0), this.translateService);
+      this.duration = formatDuration(queue.reduce((total, song) => total + song.duration, 0), this.translateService, 'compact');
       this.scheduleVisibilityCheck();
     });
     this.playbackService.observeCurrentSong().pipe(takeUntilDestroyed(this.destroyRef))

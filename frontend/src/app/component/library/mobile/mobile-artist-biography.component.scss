@@ -165,4 +165,11 @@
     width: min(86px, 100%);
     aspect-ratio: 1;
   }
+
+  > span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
 }

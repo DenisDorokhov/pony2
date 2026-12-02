@@ -11,23 +11,24 @@ export function formatFileSize(bytes: number): string {
   return `${Number(size.toFixed(1))}${units[unitIndex]}`;
 }
 
-export function formatDuration(durationSeconds: number, translateService: TranslateService) {
+export function formatDuration(durationSeconds: number, translateService: TranslateService, format: 'full' | 'compact' = 'full') {
   const days = Math.floor(durationSeconds / (3600*24));
   const hours = Math.floor(durationSeconds % (3600*24) / 3600);
   const minutes = Math.floor(durationSeconds % 3600 / 60);
   const seconds = Math.floor(durationSeconds % 60);
+  const translationKey = format === 'compact' ? 'shared.difference' : 'shared.duration';
   const parts: string[] = [];
   if (days) {
-    parts.push(translateService.instant('shared.duration.days', {value: days}));
+    parts.push(translateService.instant(`${translationKey}.days`, {value: days}));
   }
   if (hours) {
-    parts.push(translateService.instant('shared.duration.hours', {value: hours}));
+    parts.push(translateService.instant(`${translationKey}.hours`, {value: hours}));
   }
   if (minutes) {
-    parts.push(translateService.instant('shared.duration.minutes', {value: minutes}));
+    parts.push(translateService.instant(`${translationKey}.minutes`, {value: minutes}));
   }
   if (seconds || parts.length === 0) {
-    parts.push(translateService.instant('shared.duration.seconds', {value: seconds}));
+    parts.push(translateService.instant(`${translationKey}.seconds`, {value: seconds}));
   }
   return parts.join(' ');
 }

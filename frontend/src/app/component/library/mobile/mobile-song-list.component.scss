@@ -76,6 +76,10 @@
 .played-at {
   flex: 0 0 4ch;
   text-align: center;
+
+  .bi-volume-up-fill::before {
+    transform: translateX(0.25em);
+  }
 }
 
 .song-duration {

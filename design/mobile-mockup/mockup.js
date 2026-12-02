@@ -70,6 +70,15 @@ const moreScreens = [
   ['settings', 'System Settings'],
 ];
 
+const truncationExamples = [
+  ['example:artist-filter', 'Artists · Long active filter', 'library'],
+  ['example:artist-genres', 'Artist · Wrapping genres', `artist:${firstArtistWithAlbums}`],
+  ['example:queue-summary', 'Queue · Compact duration', 'queue'],
+  ['example:similar-artists', 'About · Two-line artist names', `bio:${firstArtistWithAlbums}`],
+];
+const exampleGenre = artists[firstArtistWithAlbums].genres[0];
+const longFilterLabel = 'Progressive atmospheric experimental psychedelic electronic instrumental art rock';
+
 const dashboardScreens = {
   scanning: ['binoculars-fill', 'Scanning'], discovery: ['stars', 'Discovery'],
   log: ['receipt-cutoff', 'Log'], users: ['people-fill', 'Users'], settings: ['sliders', 'Settings'],
@@ -119,15 +128,15 @@ function trackGenre(id) {
   return tracks[id].genre ?? 'Unknown Genre';
 }
 
-function songCountWithDuration(ids) {
+function songCountWithDuration(ids, compact = false) {
   let remainingSeconds = ids.reduce((total, id) => total + tracks[id].duration, 0);
   const parts = [];
   for (const [unit, seconds] of [['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]]) {
     const amount = Math.floor(remainingSeconds / seconds);
-    if (amount) parts.push(countOf(amount, unit));
+    if (amount) parts.push(compact ? `${amount}${unit[0]}` : countOf(amount, unit));
     remainingSeconds %= seconds;
   }
-  const duration = parts.join(' ') || '0 seconds';
+  const duration = parts.join(' ') || (compact ? '0s' : '0 seconds');
   return labelList([countOf(ids.length, 'song'), duration]);
 }
 
@@ -199,9 +208,9 @@ function shellHeader() {
   return `<div class="topbar">${brand}</div>`;
 }
 
-function objectRow(image, title, subtitle, action, { trail = '', badges = '' } = {}) {
+function objectRow(image, title, subtitle, action, { trail = '', badges = '', current = false } = {}) {
   const label = `<strong>${escapeText(title)}</strong>`;
-  return `<button type="button" class="list-group-item list-group-item-action object-row row-main" data-action="${action}">${image}<span class="row-body">${badges ? `<span class="catalog-title">${label}${badges}</span>` : label}${subtitle ? `<small>${escapeText(subtitle)}</small>` : ''}</span>${trail}</button>`;
+  return `<button type="button" class="list-group-item list-group-item-action object-row row-main${current ? ' current' : ''}" data-action="${action}">${image}<span class="row-body">${badges ? `<span class="catalog-title">${label}${badges}</span>` : label}${subtitle ? `<small>${escapeText(subtitle)}</small>` : ''}</span>${trail}</button>`;
 }
 
 function newBadge(show) {
@@ -217,7 +226,7 @@ function albumBadges(state, index) {
 }
 
 function playlistIcon(id) {
-  return `<span class="playlist-icon${id === 'liked' ? ' gold' : ''}">${icon(id === 'liked' ? 'star-fill' : 'file-earmark-music')}</span>`;
+  return `<span class="playlist-icon${id === 'liked' ? ' gold' : ''}">${icon(id === 'liked' ? 'star-fill' : 'music-note-list')}</span>`;
 }
 
 function inlinePlay(state, trackId, action) {
@@ -277,9 +286,16 @@ function artistArt(index) {
   return art(artist.avatar ?? artist.artwork, Boolean(artist.avatar));
 }
 
+function catalogPlaybackIndicator(state) {
+  return `<span class="playback-indicator">${icon(state.playing ? 'volume-up-fill' : 'volume-off-fill')}</span>`;
+}
+
 function artistRow(state, index) {
   const artist = artists[index];
-  return objectRow(artistArt(index), artist.name, labelList([artist.genres[0], artistCountry(state, index)]), `go:artist:${index}`, { badges: newBadge(newArtists.has(index)) });
+  const current = tracks[state.current]?.artist === index;
+  return objectRow(artistArt(index), artist.name, labelList([artist.genres[0], artistCountry(state, index)]), `go:artist:${index}`, {
+    badges: newBadge(newArtists.has(index)), current, trail: current ? catalogPlaybackIndicator(state) : '',
+  });
 }
 
 function playlistSongs(state, id) {
@@ -307,8 +323,10 @@ function libraryArtistIds(state) {
 function artistFilterField(state) {
   const option = (value, label, count) =>
     `<option value="${escapeText(value)}"${value === state.artistFilter ? ' selected' : ''}>${escapeText(`${label} (${count})`)}</option>`;
+  const example = state.truncationExample === 'example:artist-filter';
   const genres = artistGenres.map(genre =>
-    option(`genre:${genre}`, genre, artists.filter(artist => artist.genres.includes(genre)).length));
+    option(`genre:${genre}`, example && genre === exampleGenre ? longFilterLabel : genre,
+      artists.filter(artist => artist.genres.includes(genre)).length));
   const unknownGenreCount = artists.filter(artist => !artist.genres.length).length;
   if (unknownGenreCount) genres.push(option('genre:', 'Unknown Genre', unknownGenreCount));
   const artistCountries = artistIds.map(index => artistCountry(state, index));
@@ -329,16 +347,18 @@ function libraryScreen(state) {
   const status = requestState(state);
   let counter;
   let action = '';
+  let filters = '';
   let content;
   if (artistsTab) {
     const filtersActive = state.artistFilter !== 'all';
     const filterName = state.artistFilter.slice(state.artistFilter.indexOf(':') + 1);
     let filterLabel = filterName || (state.artistFilter === 'genre:' ? 'Unknown Genre' : 'Unknown Country');
     if (state.artistFilter === 'updated') filterLabel = 'Recently Updated';
-    const filters = filtersActive ? `<div class="mb-3">${chip(`${filterLabel} ×`, 'clear-filter', true)}</div>` : '';
+    if (state.truncationExample === 'example:artist-filter' && state.artistFilter === `genre:${exampleGenre}`) filterLabel = longFilterLabel;
+    filters = filtersActive ? `<div class="library-filter mt-3"><button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100" title="Clear filter" data-action="clear-filter"><span class="text-truncate">${escapeText(filterLabel)}</span>${icon('x-lg')}</button></div>` : '';
     counter = labelList([countOf(artists.length, 'artist'), countOf(albums.length, 'album'), countOf(tracks.length, 'song')]);
     action = iconButton('sliders', filtersActive ? 'Filters and sorting (filters active)' : 'Filters and sorting', 'sheet:filters', { indicator: filtersActive });
-    content = `${filters}<div class="artist-list"><div class="list-group artist-window"></div></div>`;
+    content = '<div class="artist-list"><div class="list-group artist-window"></div></div>';
   } else if (playlistTab) {
     const playlists = ['liked', ...Object.keys(state.playlists)];
     counter = countOf(playlists.length, 'playlist');
@@ -353,8 +373,8 @@ function libraryScreen(state) {
   return `${shellHeader()}<div class="intro">
     <div class="btn-group" role="group" aria-label="Library sections">${chip('Artists', 'lib:artists', artistsTab)}${chip('Playlist', 'lib:playlists', playlistTab)}${chip('History', 'lib:history', historyTab)}</div>
     ${action}</div>
-    <p class="sub mt-2 mb-3">${status ? '&nbsp;' : counter}</p>
-    ${status || content}`;
+    <p class="library-count small text-body-secondary text-truncate mt-2 mb-0">${status && !playlistTab ? '&nbsp;' : counter}</p>
+    ${filters}<div class="library-content${status ? ' request-pending' : ''}"><div class="library-scroll">${status || content}</div></div>`;
 }
 
 function historyList(state) {
@@ -436,6 +456,10 @@ function mountArtistList(state, view) {
   view.addEventListener('scroll', scheduleRender, { passive: true });
   return {
     renderRange,
+    centerCurrent() {
+      const index = ids.indexOf(tracks[state.current]?.artist);
+      if (index >= 0) view.scrollTop += listOffset() + (index + .5) * rowHeight - view.clientHeight / 2;
+    },
     dispose() {
       cancelAnimationFrame(frame);
       observer.disconnect();
@@ -502,24 +526,38 @@ function artistScreen(state, id) {
   const country = artistCountry(state, id);
   const flag = countryFlag(country);
   const countryLabel = flag ? `<button class="btn btn-link p-0 border-0 artist-country" type="button" data-action="filter-artists:country:${encodeURIComponent(country)}">${flag}${escapeText(country)}</button>` : country ? `<span>${escapeText(country)}</span>` : '';
-  const genre = artist.genres[0];
-  const genreLabel = genre ? `<button class="btn btn-link p-0 border-0" type="button" data-action="filter-artists:genre:${encodeURIComponent(genre)}">${escapeText(genre)}</button>` : '';
-  const origin = [countryLabel, genreLabel].filter(Boolean).join('<span aria-hidden="true">·</span>');
+  const example = state.truncationExample === 'example:artist-genres' && id === firstArtistWithAlbums;
+  const genres = example ? [
+    [exampleGenre, exampleGenre],
+    ['Progressive', 'Atmospheric Progressive Metal'],
+    ['Folk Metal', 'Folk Metal'],
+    ['Electronic', 'AtmosphericProgressiveInstrumentalExperimentalElectronicPsychedelicArtRock'],
+  ] : artist.genres.map(genre => [genre, genre]);
+  const genreLabels = genres.map(([genre, label], index) => `<span class="artist-origin-item d-flex align-items-center gap-1 mw-100">
+    ${countryLabel || index ? '<span>·</span>' : ''}
+    <button class="btn btn-link p-0 border-0 artist-genre text-truncate" type="button" data-action="filter-artists:genre:${encodeURIComponent(genre)}">${escapeText(label)}</button>
+  </span>`).join('');
   const counts = labelList([countOf(artist.albums.length, 'album'), countOf(songs.length, 'song')]);
-  const metadata = `<div class="sub">${origin ? `<div class="artist-origin d-flex flex-wrap align-items-center gap-1">${origin}</div>` : ''}<div>${escapeText(counts)}</div></div>`;
+  const metadata = `<div class="sub artist-origin d-flex flex-wrap align-items-center column-gap-1">${countryLabel}${genreLabels}<div class="w-100">${escapeText(counts)}</div></div>`;
   const image = artistArt(id);
   const artwork = artist.avatar || artist.artwork ? `<button class="btn p-0 border-0 bg-transparent artist-art-link${artist.avatar ? ' rounded-circle' : ''}" type="button" aria-label="View artwork ${escapeText(artist.name)}" data-action="go:artwork:${id}:artist">${image}</button>` : image;
   const about = state.config.discovery && artist.spotifyArtistId ? iconButton('book', 'About', `go:bio:${id}`) : '';
-  const albumRows = albumIds.map(index => {
+  const currentAlbum = tracks[state.current]?.album;
+  const albumTiles = albumIds.map(index => {
     const album = albums[index];
+    const current = currentAlbum === index;
     const subtitle = labelList([album.year, countOf(albumTracks(index).length, 'song')]);
-    const row = objectRow(albumArt(index), album.name, subtitle, `go:album:${index}`, { badges: albumBadges(state, index) });
-    const actions = iconButton('three-dots-vertical', `Actions for ${album.name}`, `sheet:album:${index}`, { className: 'btn border-0 bg-transparent' });
-    return `<div class="album-row">${row}${actions}</div>`;
+    const badges = albumBadges(state, index);
+    return `<li class="album-tile"><button type="button" class="btn album-link${current ? ' current' : ''}" data-action="go:album:${index}">
+      ${albumArt(index)}<span class="album-label"><span class="album-label-text">
+        <strong class="album-title text-truncate">${escapeText(album.name)}</strong>
+        <span class="album-details"><span class="album-count text-truncate">${escapeText(subtitle)}</span>${badges ? `<span class="album-badges">${badges}</span>` : ''}</span>
+      </span>${current ? catalogPlaybackIndicator(state) : ''}</span>
+    </button></li>`;
   }).join('');
-  return `${topbar(artist.name)}<div class="detail-head artist-head d-flex align-items-center gap-3">${artwork}<div><div class="catalog-heading"><h2>${escapeText(artist.name)}</h2>${newBadge(newArtists.has(id))}</div>${metadata}</div></div>
+  return `${topbar(artist.name)}<div class="detail-head artist-head d-flex align-items-center gap-3">${artwork}<div class="artist-info"><div class="catalog-heading"><h2>${escapeText(artist.name)}</h2>${newBadge(newArtists.has(id))}</div>${metadata}</div></div>
     <div class="detail-actions">${about}${likesButton}${sortButton}<span class="spacer"></span>${iconButton('three-dots-vertical', 'Artist actions', `sheet:artist:${id}`)}${inlinePlay(state, songs[0], `artist-play:${id}`)}</div>
-    ${albumRows ? `<div class="list-group mt-3" role="group" aria-label="Albums">${albumRows}</div>` : '<p class="quiet">No albums yet.</p>'}`;
+    ${albumTiles ? `<ul class="album-grid mt-3">${albumTiles}</ul>` : '<p class="quiet">No albums yet.</p>'}`;
 }
 
 function sortedAlbums(artist, order) {
@@ -578,8 +616,11 @@ function nowScreen(state) {
 function queueScreen(state) {
   const status = requestState(state);
   const rows = state.queue.map((id, index) => `<li>${trackRow(state, id, index, 'queue')}</li>`).join('');
-  const statistics = state.queue.length ? `<p class="sub">${status ? '&nbsp;' : songCountWithDuration(state.queue)}</p>` : '';
-  return `${shellHeader()}<div class="intro"><div class="queue-heading"><h2 class="h5">Playback Queue</h2>${statistics}</div>${iconButton(modes[state.mode][0], 'Playback mode', 'sheet:modes')}</div>
+  const summary = status || !state.queue.length ? '' : songCountWithDuration(state.queue, true);
+  const statistics = state.queue.length
+    ? `<p class="small text-body-secondary text-truncate mb-0"${summary ? ` title="${escapeText(summary)}"` : ''}>${summary || '&nbsp;'}</p>`
+    : '';
+  return `${shellHeader()}<div class="intro queue-header"><div class="queue-heading"><h2 class="h5 mb-0">Playback Queue</h2>${statistics}</div>${iconButton(modes[state.mode][0], 'Playback mode', 'sheet:modes')}</div>
     ${status || (rows ? `<ol class="queue-list reorderable-track-list" role="list" aria-label="Playback queue">${rows}</ol>` : '<p class="quiet">Your playback queue is currently empty.</p>')}`;
 }
 
@@ -668,7 +709,7 @@ function playlistScreen(state, id) {
   const name = liked ? 'Favorites' : escapeText(state.playlists[id]?.name ?? 'Playlist');
   const songs = playlistSongs(state, id);
   const shown = songs.map((trackId, index) => ({ trackId, index })).filter(({ trackId }) => !state.playlistGenre || trackGenre(trackId) === state.playlistGenre);
-  const statistics = songs.length ? `<p class="sub">${songCountWithDuration(songs)}</p>` : '';
+  const statistics = songs.length ? `<p class="sub">${songCountWithDuration(songs, true)}</p>` : '';
   const emptyLabel = songs.length ? 'No matching songs found.' : 'Playlist is empty.';
   const actions = liked ? '' : iconButton('three-dots-vertical', 'Playlist actions', `sheet:playlist:${id}`);
   const rows = shown.map(({ trackId, index }) => `<li>${trackRow(state, trackId, index, `playlist-${id}`)}</li>`).join('');
@@ -908,13 +949,14 @@ function mountBiographyImage(view, faces) {
   return dispose;
 }
 
-function similarArtistsSection(ids) {
+function similarArtistsSection(ids, example) {
   if (!ids.length) return '';
-  const cards = ids.map(id => {
+  const cards = ids.map((id, index) => {
     const artist = artists[id];
-    return `<div class="col"><button class="btn similar-artist" type="button" data-action="go:artist:${id}">${art(artist.avatar ?? artist.artwork, true)}<span>${escapeText(artist.name)}</span></button></div>`;
+    const label = example && index === 0 ? 'The Northern Atmospheric Orchestra and Experimental Collective' : artist.name;
+    return `<div class="col"><button class="btn similar-artist" type="button" data-action="go:artist:${id}">${art(artist.avatar ?? artist.artwork, true)}<span class="similar-artist-name">${escapeText(label)}</span></button></div>`;
   }).join('');
-  return section('Similar Artists', `<div class="row row-cols-2 g-2">${cards}</div>`);
+  return section('Similar Artists', `<div class="similar-artists-grid row row-cols-2 g-2">${cards}</div>`);
 }
 
 function biographyScreen(state, id) {
@@ -931,7 +973,8 @@ function biographyScreen(state, id) {
       : escapeText(text));
     return `<p>${parts.join('')}</p>`;
   }).join('');
-  const similarArtists = similarArtistsSection(artist.similarArtists ?? []);
+  const example = state.truncationExample === 'example:similar-artists' && id === firstArtistWithAlbums;
+  const similarArtists = similarArtistsSection(artist.similarArtists ?? [], example);
   const image = artist.biographyArtwork ? `<div class="biography-image pending rounded mb-3"><img src="${escapeText(artist.biographyArtwork)}" alt="${escapeText(artist.name)}" decoding="async"></div>` : '';
   const preview = Boolean(bio && similarArtists);
   const copy = bio || (similarArtists || artist.spotifyArtistId || artist.biographyLinks?.length ? '' : '<p>No result</p>');
@@ -1104,17 +1147,18 @@ const storedMobileTheme = () => {
 };
 const preferredTheme = () => storedMobileTheme() ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
-function demoState(theme) {
-  const current = seededTracks[0] ?? null;
+function demoState(theme, queue = seededTracks.slice(0, 5)) {
+  const current = queue[0] ?? null;
   const ages = ['2m', '1h', '1d', '1d', '2d'];
   if (partialHistoryPreview) ages.push('3d', '4d');
   return {
     theme, previewState, route: 'library', tab: 'library', back: [], tabScrollPositions: new Map(), sheet: '', current, queueIndex: current === null ? -1 : 0, selectedSong: null,
-    queue: seededTracks.slice(0, 5), originalQueue: null, playing: current !== null, progress: Math.floor((tracks[current]?.duration ?? 0) / 3), mode: 'NORMAL',
+    queue, originalQueue: null, playing: current !== null, progress: Math.floor((tracks[current]?.duration ?? 0) / 3), mode: 'NORMAL',
     playedSongs: seededTracks.slice(0, ages.length).map((id, index) => ({ id, age: ages[index] })),
     unloadedHistoryCount: partialHistoryPreview ? 1_420 - ages.length : 0,
     liked: new Set(seededTracks.slice(0, 4)), favoriteOrder: null, libraryTab: 'artists', query: '',
-    artistFilter: 'all', artistSort: 'name', albumSort: 0, playlistGenre: '', pendingSongs: [],
+    artistFilter: 'all', artistSort: 'name', albumSort: 0, initialArtistScrollPending: true, albumScrollPositions: new Map(),
+    playlistGenre: '', pendingSongs: [], truncationExample: '',
     playlists: { mix: { name: 'Evening Mix', songs: seededTracks.slice(0, 3) }, focus: { name: 'Focus', songs: seededTracks.slice(3, 6) } },
     playlistCounter: 0, profileName: 'Demo User', profileEmail: 'demo@example.invalid', admin: true, jobs: new Map(),
     users: { anna: { name: 'Anna', email: 'anna@example.invalid', role: 'User' } }, userCounter: 0,
@@ -1144,7 +1188,7 @@ function setRoute(state, route) {
   if (mainTabs.some(([tab]) => tab === route)) state.tab = route;
   if (route.startsWith('playlist:')) state.playlistGenre = '';
   state.sheet = '';
-  state.scroll = 0;
+  state.scroll = state.albumScrollPositions.get(route) ?? 0;
 }
 
 function back(state) {
@@ -1367,7 +1411,10 @@ function applyAction(state, action, startJob) {
     if (key === 'reset-filters') state.artistSort = 'name';
     state.scroll = 0;
   }
-  if (key === 'album-sort') state.albumSort = id;
+  if (key === 'album-sort' && state.albumSort !== id) {
+    state.albumSort = id;
+    state.scroll = 0;
+  }
   if (key === 'transport' && state.current !== null) state.playing = !state.playing;
   if (key === 'next' && hasNextSong(state)) {
     if (state.mode === 'REPEAT_ONE' && state.current !== null) playTrack(state, state.queueIndex);
@@ -1540,7 +1587,8 @@ function applyForm(state, form, startJob) {
   }
 }
 
-function createPhone(panel, state) {
+function createPhone(panel, regularState) {
+  let state = regularState;
   panel.insertAdjacentHTML('beforeend', `
     <div class="phone-content d-flex flex-column flex-grow-1"></div>
     <section class="offcanvas offcanvas-bottom player-panel" tabindex="-1" aria-label="Now Playing"></section>
@@ -1550,7 +1598,7 @@ function createPhone(panel, state) {
   const playerOffcanvas = new bootstrap.Offcanvas(player, { scroll: true, backdrop: false });
   const sheetOffcanvas = new bootstrap.Offcanvas(sheet, { scroll: true });
   const activeSurface = () => state.route === 'now' ? player : base;
-  const scrollContainer = () => activeSurface().querySelector('.queue-list') ?? activeSurface().querySelector('.view');
+  const scrollContainer = () => activeSurface().querySelector('.queue-list, .library-scroll') ?? activeSurface().querySelector('.view');
   const notifications = document.createElement('div');
   notifications.className = 'toast-top-right toast-container';
   panel.append(notifications);
@@ -1654,12 +1702,14 @@ function createPhone(panel, state) {
     }
     if (!scan && state.jobs.get('scanning') === 'STARTED') return;
     state.jobs.set(type, 'STARTED');
+    const jobState = state;
     setTimeout(() => {
-      if (state.jobs.get(type) !== 'STARTED') return;
+      if (jobState.jobs.get(type) !== 'STARTED') return;
       const failed = simulatedFailures.has(type);
-      state.jobs.set(type, failed ? 'FAILED' : 'COMPLETE');
-      if (['login', 'install'].includes(state.route)) return;
-      notify(state, scan ? 'Scan Job' : 'Discovery Job', failed ? 'Failed!' : 'Complete!', failed ? 'error' : 'success');
+      jobState.jobs.set(type, failed ? 'FAILED' : 'COMPLETE');
+      if (['login', 'install'].includes(jobState.route)) return;
+      notify(jobState, scan ? 'Scan Job' : 'Discovery Job', failed ? 'Failed!' : 'Complete!', failed ? 'error' : 'success');
+      if (jobState !== state) return;
       if ((state.route === type || state.route === `admin-details:${type}:0`) && !state.sheet) {
         state.scroll = scrollContainer().scrollTop;
         render();
@@ -1669,7 +1719,28 @@ function createPhone(panel, state) {
     }, 1100);
   }
 
-  function render(focusAction = '', centerCurrentSong = false) {
+  function centerRow(scroller, row) {
+    if (!row) return;
+    const rowBounds = row.getBoundingClientRect();
+    const viewportBounds = scroller.getBoundingClientRect();
+    const header = scroller.querySelector(':scope > .topbar:has(> .topbar-back)');
+    const top = header?.getBoundingClientRect().bottom ?? viewportBounds.top;
+    scroller.scrollTop += (rowBounds.top + rowBounds.bottom - top - viewportBounds.bottom) / 2;
+  }
+
+  function updateCurrentSongButton(view, scroller, currentRow) {
+    view.querySelector('.queue-header').classList.toggle('scrolled', scroller.scrollTop > 0);
+    const button = view.querySelector('.scroll-to-current-song');
+    const row = currentRow?.getBoundingClientRect();
+    const viewport = scroller.getBoundingClientRect();
+    if (!row || (row.bottom > viewport.top && row.top < viewport.bottom)) {
+      button?.remove();
+    } else if (!button) {
+      view.insertAdjacentHTML('beforeend', '<span class="scroll-to-current-song"><button type="button" class="btn btn-outline-dark btn-sm" data-action="show-current-song">Show current song</button></span>');
+    }
+  }
+
+  function render(focusAction = '', centerCurrentSong = false, scrollToSimilarArtists = false) {
     panel.dataset.bsTheme = state.theme;
     panel.dataset.screen = state.route.split(':')[0];
     const label = panel.previousElementSibling;
@@ -1677,18 +1748,21 @@ function createPhone(panel, state) {
     label.innerHTML = `<span></span> ${state.theme === 'dark' ? 'Dark theme' : 'Light theme'}`;
     const surface = activeSurface();
     const previousView = surface.querySelector(':scope > .view');
-    const showHistory = state.route === 'library' && state.libraryTab === 'history';
-    if (showHistory && previousView?.dataset.libraryTab !== 'history') {
+    const samePreview = (previousView?.dataset.example ?? '') === state.truncationExample;
+    const showLibrary = state.route === 'library';
+    const showHistory = showLibrary && state.libraryTab === 'history';
+    if (showHistory && (!samePreview || previousView?.dataset.libraryTab !== 'history')) {
       state.history = { songs: state.playedSongs.slice(0, 300), totalCount: state.playedSongs.length + state.unloadedHistoryCount };
     }
     const screenChanged = surface === base && previousView !== null && previousView.dataset.route !== state.route;
-    const keepForm = previousView?.dataset.route === state.route && previousView.querySelector('form');
+    const keepForm = samePreview && previousView?.dataset.route === state.route && previousView.querySelector('form');
     const view = keepForm ? previousView : document.createElement('div');
     if (!keepForm) {
       view.className = surface === player ? 'view offcanvas-body' : 'view';
       view.dataset.route = state.route;
       view.dataset.screen = panel.dataset.screen;
-      if (showHistory) view.dataset.libraryTab = 'history';
+      if (showLibrary) view.dataset.libraryTab = state.libraryTab;
+      if (state.truncationExample) view.dataset.example = state.truncationExample;
       view.innerHTML = renderScreen(state);
     }
     const formSubmit = view.querySelector('form button[type="submit"]');
@@ -1704,7 +1778,7 @@ function createPhone(panel, state) {
       const biographyArtist = view.dataset.screen === 'bio' ? artists[Number(state.route.split(':')[1])] : undefined;
       base.insertAdjacentHTML('beforeend', bottomBar(state));
       artistList?.dispose();
-      artistList = mountArtistList(state, view);
+      artistList = showLibrary ? mountArtistList(state, view.querySelector('.library-scroll')) : undefined;
       disposeBiographyImage?.();
       disposeBiographyImage = biographyArtist ? mountBiographyImage(view, biographyArtist.biographyFaces) : undefined;
       disposeBiographyText?.();
@@ -1735,14 +1809,34 @@ function createPhone(panel, state) {
         render();
       });
     }
-    if (surface === base) artistList?.renderRange();
-    const currentRow = centerCurrentSong && scroller.querySelector('.track-row.current');
-    if (currentRow) {
-      const rowBounds = currentRow.getBoundingClientRect();
-      const viewportBounds = scroller.getBoundingClientRect();
-      scroller.scrollTop += rowBounds.top - viewportBounds.top + (rowBounds.height - viewportBounds.height) / 2;
-      state.scroll = scroller.scrollTop;
+    if (showLibrary && artistList && state.initialArtistScrollPending && scroller.clientHeight) {
+      artistList.centerCurrent();
+      state.initialArtistScrollPending = false;
     }
+    if (showLibrary) artistList?.renderRange();
+    if (view.dataset.screen === 'artist' && state.previewState === 'ready' && scroller.clientHeight &&
+        state.truncationExample !== 'example:artist-genres') {
+      const { route, albumScrollPositions } = state;
+      if (!albumScrollPositions.has(route)) {
+        centerRow(scroller, view.querySelector('.album-link.current'));
+      }
+      albumScrollPositions.set(route, scroller.scrollTop);
+      scroller.addEventListener('scroll', () => albumScrollPositions.set(route, scroller.scrollTop), { passive: true });
+    }
+    if (scroller.matches('.queue-list')) {
+      const currentRow = scroller.querySelector('.track-row.current');
+      if (centerCurrentSong) centerRow(scroller, currentRow);
+      const update = () => updateCurrentSongButton(view, scroller, currentRow);
+      scroller.addEventListener('scroll', update, { passive: true });
+      update();
+    }
+    if (scrollToSimilarArtists) {
+      const heading = view.querySelector('.similar-artists-grid')?.previousElementSibling;
+      if (heading) {
+        scroller.scrollTop += heading.getBoundingClientRect().top - view.querySelector('.topbar').getBoundingClientRect().bottom - 24;
+      }
+    }
+    state.scroll = scroller.scrollTop;
     showNotifications();
     syncOffcanvas();
     if (state.route === 'search' && (screenChanged || focusAction === 'tab:search') && !base.inert) {
@@ -1759,11 +1853,28 @@ function createPhone(panel, state) {
     const action = target.dataset.action;
     if (action === 'close-now') return playerOffcanvas.hide();
     if (action === 'dismiss') return sheetOffcanvas.hide();
+    if (action === 'show-current-song') {
+      const scroller = scrollContainer();
+      if (scroller.classList.contains('scroll-paused')) return;
+      scroller.classList.add('scroll-paused');
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!scroller.isConnected) return;
+        scroller.classList.remove('scroll-paused');
+        const row = scroller.querySelector('.track-row.current');
+        centerRow(scroller, row);
+        updateCurrentSongButton(scroller.parentElement, scroller, row);
+        state.scroll = scroller.scrollTop;
+      }));
+      return;
+    }
     if (action === 'copy-key') {
+      const copyState = state;
       navigator.clipboard.writeText('pony-demo-key').then(
-        () => notify(state, 'Generate API Key', 'OpenSubsonic API key has been copied to the clipboard.'),
-        () => notify(state, 'Generate API Key', 'OpenSubsonic API key could not be copied to clipboard.', 'error'),
-      ).then(showNotifications);
+        () => notify(copyState, 'Generate API Key', 'OpenSubsonic API key has been copied to the clipboard.'),
+        () => notify(copyState, 'Generate API Key', 'OpenSubsonic API key could not be copied to clipboard.', 'error'),
+      ).then(() => {
+        if (copyState === state) showNotifications();
+      });
       return;
     }
     const startRoute = state.route;
@@ -1821,8 +1932,26 @@ function createPhone(panel, state) {
     }
   });
 
-  render();
-  return { panel, state, render };
+  function openPreview(screen, example = '') {
+    const { theme, previewState } = state;
+    const exampleQueue = example === 'example:queue-summary' ? seededTracks.slice(0, 23) : undefined;
+    const nextState = example ? demoState(theme, exampleQueue) : regularState;
+    if (nextState !== state) notifications.replaceChildren();
+    state = nextState;
+    state.theme = theme;
+    state.previewState = previewState;
+    state.truncationExample = example;
+
+    const library = screen === 'library' || screen.startsWith('library:');
+    const route = library ? 'library' : screen;
+    if (route === 'search' && !state.query) state.query = artists[firstArtistWithAlbums].name;
+    if (library) state.libraryTab = screen.split(':')[1] ?? 'artists';
+    if (example === 'example:artist-filter') state.artistFilter = `genre:${exampleGenre}`;
+    go(state, route, true);
+    render('', route === 'queue', example === 'example:similar-artists');
+  }
+
+  return { get state() { return state; }, openPreview, render };
 }
 
 const phones = [createPhone(document.getElementById('dark-phone'), demoState(phoneLayout.matches ? preferredTheme() : 'dark')), createPhone(document.getElementById('light-phone'), demoState('light'))];
@@ -1832,24 +1961,20 @@ phoneLayout.addEventListener('change', event => {
 });
 
 const reviewTabs = document.getElementById('review-tabs');
+const screenOptions = screens => screens.map(([route, label]) => `<option value="${route}">${label}</option>`).join('');
 reviewTabs.innerHTML = `${demoScreens.map(([route, label]) => `<button type="button" data-review="${route}" aria-pressed="false">${label}</button>`).join('')}
-  <select id="review-screen" aria-label="Additional screens"><option value="">More screens</option>${moreScreens.map(([route, label]) => `<option value="${route}">${label}</option>`).join('')}</select>
+  <select id="review-screen" aria-label="Additional screens"><option value="">More screens</option><optgroup label="Truncation examples">${screenOptions(truncationExamples)}</optgroup>${screenOptions(moreScreens)}</select>
   <label class="review-state">State <select id="review-state"><option value="ready">Ready</option><option value="loading">Loading</option><option value="error">Error</option></select></label>`;
 const reviewScreen = document.getElementById('review-screen');
 const reviewState = document.getElementById('review-state');
 reviewState.value = previewState;
 
 function showBoth(example) {
-  const library = example === 'library' || example.startsWith('library:');
-  const route = library ? 'library' : example;
+  const truncationExample = truncationExamples.find(([screen]) => screen === example);
+  const screen = truncationExample?.[2] ?? example;
   for (const button of reviewTabs.querySelectorAll('[data-review]')) button.setAttribute('aria-pressed', String(button.dataset.review === example));
-  reviewScreen.value = moreScreens.some(([screen]) => screen === example) ? example : '';
-  for (const { state, render } of phones) {
-    if (route === 'search' && !state.query) state.query = artists[firstArtistWithAlbums].name;
-    if (library) state.libraryTab = example.split(':')[1] ?? 'artists';
-    go(state, route, true);
-    render('', route === 'queue');
-  }
+  reviewScreen.value = truncationExample || moreScreens.some(([screen]) => screen === example) ? example : '';
+  for (const phone of phones) phone.openPreview(screen, truncationExample?.[0]);
 }
 
 reviewTabs.addEventListener('click', event => {
@@ -1866,7 +1991,7 @@ reviewState.addEventListener('change', () => {
 });
 
 const previewScreen = previewParams.get('screen');
-if ([...demoScreens, ...moreScreens].some(([screen]) => screen === previewScreen)) {
+if ([...demoScreens, ...moreScreens, ...truncationExamples].some(([screen]) => screen === previewScreen)) {
   showBoth(previewScreen);
 } else {
   showBoth(['loading', 'error', 'partial'].includes(historyStatus) ? 'library:history' : 'library');

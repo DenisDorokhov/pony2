@@ -39,22 +39,22 @@
               <span class="new-indicator">{{ 'shared.newLabel' | translate }}</span>
             }
           </div>
-          <div class="artist-metadata text-body-secondary mt-1">
-            <div class="d-flex flex-wrap align-items-center gap-1">
-              @if (countryCode) {
-                <a class="metadata-link d-inline-flex align-items-center gap-1" routerLink="/library/m" [queryParams]="{country: countryCode}">
-                  <span class="fi" [class]="'fi-' + countryCode"></span>
-                  {{ countryName }}
-                </a>
-              }
-              @for (genre of artistSongs.artist.genres; track genre.id) {
+          <div class="artist-metadata d-flex flex-wrap align-items-center column-gap-1 text-body-secondary mt-1">
+            @if (countryCode) {
+              <a class="metadata-link d-inline-flex align-items-center gap-1" routerLink="/library/m" [queryParams]="{country: countryCode}">
+                <span class="fi" [class]="'fi-' + countryCode"></span>
+                {{ countryName }}
+              </a>
+            }
+            @for (genre of artistSongs.artist.genres; track genre.id) {
+              <div class="artist-genre d-flex align-items-center gap-1 mw-100">
                 @if (countryCode || !$first) {
                   <span>·</span>
                 }
-                <a class="metadata-link" routerLink="/library/m" [queryParams]="{genre: genre.id}">{{ genre.name | ponyUnknownGenre }}</a>
-              }
-            </div>
-            <div>{{ 'library.album.counterHeader' | translate:{albumCount: artistSongs.albumSongs.length, songCount} }}</div>
+                <a class="metadata-link text-truncate" routerLink="/library/m" [queryParams]="{genre: genre.id}">{{ genre.name | ponyUnknownGenre }}</a>
+              </div>
+            }
+            <div class="w-100">{{ 'library.album.counterHeader' | translate:{albumCount: artistSongs.albumSongs.length, songCount} }}</div>
           </div>
         </div>
       </div>

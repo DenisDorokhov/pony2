@@ -69,7 +69,12 @@
 }
 
 .artist-metadata {
+  row-gap: 6px;
   font-size: 13px;
+}
+
+.artist-genre {
+  min-width: 0;
 }
 
 .metadata-link {

@@ -24,8 +24,12 @@
   }
 }
 
-.queue-heading p {
-  line-height: 1.25rem;
+.queue-heading {
+  min-width: 0;
+
+  p {
+    line-height: 1.25rem;
+  }
 }
 
 .playback-mode-button {
@@ -118,6 +122,10 @@ cdk-virtual-scroll-viewport {
   text-align: center;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+
+  .bi-volume-up-fill::before {
+    transform: translateX(0.25em);
+  }
 }
 
 .queue-song-label {

@@ -113,7 +113,8 @@ export class MobilePlaylistComponent implements OnInit {
   private updatePlaylistSongs(playlist: PlaylistSongs): void {
     const firstLoad = !this.playlistSongs;
     this.playlistSongs = playlist;
-    this.duration = formatDuration(playlist.songs.reduce((total, entry) => total + entry.song.duration, 0), this.translateService);
+    const durationSeconds = playlist.songs.reduce((total, entry) => total + entry.song.duration, 0);
+    this.duration = formatDuration(durationSeconds, this.translateService, 'compact');
     this.genreCounter = {};
     for (const entry of playlist.songs) {
       const genreId = entry.song.genreId;
