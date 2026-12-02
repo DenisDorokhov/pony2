@@ -48,7 +48,7 @@
         <div class="list-group">
           <div *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist">
             <a class="artist-row list-group-item border-0 text-decoration-none"
-               [routerLink]="['/library/m/artist', artist.id]">
+               [routerLink]="['/library/m/artist', artist.id]" [class.current]="artist.id === currentArtistId">
               <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
                                  [rounded]="!!artist.discoveryData?.avatarExternalImageUrl"></pony-image-loader>
               <div class="artist-label">

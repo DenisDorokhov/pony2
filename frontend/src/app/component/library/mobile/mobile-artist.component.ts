@@ -6,18 +6,21 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
 import {NgbActiveOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule} from '@ngx-translate/core';
+import {distinctUntilChanged, map} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {AlbumDiscoveryDataDto} from '../../../domain/library.dto';
 import {Album, Artist, ArtistSongs, Song} from '../../../domain/library.model';
 import {UnknownAlbumPipe} from '../../../pipe/unknown-album.pipe';
 import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
 import {UnknownGenrePipe} from '../../../pipe/unknown-genre.pipe';
+import {PlaybackState} from '../../../service/audio-player.service';
 import {CountryService} from '../../../service/country.service';
 import {InstallationService} from '../../../service/installation.service';
 import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
 import {AlbumSortingOrder} from '../../../service/library.service';
 import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
+import {PlaybackService} from '../../../service/playback.service';
 import {shouldShowNewIndicator} from '../../../utils/indicator.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
@@ -45,6 +48,7 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   private readonly installationService = inject(InstallationService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly scrollRestorationService = inject(MobileScrollRestorationService);
+  private readonly playbackService = inject(PlaybackService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -58,7 +62,7 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   @Input() sort = AlbumSortingOrder.YEAR_DESCENDING;
   @Input() likeCount = 0;
   @Input() likedAndTopSongs: Song[] = [];
-  @Input() artistScrollOffset = 0;
+  @Input() artistScrollOffset: number | undefined;
 
   @Output() sortChange = new EventEmitter<AlbumSortingOrder>();
   @Output() artistScrollOffsetChange = new EventEmitter<number>();
@@ -77,9 +81,20 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   protected countryCode: string | undefined;
   protected countryName: string | undefined;
   protected songCount = 0;
+  protected currentAlbumId: string | undefined;
   protected topTrackActionSong: Song | undefined;
 
   ngOnInit(): void {
+    this.playbackService.observePlaybackEvent().pipe(
+      map(({state, song}) => {
+        if (state === PlaybackState.LOADING || state === PlaybackState.PLAYING || state === PlaybackState.PAUSED) {
+          return song?.album.id;
+        }
+        return undefined;
+      }),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(albumId => this.currentAlbumId = albumId);
     this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(status => {
       this.discoveryEnabled = status?.discoveryEnabled !== false;
     });
@@ -100,11 +115,24 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   private restoreScrollPosition(): void {
     this.scrollRestore?.destroy();
     this.scrollRestore = this.artistSongs ? afterNextRender({
-      write: () => {
+      earlyRead: () => this.scrollRestorationService.restoreOffset() ?? this.artistScrollOffset ?? this.initialAlbumScrollOffset(),
+      write: offset => {
         this.scrollRestore = undefined;
-        this.scrollElement.nativeElement.scrollTop = this.scrollRestorationService.restoreOffset() ?? this.artistScrollOffset;
+        this.scrollElement.nativeElement.scrollTop = offset;
       },
+      read: () => this.saveScrollPosition(),
     }, {injector: this.injector}) : undefined;
+  }
+
+  private initialAlbumScrollOffset(): number {
+    const scroller = this.scrollElement.nativeElement;
+    const album = scroller.querySelector('.album-link.current');
+    if (!album) {
+      return 0;
+    }
+    const rect = album.getBoundingClientRect();
+    const albumCenter = scroller.scrollTop + rect.top - scroller.getBoundingClientRect().top + rect.height / 2;
+    return Math.max(0, albumCenter - scroller.clientHeight / 2);
   }
 
   ngOnDestroy(): void {

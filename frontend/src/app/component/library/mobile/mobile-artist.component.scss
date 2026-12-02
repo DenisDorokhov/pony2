@@ -161,6 +161,11 @@
   color: var(--bs-body-color);
   text-decoration: none;
 
+  &.current {
+    background-color: var(--color-current-item-background);
+    box-shadow: 0 0 0 5px var(--color-current-item-background);
+  }
+
   &:focus-visible, &:active {
     background-color: var(--bs-secondary-bg);
     box-shadow: 0 0 0 5px var(--bs-secondary-bg);

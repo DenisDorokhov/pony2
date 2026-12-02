@@ -5,16 +5,18 @@ import {RouterLink} from '@angular/router';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {NgbActiveOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {combineLatest} from 'rxjs';
+import {combineLatest, distinctUntilChanged, map} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {ScanStatisticsDto} from '../../../domain/library.dto';
 import {Artist, Genre} from '../../../domain/library.model';
 import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
+import {PlaybackState} from '../../../service/audio-player.service';
 import {CountryService} from '../../../service/country.service';
 import {InstallationService} from '../../../service/installation.service';
 import {LibraryScanService} from '../../../service/library-scan.service';
 import {ArtistSortingOrder, LibraryService} from '../../../service/library.service';
 import {MobileOverlayService} from '../../../service/mobile-overlay.service';
+import {PlaybackService} from '../../../service/playback.service';
 import {shouldShowNewIndicator} from '../../../utils/indicator.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
@@ -48,6 +50,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly countryService = inject(CountryService);
   private readonly installationService = inject(InstallationService);
+  private readonly playbackService = inject(PlaybackService);
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -67,6 +70,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   private sortingOrder = ArtistSortingOrder.NAME_ASCENDING;
   private scrollOffset = 0;
   private scrollRestoreFrame: number | undefined;
+  private initialScrollPending = true;
   private _active = true;
   private pendingFilter: string | undefined;
 
@@ -77,6 +81,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   protected countryOptions: ArtistFilterOption[] = [];
   protected selectedFilter: ArtistFilterOption | undefined;
   protected filteredArtists: Artist[] = [];
+  protected currentArtistId: string | undefined;
   protected draftFilterId = ALL_ARTISTS;
   protected draftSortingOrder = ArtistSortingOrder.NAME_ASCENDING;
 
@@ -109,6 +114,16 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   ngOnInit(): void {
+    this.playbackService.observePlaybackEvent().pipe(
+      map(({state, song}) => {
+        if (state === PlaybackState.LOADING || state === PlaybackState.PLAYING || state === PlaybackState.PAUSED) {
+          return song?.album.artist.id;
+        }
+        return undefined;
+      }),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(artistId => this.currentArtistId = artistId);
     combineLatest([this.libraryService.observeArtists(), this.libraryService.observeGenres()])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -300,6 +315,14 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
       this.scrollRestoreFrame = undefined;
       if (this.active && this.artistScroll.getElementRef().nativeElement.clientHeight) {
         this.viewport.checkViewportSize();
+        if (this.initialScrollPending) {
+          this.initialScrollPending = false;
+          const index = this.filteredArtists.findIndex(artist => artist.id === this.currentArtistId);
+          if (index >= 0) {
+            const rowCenter = this.viewport.measureViewportOffset() + (index + 0.5) * this.rowHeight;
+            this.scrollOffset = Math.max(0, rowCenter - this.viewport.getViewportSize() / 2);
+          }
+        }
         this.viewport.scrollToOffset(this.scrollOffset);
       }
     });

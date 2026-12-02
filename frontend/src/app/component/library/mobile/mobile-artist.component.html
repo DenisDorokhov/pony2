@@ -99,7 +99,7 @@
       <ul class="album-grid">
         @for (album of artistSongs.albumSongs; track album.album.id) {
           <li class="album-tile">
-            <a class="album-link" [routerLink]="['/library/m/album', album.album.id]">
+            <a class="album-link" [routerLink]="['/library/m/album', album.album.id]" [class.current]="album.album.id === currentAlbumId">
               <pony-image-loader [url]="album.album.largeArtworkUrl" />
               <span class="album-label">
                 <strong class="album-title">{{ album.album.name | ponyUnknownAlbum }}</strong>

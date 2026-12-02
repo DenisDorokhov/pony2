@@ -33,7 +33,7 @@ export class MobileArtistRouteComponent implements OnInit {
   protected navigationId = 0;
   protected loadingState = LoadingState.LOADING;
   protected sort = AlbumSortingOrder.YEAR_DESCENDING;
-  protected artistScrollOffset = 0;
+  protected artistScrollOffset: number | undefined;
   protected likedAndTopSongs: Song[] = [];
   protected likeCount = 0;
 
@@ -97,7 +97,7 @@ export class MobileArtistRouteComponent implements OnInit {
         return EMPTY;
       }
       this.loadingState = LoadingState.LOADING;
-      this.artistScrollOffset = 0;
+      this.artistScrollOffset = undefined;
       this.artistSongs = undefined;
       this.albumSongs = undefined;
       this.selectedSongId = null;

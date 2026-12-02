@@ -78,6 +78,10 @@
   background: transparent;
   -webkit-tap-highlight-color: transparent;
 
+  &.current {
+    background-color: var(--color-current-item-background);
+  }
+
   &:active {
     background-color: var(--bs-secondary-bg);
   }
