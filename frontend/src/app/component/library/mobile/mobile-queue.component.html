@@ -74,11 +74,13 @@
   </div>
 </cdk-virtual-scroll-viewport>
 
-<span class="scroll-to-current-song" [hidden]="currentIndex < 0 || currentSongVisible">
-  <button type="button" class="btn btn-outline-dark btn-sm" (click)="showCurrentSong()">
-    {{ 'queue.scrollToCurrentSongButton' | translate }}
-  </button>
-</span>
+@if (currentIndex >= 0 && !currentSongVisible) {
+  <span class="scroll-to-current-song">
+    <button type="button" class="btn btn-outline-dark btn-sm" (click)="showCurrentSong()">
+      {{ 'queue.scrollToCurrentSongButton' | translate }}
+    </button>
+  </span>
+}
 
 @if (overlay.has('queue-song-actions') && songActions; as selection) {
   <ng-template ponyMobilePanel="queue-song-actions" let-panel>

@@ -36,11 +36,13 @@
 
   </cdk-virtual-scroll-viewport>
   <div class="modal-footer" [hidden]="queue.length < 1">
-    <span class="scroll-to-current-song">
-      <button [hidden]="currentSongShown" (click)="showCurrentSong()" type="button" class="btn btn-outline-dark btn-sm">
-        {{ 'queue.scrollToCurrentSongButton' | translate }}
-      </button>
-    </span>
+    @if (queue.length > 0 && !currentSongShown) {
+      <span class="scroll-to-current-song">
+        <button (click)="showCurrentSong()" type="button" class="btn btn-outline-dark btn-sm">
+          {{ 'queue.scrollToCurrentSongButton' | translate }}
+        </button>
+      </span>
+    }
     <small>
       {{
       'queue.sizeLabel' | translate:{ songCount: queue.length, duration }
