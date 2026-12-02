@@ -69,8 +69,8 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   private artists: Artist[] = [];
   private sortingOrder = ArtistSortingOrder.NAME_ASCENDING;
   private scrollOffset = 0;
-  private scrollRestoreFrame: number | undefined;
-  private initialScrollPending = true;
+  private scrollRestoreTimeout: ReturnType<typeof setTimeout> | undefined;
+  private scrollToCurrentArtistPending = true;
   private _active = true;
   private pendingFilter: string | undefined;
 
@@ -155,9 +155,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   ngOnDestroy(): void {
-    if (this.scrollRestoreFrame !== undefined) {
-      cancelAnimationFrame(this.scrollRestoreFrame);
-    }
+    clearTimeout(this.scrollRestoreTimeout);
   }
 
   protected trackByArtist(_: number, artist: Artist): string {
@@ -183,9 +181,17 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   protected applyFilters(panel: NgbActiveOffcanvas): void {
-    this.selectFilter(this.draftFilterId);
-    this.libraryService.updateArtistSortingOrder(this.draftSortingOrder);
-    this.resetScrollPosition();
+    const filterChanged = this.draftFilterId !== this.selectedFilter?.id;
+    const sortingChanged = this.draftSortingOrder !== this.sortingOrder;
+    if (filterChanged || sortingChanged) {
+      this.selectFilter(this.draftFilterId);
+      this.libraryService.updateArtistSortingOrder(this.draftSortingOrder);
+      if (filterChanged || this.draftSortingOrder !== ArtistSortingOrder.MODIFICATION_DESCENDING) {
+        this.scrollToCurrentArtist();
+      } else {
+        this.resetScrollPosition();
+      }
+    }
     panel.close();
   }
 
@@ -197,7 +203,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
 
   protected clearFilter(): void {
     this.selectFilter(ALL_ARTISTS);
-    this.resetScrollPosition();
+    this.scrollToCurrentArtist();
   }
 
   private reloadFilterOptions(genres: Genre[]): void {
@@ -281,7 +287,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
     }
     this.pendingFilter = undefined;
     this.selectFilter(id);
-    this.resetScrollPosition();
+    this.scrollToCurrentArtist();
     return true;
   }
 
@@ -303,29 +309,37 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   private resetScrollPosition(): void {
+    this.scrollToCurrentArtistPending = false;
     this.scrollOffset = 0;
     this.viewport.scrollToOffset(0);
     this.restoreScrollPosition();
   }
 
+  private scrollToCurrentArtist(): void {
+    this.scrollToCurrentArtistPending = true;
+    this.restoreScrollPosition();
+  }
+
   private restoreScrollPosition(): void {
-    if (this.scrollRestoreFrame !== undefined) {
-      cancelAnimationFrame(this.scrollRestoreFrame);
-    }
-    this.scrollRestoreFrame = requestAnimationFrame(() => {
-      this.scrollRestoreFrame = undefined;
+    clearTimeout(this.scrollRestoreTimeout);
+    this.scrollRestoreTimeout = setTimeout(() => {
       if (this.active && this.artistScroll.getElementRef().nativeElement.clientHeight) {
         this.viewport.checkViewportSize();
-        if (this.initialScrollPending) {
-          this.initialScrollPending = false;
-          const index = this.filteredArtists.findIndex(artist => artist.id === this.currentArtistId);
-          if (index >= 0) {
-            const rowCenter = this.viewport.measureViewportOffset() + (index + 0.5) * this.rowHeight;
-            this.scrollOffset = Math.max(0, rowCenter - this.viewport.getViewportSize() / 2);
-          }
+        if (this.scrollToCurrentArtistPending) {
+          this.scrollToCurrentArtistPending = false;
+          this.scrollOffset = this.currentArtistScrollOffset();
         }
         this.viewport.scrollToOffset(this.scrollOffset);
       }
-    });
+    }, 10);
+  }
+
+  private currentArtistScrollOffset(): number {
+    const index = this.filteredArtists.findIndex(artist => artist.id === this.currentArtistId);
+    if (index < 0) {
+      return 0;
+    }
+    const offset = this.viewport.measureViewportOffset() + index * this.rowHeight - this.viewport.getViewportSize() / 2 + this.rowHeight / 2;
+    return Math.max(0, offset);
   }
 }
