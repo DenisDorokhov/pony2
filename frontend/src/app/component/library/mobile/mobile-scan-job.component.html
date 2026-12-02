@@ -1,0 +1,72 @@
+@if (job; as scanJob) {
+  <dl class="scan-job">
+    @if (scanJob.creationDate) {
+      <dt>{{ 'shared.creationDateLabel' | translate }}</dt>
+      <dd>{{ scanJob.creationDate | date:('shared.dateTimeFormat' | translate) }}</dd>
+    }
+
+    @if (scanJob.updateDate) {
+      <dt>{{ 'shared.updateDateLabel' | translate }}</dt>
+      <dd>{{ scanJob.updateDate | date:('shared.dateTimeFormat' | translate) }}</dd>
+    }
+
+    <dt>{{ 'scanJob.statusLabel' | translate }}</dt>
+    <dd class="job-status" [attr.data-status]="scanJob.status">{{ scanJob.status }}</dd>
+
+    <dt>{{ 'scanJob.targetPathsLabel' | translate }}</dt>
+    <dd>
+      @for (path of scanJob.targetPaths; track $index) {
+        <div>{{ path }}</div>
+      }
+    </dd>
+
+    @if (scanJob.logMessage; as message) {
+      <dt>{{ 'scanJob.logMessageLabel' | translate }}</dt>
+      <dd>
+        <span class="log-level" [attr.data-level]="message.level">[{{ message.level }}]</span> {{ message.text }}
+        @if (exception) {
+          <pre class="mt-2 mb-0">{{ exception }}</pre>
+        }
+      </dd>
+    }
+
+    @if (scanJob.scanResult; as result) {
+      @if (result.failedPaths.length) {
+        <dt>{{ 'scanJob.failedPathsLabel' | translate }}</dt>
+        <dd>
+          @for (path of result.failedPaths | slice:0:10; track $index) {
+            <div>{{ path }}</div>
+          }
+          @if (result.failedPaths.length > 10) {
+            <div>{{ 'scanJob.moreFailedPathsLabel' | translate }}</div>
+          }
+        </dd>
+      }
+
+      <dt>{{ 'scanJob.processedAudioFilesLabel' | translate }}</dt>
+      <dd>{{ result.processedAudioFileCount }}</dd>
+
+      <dt>{{ 'scanJob.scanResultLabel' | translate }}</dt>
+      <dd>{{ updates || ('scanJob.noUpdatesLabel' | translate) }}</dd>
+
+      <dt>{{ 'scanJob.countsLabel' | translate }}</dt>
+      <dd>{{ 'scanJob.counts' | translate:{
+        artistCount: result.artistCount,
+        albumCount: result.albumCount,
+        songCount: result.songCount,
+        artworkCount: result.artworkCount,
+        genreCount: result.genreCount,
+      } }}</dd>
+
+      <dt>{{ 'scanJob.durationLabel' | translate }}</dt>
+      <dd>{{ duration }}</dd>
+
+      <dt>{{ 'scanJob.sizeLabel' | translate }}</dt>
+      <dd>{{ songSize }}</dd>
+    }
+  </dl>
+} @else if (job === null) {
+  <pony-error-indicator />
+} @else {
+  <pony-loading-indicator />
+}

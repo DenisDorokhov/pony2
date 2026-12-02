@@ -41,6 +41,7 @@ export class MobileLibraryComponent implements OnInit {
 
   protected section = '';
   protected settingsChild = '';
+  protected settingsBack: {path?: string; label: string} | undefined;
   protected requestedArtistFilter: string | undefined;
 
   protected get isLibrarySection(): boolean {
@@ -77,11 +78,17 @@ export class MobileLibraryComponent implements OnInit {
   private readRoute(): void {
     const child = this.route.snapshot.firstChild;
     this.section = child?.url[0]?.path ?? '';
-    this.settingsChild = this.section === 'settings' ? (child?.firstChild?.url[0]?.path ?? '') : '';
+    const settingsRoute = this.section === 'settings' ? child?.firstChild : undefined;
+    this.settingsChild = settingsRoute?.url[0]?.path ?? (settingsRoute?.firstChild ? 'system' : '');
+    this.settingsBack = settingsRoute?.firstChild?.data['settingsBack'];
     if (this.section === 'settings') {
-      afterNextRender({
-        write: () => this.settingsScroll?.nativeElement.scrollTo({top: this.settingsChild ? 0 : this.settingsMenuOffset}),
-      }, {injector: this.injector});
+      const currentPath = this.router.url.split(/[?#]/, 1)[0];
+      const previousPath = this.router.lastSuccessfulNavigation()?.previousNavigation?.finalUrl?.toString().split(/[?#]/, 1)[0];
+      if (currentPath !== previousPath) {
+        afterNextRender({
+          write: () => this.settingsScroll?.nativeElement.scrollTo({top: this.settingsChild ? 0 : this.settingsMenuOffset}),
+        }, {injector: this.injector});
+      }
     }
     if (this.section === '') {
       const params = this.route.snapshot.queryParamMap;

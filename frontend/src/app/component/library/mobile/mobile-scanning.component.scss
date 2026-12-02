@@ -1,0 +1,53 @@
+.scan-progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.scan-action {
+  min-height: 44px;
+}
+
+.scan-jobs {
+  overflow-anchor: none;
+  table-layout: fixed;
+
+  td {
+    height: 5rem;
+  }
+}
+
+.scan-job-status[data-status='STARTED'] {
+  color: var(--color-status-info);
+}
+
+.scan-job-status[data-status='COMPLETE'] {
+  color: var(--color-status-success);
+}
+
+.scan-job-status[data-status='FAILED'] {
+  color: var(--color-status-danger);
+}
+
+.scan-job-status[data-status='INTERRUPTED'] {
+  color: var(--color-status-warning);
+}
+
+.job-details {
+  width: 60px;
+}
+
+.details-button, .page-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.details-button {
+  border: 0;
+  --bs-btn-bg: transparent;
+  --bs-btn-disabled-bg: transparent;
+}

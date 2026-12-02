@@ -1,0 +1,28 @@
+.scan-job {
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+
+  dd {
+    margin-bottom: 1rem;
+  }
+
+  pre {
+    white-space: pre-wrap;
+  }
+}
+
+.job-status[data-status='STARTED'] {
+  color: var(--color-status-info);
+}
+
+.job-status[data-status='COMPLETE'], .log-level[data-level='INFO'] {
+  color: var(--color-status-success);
+}
+
+.job-status[data-status='FAILED'], .log-level[data-level='ERROR'] {
+  color: var(--color-status-danger);
+}
+
+.job-status[data-status='INTERRUPTED'], .log-level[data-level='WARN'] {
+  color: var(--color-status-warning);
+}

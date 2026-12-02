@@ -174,7 +174,7 @@ export class LibraryScanService {
     );
   }
 
-  private getScanJob(id: string): Observable<ScanJobDto> {
+  getScanJob(id: string): Observable<ScanJobDto> {
     return this.httpClient.get<ScanJobDto>('/api/admin/library/scanJobs/' + id);
   }
 

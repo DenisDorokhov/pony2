@@ -1,0 +1,150 @@
+<dl class="scan-progress mb-3">
+  <dt>{{ 'scanning.statusLabel' | translate }}</dt>
+  <dd class="mb-0 text-truncate">
+    @if (scanJobProgressLoadingState === LoadingState.LOADING) {
+      {{ 'scanning.scanJobProgress.startingLabel' | translate }}
+    } @else if (scanJobProgressLoadingState === LoadingState.ERROR) {
+      {{ 'scanning.scanJobProgress.errorLabel' | translate }}
+    } @else {
+      @if (!scanJobProgress) {
+        {{ 'scanning.scanJobProgress.inactiveLabel' | translate }}
+      } @else {
+        @switch (scanJobProgress.scanProgress?.stepDescriptor?.step) {
+          @case (Step.FULL_SEARCHING_MEDIA) {
+            {{ 'scanning.scanJobProgress.searchingMediaLabel' | translate }}
+          }
+          @case (Step.FULL_CLEANING_SONGS) {
+            @if (scanJobProgress.scanProgress?.value) {
+              {{ 'scanning.scanJobProgress.cleaningSongsWithPercentageLabel' | translate:{percentage: scanProgressPercentage} }}
+            } @else {
+              {{ 'scanning.scanJobProgress.cleaningSongsLabel' | translate }}
+            }
+          }
+          @case (Step.FULL_CLEANING_ARTWORKS) {
+            @if (scanJobProgress.scanProgress?.value) {
+              {{ 'scanning.scanJobProgress.cleaningArtworksWithPercentageLabel' | translate:{percentage: scanProgressPercentage} }}
+            } @else {
+              {{ 'scanning.scanJobProgress.cleaningArtworksLabel' | translate }}
+            }
+          }
+          @case (Step.FULL_IMPORTING) {
+            @if (scanJobProgress.scanProgress?.value) {
+              {{ 'scanning.scanJobProgress.importingWithPercentageLabel' | translate:{percentage: scanProgressPercentage} }}
+            } @else {
+              {{ 'scanning.scanJobProgress.importingLabel' | translate }}
+            }
+          }
+          @case (Step.FULL_SEARCHING_ARTWORKS) {
+            @if (scanJobProgress.scanProgress?.value) {
+              {{ 'scanning.scanJobProgress.searchingArtworksWithPercentageLabel' | translate:{percentage: scanProgressPercentage} }}
+            } @else {
+              {{ 'scanning.scanJobProgress.searchingArtworksLabel' | translate }}
+            }
+          }
+          @case (Step.FULL_CLEANING_ARTIST_GENRES) {
+            @if (scanJobProgress.scanProgress?.value) {
+              {{ 'scanning.scanJobProgress.cleaningArtistGenresWithPercentageLabel' | translate:{percentage: scanProgressPercentage} }}
+            } @else {
+              {{ 'scanning.scanJobProgress.cleaningArtistGenresLabel' | translate }}
+            }
+          }
+          @default {
+            {{ 'scanning.scanJobProgress.preparingLabel' | translate }}
+          }
+        }
+      }
+    }
+  </dd>
+  <dt>{{ 'scanning.progressLabel' | translate }}</dt>
+  <dd class="mb-0">
+    <div class="progress">
+      @if (scanProgressValue) {
+        <!-- We make sure here that progress bar animations don't intersect, that is why progress bars are separate. -->
+        @switch (scanJobProgress!.scanProgress!.stepDescriptor.step) {
+          @case (Step.FULL_CLEANING_SONGS) {
+            <div class="progress-bar" [style.width]="scanProgressValue + '%'"></div>
+          }
+          @case (Step.FULL_CLEANING_ARTWORKS) {
+            <div class="progress-bar" [style.width]="scanProgressValue + '%'"></div>
+          }
+          @case (Step.FULL_IMPORTING) {
+            <div class="progress-bar" [style.width]="scanProgressValue + '%'"></div>
+          }
+          @case (Step.FULL_SEARCHING_ARTWORKS) {
+            <div class="progress-bar" [style.width]="scanProgressValue + '%'"></div>
+          }
+          @case (Step.FULL_CLEANING_ARTIST_GENRES) {
+            <div class="progress-bar" [style.width]="scanProgressValue + '%'"></div>
+          }
+        }
+      } @else if (scanJobProgress) {
+        <div class="progress-bar progress-bar-striped progress-bar-animated"
+             [style.width]="'100%'"></div>
+      } @else {
+        <div class="progress-bar" [style.width]="'0'"></div>
+      }
+    </div>
+  </dd>
+</dl>
+<button type="button" class="btn btn-primary scan-action mb-3"
+        [disabled]="scanJobProgressLoadingState === LoadingState.LOADING || scanJobProgress" (click)="startScanJob()">
+  {{ 'scanning.startScanButton' | translate }}
+</button>
+
+<table class="table table-striped align-middle border small mb-3 scan-jobs">
+  <tbody>
+    @for (job of scanJobs; track job.id) {
+      <tr>
+        <td>
+          <div class="small text-body-secondary">{{ job.creationDate | date:('shared.dateTimeFormat' | translate) }}</div>
+          <div class="scan-job-status" [attr.data-status]="job.status">{{ job.status }}</div>
+          @if (job.logMessage; as message) {
+            <div class="text-truncate">{{ message.text }}</div>
+          }
+        </td>
+        <td class="job-details">
+          @if (job.status === ScanJobStatus.COMPLETE || job.status === ScanJobStatus.FAILED) {
+            <a class="btn btn-light details-button" [routerLink]="[job.id]" [info]="job"
+               [queryParams]="{page: currentPage && currentPage.pageIndex > 0 ? currentPage.pageIndex + 1 : null}"
+               queryParamsHandling="merge" [title]="'scanning.detailsButton' | translate">
+              <i class="bi bi-file-text"></i>
+            </a>
+          } @else {
+            <button type="button" class="btn btn-light details-button" [title]="'scanning.detailsButton' | translate" disabled>
+              <i class="bi bi-file-text"></i>
+            </button>
+          }
+        </td>
+      </tr>
+    }
+    @for (row of [].constructor(emptyScanJobRowCount); track $index) {
+      <tr>
+        <td>&nbsp;</td>
+        <td class="job-details">&nbsp;</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<div class="d-flex align-items-center justify-content-between gap-2">
+  <button type="button" class="btn btn-outline-dark page-button"
+          [title]="'shared.previousPageButton' | translate" [disabled]="(currentPage?.pageIndex ?? 0) === 0"
+          (click)="loadScanJobsPreviousPage()">
+    <i class="bi bi-chevron-left"></i>
+  </button>
+  @if (scanJobsLoadingState === LoadingState.LOADING) {
+    <pony-loading-indicator />
+  }
+  @if (scanJobsLoadingState === LoadingState.ERROR) {
+    <pony-error-indicator />
+  }
+  @if (scanJobsLoadingState === LoadingState.LOADED && currentPage) {
+    <span class="small">{{ 'shared.currentPageLabel' | translate:{pageIndex: currentPage.pageIndex + 1, totalPages: currentPage.totalPages} }}</span>
+  }
+  <button type="button" class="btn btn-outline-dark page-button"
+          [title]="'shared.nextPageButton' | translate"
+          [disabled]="(currentPage?.pageIndex ?? 0) >= ((currentPage?.totalPages ?? 0) - 1)"
+          (click)="loadScanJobsNextPage()">
+    <i class="bi bi-chevron-right"></i>
+  </button>
+</div>

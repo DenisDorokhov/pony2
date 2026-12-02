@@ -5,6 +5,8 @@ import {map} from 'rxjs';
 import {UserDto} from '../../../domain/user.dto';
 import {AuthenticationService} from '../../../service/authentication.service';
 import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
+import {MobileScanningComponent} from './mobile-scanning.component';
+import {MobileScanJobComponent} from './mobile-scan-job.component';
 
 export const mobileSystemSections = [
   {path: 'scanning', icon: 'binoculars-fill', label: 'library.toolbar.scanningButton'},
@@ -44,11 +46,16 @@ class MobileSystemEntryComponent {
 }
 
 export const mobileSystemRoute: Route = {
-  path: 'system',
+  path: '',
   canActivateChild: [canAccessSystem],
   children: [
-    {path: '', pathMatch: 'full', redirectTo: '/library/m/settings'},
-    ...mobileSystemSections.map(section => ({
+    {path: 'scanning', component: MobileScanningComponent, data: {settingsBack: {label: 'scanning.header'}}},
+    {
+      path: 'scanning/:scanJobId',
+      component: MobileScanJobComponent,
+      data: {settingsBack: {path: '/library/m/settings/scanning', label: 'scanJob.header'}},
+    },
+    ...mobileSystemSections.filter(section => section.path !== 'scanning').map(section => ({
       path: section.path,
       component: MobileSystemEntryComponent,
       data: {section},

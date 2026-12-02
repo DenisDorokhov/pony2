@@ -8,9 +8,10 @@
     </header>
   } @else if (section === 'settings') {
     <header class="mobile-header settings-topbar">
-      <a class="btn settings-back" routerLink="/library/m/settings">
+      <a class="btn settings-back" [routerLink]="settingsBack?.path ?? '/library/m/settings'"
+         [queryParamsHandling]="settingsBack?.path ? 'preserve' : ''">
         <i class="bi bi-chevron-left"></i>
-        {{ (settingsChild === 'system' ? 'mobile.system' : 'library.toolbar.settingsButton') | translate }}
+        {{ (settingsBack?.label ?? (settingsChild === 'system' ? 'mobile.system' : 'library.toolbar.settingsButton')) | translate }}
       </a>
     </header>
   }
