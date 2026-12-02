@@ -11,9 +11,6 @@
     <button type="button" class="btn btn-light icon-button mini-control" [disabled]="isLoading" (click)="playOrPause()">
       <ng-container [ngTemplateOutlet]="playIcon"/>
     </button>
-    <button type="button" class="btn btn-light icon-button mini-control" [disabled]="!hasNextSong" (click)="switchToNextSong()">
-      <i class="bi bi-skip-forward-fill"></i>
-    </button>
     <div class="progress mini-progress">
       <div class="progress-bar" [style.width.%]="(overlays.has('player') ? rangeProgress : progress) * 100"></div>
     </div>

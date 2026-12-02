@@ -4,7 +4,7 @@
   align-items: center;
   gap: 1px;
   margin-inline: 8px;
-  padding: 7px 10px 9px 4px;
+  padding: 7px 8px 9px 4px;
   overflow: hidden;
   border-radius: 10px;
   background: var(--bs-tertiary-bg);
@@ -69,8 +69,7 @@
   }
 
   &.mini-control {
-    width: 38px;
-    height: 38px;
+    flex-shrink: 0;
     font-size: 18px;
   }
 }
