@@ -13,7 +13,7 @@
 </div>
 
 <div #scroller class="table-scroller">
-  <table class="table table-borderless small">
+  <table class="table table-borderless align-middle small">
     <tbody>
       @for (log of logs; track log) {
         <tr>
@@ -22,18 +22,38 @@
               <time class="text-body-secondary" [attr.datetime]="log.date">{{ log.date | date:('shared.dateTimeFormat' | translate) }}</time>
               <span class="log-level {{ log.level }}">{{ log.level }}</span>
             </div>
-            <div>{{ log.text }}</div>
-            @if (log.exception !== undefined) {
-              <div class="exception" title="{{ log.exception }}">
-                <pre>{{ log.exception }}</pre>
-              </div>
-            }
+            <div class="text-truncate">{{ log.preview }}</div>
+          </td>
+          <td class="log-details">
+            <button type="button" class="btn btn-light details-button" [title]="'log.detailsButton' | translate"
+                    (click)="showDetails(log)">
+              <i class="bi bi-file-text"></i>
+            </button>
           </td>
         </tr>
       }
     </tbody>
   </table>
 </div>
+
+@if (detailsLog; as log) {
+  <ng-template [ponyMobilePanel]="detailsPanelName(log)" (panelOpened)="rememberDetails(log)" let-panel>
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title h5">{{ 'log.detailsButton' | translate }}</h2>
+      <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+    </div>
+    <div class="offcanvas-body">
+      <div class="d-flex flex-wrap gap-2 small">
+        <time class="text-body-secondary" [attr.datetime]="log.date">{{ log.date | date:('shared.dateTimeFormat' | translate) }}</time>
+        <span class="log-level {{ log.level }}">{{ log.level }}</span>
+      </div>
+      <div class="log-content">{{ log.text }}</div>
+      @if (log.exception !== undefined) {
+        <pre class="log-content exception">{{ log.exception }}</pre>
+      }
+    </div>
+  </ng-template>
+}
 
 <div class="row pagination-container">
   <div class="col prev-button-container">

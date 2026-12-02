@@ -1,0 +1,30 @@
+<label class="form-label">{{ label() | translate }}</label>
+<div class="json-value">
+  <pre><code [highlight]="preview()" language="json"></code></pre>
+  @if (value()) {
+    <span class="json-size text-body-secondary">{{ size() }}</span>
+    <button type="button" class="btn btn-outline-dark btn-sm details-button"
+            (click)="showDetails()">{{ 'discoveryTask.detailsButton' | translate }}</button>
+  }
+</div>
+
+@if (detailsValue(); as json) {
+  <ng-template [ponyMobilePanel]="panelName()" (panelOpened)="openedJson.set({taskId: taskId(), value: json})" let-panel>
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title h5">{{ detailsTitle() | translate }}</h2>
+      <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+    </div>
+    <div class="offcanvas-body">
+      <ng-template #jsonContent>
+        @for (part of parts(); track $index) {
+          @if (part.href) {
+            <a [class]="part.className" [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
+          } @else {
+            <span [class]="part.className">{{ part.text }}</span>
+          }
+        }
+      </ng-template>
+      <pre class="json-details"><code><ng-container [ngTemplateOutlet]="jsonContent" /></code></pre>
+    </div>
+  </ng-template>
+}

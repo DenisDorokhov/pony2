@@ -34,7 +34,7 @@ export function formatJsonParts(value: string): JsonPart[] {
       if (nextKind === SyntaxKind.ColonToken) {
         parts.push({text, className: 'hljs-attr'});
       } else {
-        parts.push(...linkify('"' + decoded + '"', 'hljs-string'));
+        parts.push(...linkifyJsonString(text, decoded));
       }
     } else {
       let className = '';
@@ -52,6 +52,29 @@ export function formatJsonParts(value: string): JsonPart[] {
     parts.push({text: formatted.slice(previousEnd), className: ''});
   }
   return parts;
+}
+
+function linkifyJsonString(text: string, decoded: string): JsonPart[] {
+  const className = 'hljs-string';
+  if (!text.includes('\\')) {
+    return linkify(text, className);
+  }
+  const parts = linkify('"' + decoded + '"', className);
+  let offset = 0;
+  return parts.map(part => {
+    const start = offset;
+    // Each JSON escape represents one UTF-16 code unit in the decoded string.
+    let remaining = part.text.length;
+    while (remaining > 0) {
+      if (text[offset] === '\\') {
+        offset += text[offset + 1] === 'u' ? 6 : 2;
+      } else {
+        offset++;
+      }
+      remaining--;
+    }
+    return {...part, text: text.slice(start, offset)};
+  });
 }
 
 function linkify(text: string, className: string): JsonPart[] {

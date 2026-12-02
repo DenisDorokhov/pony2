@@ -50,6 +50,15 @@ table {
     text-align: center;
   }
 
+  pony-loading-indicator, pony-error-indicator {
+    line-height: 1.25;
+  }
+
+  .prev-button-container, .next-button-container {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
   .next-button-container {
     text-align: right;
   }
@@ -67,19 +76,33 @@ table {
   color: var(--color-status-warning);
 }
 
-.exception {
-  margin-top: 12px;
-
-  pre {
-    margin-bottom: 0;
-    white-space: pre-wrap;
-  }
+.log-details {
+  width: 60px;
 }
 
-.page-button {
+.offcanvas-header .btn-close:focus:not(:focus-visible, :hover, :active) {
+  box-shadow: none;
+  opacity: var(--bs-btn-close-opacity);
+}
+
+.log-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.exception {
+  margin: 12px 0 0;
+}
+
+.page-button, .details-button {
   display: inline-grid;
   place-items: center;
   width: 44px;
   height: 44px;
   padding: 0;
+}
+
+.details-button {
+  border: 0;
+  --bs-btn-bg: transparent;
 }

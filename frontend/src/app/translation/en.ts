@@ -441,6 +441,7 @@ export default {
   },
   log: {
     header: 'Log',
+    detailsButton: 'Log Message',
     dateColumn: 'Date',
     levelColumn: 'Level',
     messageColumn: 'Message',

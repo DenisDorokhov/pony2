@@ -1,4 +1,6 @@
-import {Component, ElementRef, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, DestroyRef, effect, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {ActivatedRoute, ParamMap, Router} from '@angular/router';
 import {
   NgbDropdown,
   NgbDropdownItem,
@@ -12,8 +14,12 @@ import {LogMessageDto, LogMessagePageDto} from '../../../domain/library.dto';
 import {DatePipe} from '@angular/common';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
-import {Subscription} from 'rxjs';
+import {distinctUntilChanged, map, Subscription} from 'rxjs';
+import {MobileOverlayService} from '../../../service/mobile-overlay.service';
+import {MobilePanelDirective} from './mobile-panel.directive';
 import Level = LogMessageDto.Level;
+
+const LOG_DETAILS_PREFIX = 'log-details-';
 
 class LogWithException implements LogMessageDto {
 
@@ -24,6 +30,7 @@ class LogWithException implements LogMessageDto {
   arguments!: string[];
   text!: string;
   exception?: string;
+  readonly preview: string;
 
   constructor(log: LogMessageDto) {
     this.id = log.id;
@@ -33,12 +40,15 @@ class LogWithException implements LogMessageDto {
     this.arguments = log.arguments;
     this.text = log.text;
     this.exception = LogMessageDto.extractException(log);
+    const [firstLine, ...remainingLines] = log.text.split(/\r\n|\r|\n/);
+    const hasMore = this.exception || remainingLines.some(line => line.trim());
+    this.preview = hasMore ? firstLine + '…' : firstLine;
   }
 }
 
 @Component({
   imports: [TranslateModule, DatePipe, ErrorIndicatorComponent, LoadingIndicatorComponent, NgbDropdownToggle, NgbDropdownMenu,
-    NgbDropdownItem, NgbDropdown],
+    NgbDropdownItem, NgbDropdown, MobilePanelDirective],
   selector: 'pony-mobile-log',
   templateUrl: './mobile-log.component.html',
   styleUrls: ['./mobile-log.component.scss']
@@ -46,6 +56,10 @@ class LogWithException implements LogMessageDto {
 export class MobileLogComponent implements OnInit, OnDestroy {
 
   private readonly logService = inject(LogService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly overlay = inject(MobileOverlayService);
 
   readonly LoadingState = LoadingState;
 
@@ -60,9 +74,57 @@ export class MobileLogComponent implements OnInit, OnDestroy {
   @ViewChild('scroller') containerElement!: ElementRef;
 
   private pageSubscription: Subscription | undefined;
+  private detailsSnapshot: LogWithException | undefined;
+  private readonly openingDetails = signal(false);
+  private readonly pageLoaded = signal(false);
+
+  constructor() {
+    effect(() => this.removeMissingDetailsFragment());
+  }
+
+  protected get detailsLog(): LogWithException | undefined {
+    if (this.detailsSnapshot && this.overlay.has(this.detailsPanelName(this.detailsSnapshot))) {
+      return this.detailsSnapshot;
+    }
+    return this.logs.find(log => this.overlay.has(this.detailsPanelName(log)));
+  }
+
+  protected detailsPanelName(log: LogWithException): string {
+    return LOG_DETAILS_PREFIX + log.id;
+  }
+
+  protected rememberDetails(log: LogWithException): void {
+    this.detailsSnapshot = log;
+  }
+
+  protected async showDetails(log: LogWithException): Promise<void> {
+    if (this.openingDetails() || this.router.currentNavigation()) {
+      return;
+    }
+    this.openingDetails.set(true);
+    const previous = this.detailsSnapshot;
+    this.rememberDetails(log);
+    try {
+      if (!await this.overlay.show(this.detailsPanelName(log))) {
+        this.detailsSnapshot = previous;
+      }
+    } finally {
+      this.openingDetails.set(false);
+    }
+  }
 
   ngOnInit(): void {
-    this.loadPage();
+    this.route.queryParamMap.pipe(
+      map(params => ({
+        pageIndex: this.getPageIndex(params),
+        minLevel: this.logLevels.find(level => level === params.get('minLevel')) ?? Level.INFO
+      })),
+      distinctUntilChanged((a, b) => a.pageIndex === b.pageIndex && a.minLevel === b.minLevel),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(({pageIndex, minLevel}) => {
+      this.minLevel = minLevel;
+      this.loadPage(pageIndex, this.page?.pageSize);
+    });
   }
 
   ngOnDestroy(): void {
@@ -70,6 +132,7 @@ export class MobileLogComponent implements OnInit, OnDestroy {
   }
 
   private loadPage(pageIndex = 0, pageSize = 30) {
+    this.pageLoaded.set(false);
     this.pageSubscription?.unsubscribe();
     this.pageSubscription = this.logService.getLog(
       this.minLevel,
@@ -80,6 +143,7 @@ export class MobileLogComponent implements OnInit, OnDestroy {
         this.page = page;
         this.containerElement.nativeElement.scrollTop = 0;
         this.loadingState = page.totalPages > 0 ? LoadingState.LOADED : LoadingState.EMPTY;
+        this.pageLoaded.set(true);
       },
       error: () => {
         this.loadingState = LoadingState.ERROR;
@@ -87,20 +151,62 @@ export class MobileLogComponent implements OnInit, OnDestroy {
     });
   }
 
+  private removeMissingDetailsFragment(): void {
+    if (!this.pageLoaded() || this.openingDetails() || this.router.currentNavigation()) {
+      return;
+    }
+    const navigation = this.router.lastSuccessfulNavigation();
+    const fragment = navigation?.finalUrl?.fragment;
+    if (!fragment?.startsWith(LOG_DETAILS_PREFIX) || fragment.includes('/')) {
+      return;
+    }
+    const logId = fragment.slice(LOG_DETAILS_PREFIX.length);
+    if (this.detailsSnapshot?.id === logId || this.logs.some(log => log.id === logId)) {
+      return;
+    }
+    const pageNavigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (pageNavigation?.type === 'reload' && navigation?.previousNavigation === null &&
+      navigation.extras.state?.['mobileOverlayDepth'] === 1) {
+      this.overlay.close(0);
+      return;
+    }
+    this.router.navigate([], {relativeTo: this.route, queryParamsHandling: 'preserve', replaceUrl: true});
+  }
+
   loadPreviousPage() {
     if (this.page && this.page.pageIndex > 0) {
-      this.loadPage(this.page.pageIndex - 1);
+      this.changePage(this.page.pageIndex - 1, this.minLevel);
     }
   }
 
   loadNextPage() {
     if (this.page && this.page.pageIndex < (this.page.totalPages - 1)) {
-      this.loadPage(this.page.pageIndex + 1);
+      this.changePage(this.page.pageIndex + 1, this.minLevel);
     }
   }
 
   applyFilter(level: LogMessageDto.Level) {
-    this.minLevel = level;
-    this.loadPage(0, this.page?.pageSize);
+    this.changePage(0, level);
+  }
+
+  private changePage(pageIndex: number, minLevel: Level): void {
+    if (this.openingDetails() || this.detailsLog) {
+      return;
+    }
+    if (pageIndex === this.getPageIndex(this.route.snapshot.queryParamMap) && minLevel === this.minLevel) {
+      this.loadPage(pageIndex, this.page?.pageSize);
+      return;
+    }
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {page: pageIndex ? pageIndex + 1 : null, minLevel: minLevel === Level.INFO ? null : minLevel},
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private getPageIndex(params: ParamMap): number {
+    const page = Number(params.get('page'));
+    return Number.isSafeInteger(page) && page > 0 ? page - 1 : 0;
   }
 }
