@@ -77,7 +77,6 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   protected countryOptions: ArtistFilterOption[] = [];
   protected selectedFilter: ArtistFilterOption | undefined;
   protected filteredArtists: Artist[] = [];
-  protected pressedArtistId: string | undefined;
   protected draftFilterId = ALL_ARTISTS;
   protected draftSortingOrder = ArtistSortingOrder.NAME_ASCENDING;
 
@@ -147,12 +146,6 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
 
   protected trackByArtist(_: number, artist: Artist): string {
     return artist.id;
-  }
-
-  protected pressArtist(event: PointerEvent, artistId: string): void {
-    if (event.pointerType === 'touch' && event.isPrimary) {
-      this.pressedArtistId = artistId;
-    }
   }
 
   protected artistCountry(artist: Artist): string | undefined {

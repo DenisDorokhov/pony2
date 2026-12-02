@@ -78,7 +78,7 @@
   background: transparent;
   -webkit-tap-highlight-color: transparent;
 
-  &:active, &.pressed {
+  &:active {
     background-color: var(--bs-secondary-bg);
   }
 
