@@ -239,6 +239,23 @@ $dropdown-min-width: 100px;
   color: var(--color-task-artist-bio-image-faces);
 }
 
+@media (hover: none) {
+  :where(body:has(pony-mobile-library)) {
+
+    // Keep the resting border unless the Bootstrap button variant specifies its own.
+    :where(.btn) {
+      --bs-btn-active-border-color: var(--bs-btn-border-color);
+      --bs-btn-disabled-border-color: var(--bs-btn-border-color);
+    }
+
+    // A tap should not leave a row highlighted.
+    .list-group-item.list-group-item-action:not(:focus-visible) {
+      --bs-list-group-action-hover-color: var(--bs-list-group-color);
+      --bs-list-group-action-hover-bg: var(--bs-list-group-bg);
+    }
+  }
+}
+
 .dropdown-menu {
   --bs-dropdown-link-active-color: var(--color-selection-text);
   --bs-dropdown-link-active-bg: var(--color-selection-background);
