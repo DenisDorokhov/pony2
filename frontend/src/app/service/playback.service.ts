@@ -661,7 +661,7 @@ export class PlaybackService {
       || playbackEvent.state === PlaybackState.PAUSED
     ) {
       this.storeState();
-      if (navigator?.mediaSession) {
+      if (playbackEvent.state === PlaybackState.LOADING && navigator?.mediaSession) {
         const metadata = new MediaMetadata();
         if (playbackEvent.song?.name) {
           metadata.title = playbackEvent.song.name;
