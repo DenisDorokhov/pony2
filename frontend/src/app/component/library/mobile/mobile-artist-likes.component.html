@@ -39,7 +39,7 @@
               </span>
             </span>
           </button>
-          <button type="button" class="btn favorite-button" [class.liked]="i < likeCount" [disabled]="favoritePending"
+          <button type="button" class="btn favorite-button pe-auto" [class.liked]="i < likeCount" [disabled]="favoritePending"
                   [title]="(i < likeCount ? 'library.song.likedSongButtonTooltip' : 'library.song.notLikedSongButtonTooltip') | translate"
                   (click)="toggleFavorite(song, i < likeCount)">
             <i class="bi" [class.bi-star-fill]="i < likeCount" [class.bi-star]="i >= likeCount"></i>

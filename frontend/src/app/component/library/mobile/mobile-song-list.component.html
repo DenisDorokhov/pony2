@@ -35,7 +35,7 @@
             </span>
           </span>
         </button>
-        <button type="button" class="btn favorite-button" [class.liked]="isFavorite(entry.song)"
+        <button type="button" class="btn favorite-button pe-auto" [class.liked]="isFavorite(entry.song)"
                 [disabled]="saving || pendingFavorites.has(entry.song.id)"
                 [title]="(isFavorite(entry.song) ? 'library.song.likedSongButtonTooltip' : 'library.song.notLikedSongButtonTooltip') | translate"
                 (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
