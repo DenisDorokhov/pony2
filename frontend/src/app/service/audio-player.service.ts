@@ -33,10 +33,11 @@ export class AudioPlayer {
 
   private lastSeekValue: number | undefined;
 
-  private wakeLock: Promise<WakeLockSentinel | undefined> | undefined;
+  private wakeLockRequest: Promise<WakeLockSentinel | undefined> | undefined;
 
   constructor() {
     this.playbackEventSubject = new BehaviorSubject<PlaybackEvent>(new PlaybackEvent(PlaybackState.STOPPED));
+    document.addEventListener('visibilitychange', () => void this.updateWakeLock());
     interval(250).subscribe(() => this.runHawlerWorkarounds());
   }
 
@@ -171,13 +172,25 @@ export class AudioPlayer {
   }
 
   private firePlaybackEvent(state: PlaybackState, song?: Song, progress?: number) {
-    if (this.howl?.playing()) {
-      this.wakeLock ??= navigator.wakeLock?.request('screen').catch(() => undefined);
-    } else {
-      void this.wakeLock?.then(lock => lock?.release()).catch(() => undefined);
-      this.wakeLock = undefined;
-    }
+    void this.updateWakeLock();
     this.playbackEventSubject.next(new PlaybackEvent(state, song, progress));
+  }
+
+  private async updateWakeLock() {
+    const request = this.wakeLockRequest;
+    if (document.hidden || !this.howl?.playing()) {
+      this.wakeLockRequest = undefined;
+      const lock = await request;
+      await lock?.release().catch(() => undefined);
+      return;
+    }
+    if (request) {
+      const lock = await request;
+      if (request !== this.wakeLockRequest || (lock && !lock.released)) {
+        return;
+      }
+    }
+    this.wakeLockRequest = navigator.wakeLock?.request('screen').catch(() => undefined);
   }
 
   private runHawlerWorkarounds() {
@@ -207,12 +220,16 @@ export class AudioPlayer {
         }
         return;
       }
+      // Howler can resume after a buffered seek without emitting a play event.
+      if (!this.wakeLockRequest && !document.hidden && howl.playing()) {
+        void this.updateWakeLock();
+      }
       const seek = this.howl!.seek() as number;
       if (!isNaN(seek)) {
         // Workaround for Howler that returns zero seek value after preloading without playing.
         const progress = seek > 0 ? seek / this.lastPlaybackEvent.song!.duration : (this.lastSeekValue || 0) / this.lastPlaybackEvent.song!.duration;
         if (this.lastPlaybackEvent.progress !== progress) {
-          this.firePlaybackEvent(this.lastPlaybackEvent.state, this.lastPlaybackEvent.song, progress);
+          this.playbackEventSubject.next(new PlaybackEvent(this.lastPlaybackEvent.state, this.lastPlaybackEvent.song, progress));
         }
       }
     }
