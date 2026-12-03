@@ -1,6 +1,7 @@
 :host {
   --biography-background: var(--bs-modal-bg);
   --biography-background-rgb: var(--bs-body-bg-rgb);
+  --biography-divider-color: color-mix(in srgb, var(--biography-background) 85%, var(--bs-body-color));
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -14,7 +15,7 @@
 .modal-header, .modal-footer {
   flex-shrink: 0;
   background: var(--biography-background);
-  border-color: color-mix(in srgb, var(--biography-background) 85%, var(--bs-body-color));
+  border-color: var(--biography-divider-color);
 }
 
 .modal-title i {
@@ -26,11 +27,6 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: rgba(128, 128, 128, .35) transparent;
-
-  &.with-footer {
-    // Fade the scroller itself to avoid subpixel gaps from a sticky overlay.
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent calc(100% - 1px));
-  }
 }
 
 .state {
@@ -225,8 +221,37 @@
 }
 
 .modal-footer {
+  position: relative;
   justify-content: flex-start;
   padding-inline: 32px;
+
+  &::before {
+    position: absolute;
+    inset: calc(-1 * var(--bs-modal-footer-border-width)) 0 auto;
+    z-index: 1;
+    border-top: var(--bs-modal-footer-border-width) solid var(--biography-divider-color);
+    pointer-events: none;
+    content: '';
+  }
+}
+
+.biography-footer-fade {
+  position: absolute;
+  inset: auto 0 calc(100% - 2px);
+  height: calc(22px + var(--bs-modal-footer-border-width));
+  margin: 0;
+  padding-inline-end: inherit;
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  pointer-events: none;
+
+  &::before {
+    display: block;
+    height: 100%;
+    background: linear-gradient(to bottom, transparent, var(--biography-background) calc(100% - 5px));
+    content: '';
+  }
 }
 
 .social-links {

@@ -5,7 +5,7 @@
   <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="activeModal.dismiss()"></button>
 </div>
 
-<div #body class="modal-body p-0" [class.with-footer]="links.length > 0" data-pony-image-loader-scroller>
+<div #body class="modal-body p-0" data-pony-image-loader-scroller>
   @if (loadingState === LoadingState.LOADING) {
     <pony-loading-indicator class="state"></pony-loading-indicator>
   }
@@ -99,6 +99,7 @@
 
 @if (links.length) {
   <div class="modal-footer">
+    <div class="biography-footer-fade"></div>
     <nav class="social-links">
       @for (link of links; track $index) {
         <a class="btn btn-light btn-sm social-link" [href]="link.url" target="_blank" rel="noopener noreferrer">
