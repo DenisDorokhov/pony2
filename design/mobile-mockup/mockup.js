@@ -320,24 +320,82 @@ function libraryArtistIds(state) {
   return ids.filter(index => genre ? artists[index].genres.includes(genre) : artists[index].genres.length === 0);
 }
 
-function artistFilterField(state) {
-  const option = (value, label, count) =>
-    `<option value="${escapeText(value)}"${value === state.artistFilter ? ' selected' : ''}>${escapeText(`${label} (${count})`)}</option>`;
-  const example = state.truncationExample === 'example:artist-filter';
+function artistFilterLabel(state, filter = state.artistFilter) {
+  if (filter === 'all') return 'All Artists';
+  if (filter === 'updated') return 'Recently Updated';
+  if (state.truncationExample === 'example:artist-filter' && filter === `genre:${exampleGenre}`) return longFilterLabel;
+  return filter.slice(filter.indexOf(':') + 1) || (filter === 'genre:' ? 'Unknown Genre' : 'Unknown Country');
+}
+
+function artistFilterSheet(state, panelId) {
+  const fieldId = `${panelId}-artist-filter`;
+  return `<form data-form="filters">
+    <div class="field">
+      <label class="form-label small text-body-secondary" for="${fieldId}">Filter</label>
+      <div class="artist-filter-controls">
+        <button id="${fieldId}" type="button" class="btn btn-sm btn-light artist-filter-trigger" data-action="sheet:artist-filter-picker">
+          ${icon('search')}<span class="text-truncate">${escapeText(artistFilterLabel(state, state.artistFilterDraft))}</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-light" data-action="reset-artist-filter">Reset</button>
+      </div>
+    </div>
+    ${selectField('Sort by', 'order', Object.values(sortTitles), state.artistSortDraft)}
+    <div class="form-actions"><button type="submit" class="btn btn-primary primary">Apply</button></div>
+  </form>`;
+}
+
+function artistFilterPicker(state, panelId) {
+  const searchId = `${panelId}-filter-search`;
+  const option = (value, count) => {
+    const label = escapeText(artistFilterLabel(state, value));
+    return `<button type="button" class="artist-filter-option${value === state.artistFilterDraft ? ' selected' : ''}"
+                    data-action="artist-filter:${escapeText(encodeURIComponent(value))}" data-filter-label="${label}">
+      <span class="artist-filter-name">${label}</span><span class="row-tail">${count}</span>
+    </button>`;
+  };
+  const group = (title, items) => `<div data-filter-group>${title ? `<h4>${title}</h4>` : ''}${items.join('')}</div>`;
   const genres = artistGenres.map(genre =>
-    option(`genre:${genre}`, example && genre === exampleGenre ? longFilterLabel : genre,
-      artists.filter(artist => artist.genres.includes(genre)).length));
+    option(`genre:${genre}`, artists.filter(artist => artist.genres.includes(genre)).length));
   const unknownGenreCount = artists.filter(artist => !artist.genres.length).length;
-  if (unknownGenreCount) genres.push(option('genre:', 'Unknown Genre', unknownGenreCount));
+  if (unknownGenreCount) genres.push(option('genre:', unknownGenreCount));
   const artistCountries = artistIds.map(index => artistCountry(state, index));
   const countryOptions = sortedLabels(artistCountries).map(country =>
-    option(`country:${country}`, country, artistCountries.filter(value => value === country).length));
+    option(`country:${country}`, artistCountries.filter(value => value === country).length));
   const unknownCountryCount = artistCountries.filter(country => !country).length;
-  if (countryOptions.length && unknownCountryCount) countryOptions.push(option('country:', 'Unknown Country', unknownCountryCount));
-  return `<label class="field"><span class="form-label small text-body-secondary">Filter</span><select class="form-select control" name="artistFilter">
-    ${option('all', 'All Artists', artists.length)}${option('updated', 'Recently Updated', newArtists.size)}
-    <optgroup label="Genres">${genres.join('')}</optgroup>${countryOptions.length ? `<optgroup label="Countries">${countryOptions.join('')}</optgroup>` : ''}
-  </select></label>`;
+  if (countryOptions.length && unknownCountryCount) countryOptions.push(option('country:', unknownCountryCount));
+  return `<div class="artist-filter-picker">
+    <div class="artist-filter-controls">
+      <div class="artist-filter-search position-relative">
+        <label class="visually-hidden" for="${searchId}">Search filters</label>
+        <input id="${searchId}" class="form-control control" type="text" inputmode="search" autocomplete="off" autocapitalize="off"
+               placeholder="Search filters" data-field="filter-search">
+        <span class="artist-filter-search-icon pe-none">${icon('search')}</span>
+        <button type="button" class="btn artist-filter-clear" title="Clear filter search" hidden>${icon('x-lg')}</button>
+      </div>
+      <button type="button" class="btn btn-sm btn-light" data-action="reset-artist-filter">Reset</button>
+    </div>
+    <div class="artist-filter-results">
+      ${group('', [option('all', artists.length), option('updated', newArtists.size)])}
+      ${genres.length ? group('Genres', genres) : ''}${countryOptions.length ? group('Countries', countryOptions) : ''}
+      <p class="quiet text-center small mb-0" data-filter-empty hidden>No matching filters.</p>
+    </div>
+  </div>`;
+}
+
+function updateArtistFilterResults(input) {
+  const picker = input.closest('.artist-filter-picker');
+  const query = input.value.trim().toLocaleLowerCase();
+  const results = picker.querySelector('.artist-filter-results');
+  for (const group of results.querySelectorAll('[data-filter-group]')) {
+    for (const option of group.querySelectorAll('[data-filter-label]')) {
+      const label = option.dataset.filterLabel.toLocaleLowerCase();
+      option.hidden = !label.includes(query);
+    }
+    group.hidden = !group.querySelector('[data-filter-label]:not([hidden])');
+  }
+  results.querySelector('[data-filter-empty]').hidden = Boolean(results.querySelector('[data-filter-group]:not([hidden])'));
+  picker.querySelector('.artist-filter-clear').hidden = !input.value;
+  results.scrollTop = 0;
 }
 
 function libraryScreen(state) {
@@ -351,11 +409,7 @@ function libraryScreen(state) {
   let content;
   if (artistsTab) {
     const filtersActive = state.artistFilter !== 'all';
-    const filterName = state.artistFilter.slice(state.artistFilter.indexOf(':') + 1);
-    let filterLabel = filterName || (state.artistFilter === 'genre:' ? 'Unknown Genre' : 'Unknown Country');
-    if (state.artistFilter === 'updated') filterLabel = 'Recently Updated';
-    if (state.truncationExample === 'example:artist-filter' && state.artistFilter === `genre:${exampleGenre}`) filterLabel = longFilterLabel;
-    filters = filtersActive ? `<div class="library-filter mt-3"><button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100" title="Clear filter" data-action="clear-filter"><span class="text-truncate">${escapeText(filterLabel)}</span>${icon('x-lg')}</button></div>` : '';
+    filters = filtersActive ? `<div class="library-filter mt-3"><button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100" title="Clear filter" data-action="clear-filter"><span class="text-truncate">${escapeText(artistFilterLabel(state))}</span>${icon('x-lg')}</button></div>` : '';
     counter = labelList([countOf(artists.length, 'artist'), countOf(albums.length, 'album'), countOf(tracks.length, 'song')]);
     action = iconButton('sliders', filtersActive ? 'Filters and sorting (filters active)' : 'Filters and sorting', 'sheet:filters', { indicator: filtersActive });
     content = '<div class="artist-list"><div class="list-group artist-window"></div></div>';
@@ -1092,16 +1146,15 @@ function trackMenu(state, id, source, index) {
   return [track.title, menu, albumArt(track.album)];
 }
 
-function sheetContents(state) {
+function sheetContents(state, panelId) {
   const [screen, key, extra, index] = state.sheet.split(':');
   const id = Number(key);
   if (screen === 'track') return trackMenu(state, id, extra, Number(index));
   if (screen === 'artist') return [artists[id].name, `${menuRow('broadcast', 'Radio', `radio:${id}`)}${menuRow('shuffle', 'Shuffle', `shuffle:${id}`)}${state.admin && state.config.discovery ? `${menuRow('stars', 'Discovery', `go:admin-tasks:artist:${id}`)}${menuRow('pencil', 'Edit', `go:artist-edit:${id}`)}` : ''}`, artistArt(id)];
   if (screen === 'album') return [albums[id].name, `${menuRow('play-circle-fill', 'Play next', `album-insert:${id}`)}${menuRow('plus-circle', 'Add to queue', `album-add:${id}`)}${menuRow('sign-merge-right', 'Switch queue', `album-replace:${id}`)}${menuRow('plus', 'Create queue', `album-new:${id}`)}${menuRow('music-note-list', 'Add to playlist', `sheet:pick-playlist:album:${id}`)}${menuRow('download', 'Download', null)}${state.admin && state.config.discovery ? `${menuRow('stars', 'Discovery', `go:admin-tasks:album:${id}`)}${menuRow('pencil', 'Edit', `go:album-edit:${id}`)}` : ''}`, albumArt(id)];
   if (screen === 'modes') return ['Playback mode', Object.entries(modes).map(([mode, [glyph, title]]) => menuRow(glyph, title, `mode:${mode}`, state.mode === mode ? 'Selected' : '')).join('')];
-  if (screen === 'filters') return ['Filters and sorting', `<form data-form="filters">
-    ${artistFilterField(state)}${selectField('Sort by', 'order', Object.values(sortTitles), sortTitles[state.artistSort])}
-    <div class="form-actions">${textButton('Reset', 'reset-filters')}<button type="submit" class="btn btn-primary primary">Apply</button></div></form>`];
+  if (screen === 'filters') return ['Filters and sorting', artistFilterSheet(state, panelId)];
+  if (screen === 'artist-filter-picker') return ['Filter', artistFilterPicker(state, panelId)];
   if (screen === 'album-sort') return ['Sort albums', ['Sort by year (new first)', 'Sort by year (old first)', 'Sort by name', 'Sort by update'].map((name, i) => menuRow('sort-alpha-down', name, `album-sort:${i}`, state.albumSort === i ? 'Selected' : '')).join('')];
   if (screen === 'playlist-genres') {
     const songs = playlistSongs(state, key);
@@ -1130,11 +1183,11 @@ function sheetContents(state) {
 }
 
 function sheetBody(state, panel) {
-  const [title, content, image = ''] = sheetContents(state);
+  const [title, content, image = ''] = sheetContents(state, panel.id);
   return `<div class="offcanvas-header sheet-heading gap-2">${image}<h3 class="offcanvas-title h5 flex-grow-1" id="${panel.id}-sheet-title">${escapeText(title)}</h3><button type="button" class="btn-close" data-action="dismiss" aria-label="Close"></button></div><div class="offcanvas-body">${content}</div>`;
 }
 
-const sortTitles = { name: 'Sort by name', recent: 'Sort by update' };
+const sortTitles = { name: 'Name', recent: 'Recently updated' };
 const previewParams = new URLSearchParams(location.search);
 const simulatedFailures = new Set(previewParams.getAll('fail'));
 const historyStatus = previewParams.get('history');
@@ -1389,8 +1442,17 @@ function applyAction(state, action, startJob) {
       notify(state, 'Generate API Key', 'OpenSubsonic API key could not be generated.', 'error');
     } else {
       if (value === 'pick-playlist') state.playlistTarget = '';
+      if (value === 'filters') {
+        state.artistFilterDraft = state.artistFilter;
+        state.artistSortDraft = sortTitles[state.artistSort];
+      }
       state.sheet = action.slice(6);
     }
+    return;
+  }
+  if (key === 'artist-filter' || key === 'reset-artist-filter') {
+    state.artistFilterDraft = key === 'artist-filter' ? decodeURIComponent(value) : 'all';
+    state.sheet = 'filters';
     return;
   }
   state.sheet = '';
@@ -1406,9 +1468,8 @@ function applyAction(state, action, startJob) {
     state.libraryTab = value;
     state.scroll = state.tabScrollPositions.get(tabScrollKey(state)) ?? 0;
   }
-  if (key === 'clear-filter' || key === 'reset-filters') {
+  if (key === 'clear-filter') {
     state.artistFilter = 'all';
-    if (key === 'reset-filters') state.artistSort = 'name';
     state.scroll = 0;
   }
   if (key === 'album-sort' && state.albumSort !== id) {
@@ -1514,7 +1575,7 @@ function applyForm(state, form, startJob) {
   state.sheet = '';
   if (type === 'auth') { go(state, 'library', true); return; }
   if (type === 'filters') {
-    state.artistFilter = values.get('artistFilter') ?? 'all';
+    state.artistFilter = state.artistFilterDraft;
     state.artistSort = Object.keys(sortTitles).find(id => sortTitles[id] === values.get('order')) ?? 'name';
     state.scroll = 0;
     return;
@@ -1606,6 +1667,7 @@ function createPhone(panel, regularState) {
   let sheetFocus = '';
   let dismissedSheet = '';
   let dismissedPlayer = false;
+  let pickerClosing;
   let artistList;
   let disposeBiographyImage;
   let disposeBiographyText;
@@ -1618,9 +1680,33 @@ function createPhone(panel, regularState) {
     return element.matches('.show, .showing, .hiding');
   }
 
+  function closeArtistFilterPicker(action) {
+    if (pickerClosing) return;
+    const picker = sheet.querySelector('.artist-filter-picker');
+    const finish = () => {
+      pickerClosing?.cancel();
+      pickerClosing = undefined;
+      sheet.classList.remove('artist-filter-picker-closing');
+      if (state.sheet !== 'artist-filter-picker' || !picker.isConnected) return;
+      if (action) applyAction(state, action, startJob);
+      else state.sheet = 'filters';
+      render();
+    };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+
+    picker.querySelector('[data-field="filter-search"]').blur();
+    sheet.classList.add('artist-filter-picker-closing');
+    pickerClosing = sheet.animate(
+      [{ transform: getComputedStyle(sheet).transform }, { transform: 'translateY(100%)' }],
+      { duration: 300, easing: 'ease-in-out', fill: 'forwards' },
+    );
+    pickerClosing.finished.then(finish, finish);
+  }
+
   function syncOffcanvas() {
     const playing = state.route === 'now';
     const hasSheet = Boolean(state.sheet);
+    if (state.sheet !== 'artist-filter-picker') pickerClosing?.cancel();
     base.inert = playing || hasSheet || isOpen(player) || isOpen(sheet);
     player.inert = hasSheet || isOpen(sheet);
     if (!player.matches('.showing, .hiding')) {
@@ -1659,6 +1745,11 @@ function createPhone(panel, regularState) {
   sheet.addEventListener('hide.bs.offcanvas', event => {
     if (sheet.classList.contains('showing')) {
       event.preventDefault();
+      return;
+    }
+    if (state.sheet === 'artist-filter-picker') {
+      event.preventDefault();
+      closeArtistFilterPicker();
       return;
     }
     dismissedSheet = state.sheet;
@@ -1784,10 +1875,17 @@ function createPhone(panel, regularState) {
       disposeBiographyText?.();
       disposeBiographyText = mountBiographyText(view);
     }
-    if (state.sheet && state.sheet !== renderedSheet) {
+    const sheetKey = state.sheet === 'filters' ? `filters:${state.artistFilterDraft}` : state.sheet;
+    if (sheetKey && sheetKey !== renderedSheet) {
+      const previousSheet = renderedSheet;
       sheet.innerHTML = sheetBody(state, panel);
-      renderedSheet = state.sheet;
-      if (sheet.classList.contains('show')) focusControl(sheet, 'dismiss');
+      renderedSheet = sheetKey;
+      if (sheet.classList.contains('show')) {
+        const focusAction = previousSheet === 'artist-filter-picker' && state.sheet === 'filters'
+          ? 'sheet:artist-filter-picker'
+          : previousSheet.startsWith('filters:') && state.sheet === 'filters' ? 'reset-artist-filter' : 'dismiss';
+        focusControl(sheet, focusAction);
+      }
     }
     const scroller = scrollContainer();
     scroller.scrollTop = state.scroll;
@@ -1848,11 +1946,23 @@ function createPhone(panel, regularState) {
   }
 
   panel.addEventListener('click', event => {
+    const clearSearch = event.target.closest('.artist-filter-clear');
+    if (clearSearch) {
+      const picker = clearSearch.closest('.artist-filter-picker');
+      const input = picker.querySelector('[data-field="filter-search"]');
+      input.value = '';
+      updateArtistFilterResults(input);
+      input.focus({ preventScroll: true });
+      return;
+    }
     const target = event.target.closest('[data-action]');
     if (!target || target.closest('.offcanvas.showing, .offcanvas.hiding')) return;
     const action = target.dataset.action;
     if (action === 'close-now') return playerOffcanvas.hide();
     if (action === 'dismiss') return sheetOffcanvas.hide();
+    if (state.sheet === 'artist-filter-picker' && (action.startsWith('artist-filter:') || action === 'reset-artist-filter')) {
+      return closeArtistFilterPicker(action);
+    }
     if (action === 'show-current-song') {
       const scroller = scrollContainer();
       if (scroller.classList.contains('scroll-paused')) return;
@@ -1888,6 +1998,7 @@ function createPhone(panel, regularState) {
   });
 
   panel.addEventListener('input', event => {
+    if (event.target.dataset.field === 'filter-search') updateArtistFilterResults(event.target);
     if (event.target.dataset.field === 'query') {
       state.query = event.target.value;
       panel.querySelector('.search-results').innerHTML = searchResults(state);
@@ -1899,7 +2010,15 @@ function createPhone(panel, regularState) {
     }
   });
 
+  sheet.addEventListener('keydown', event => {
+    if (event.target.dataset.field !== 'filter-search' || event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    event.target.closest('.artist-filter-picker')
+      .querySelector('[data-filter-group]:not([hidden]) [data-filter-label]:not([hidden])')?.focus();
+  });
+
   panel.addEventListener('change', event => {
+    if (state.sheet === 'filters' && event.target.name === 'order') state.artistSortDraft = event.target.value;
     if (event.target.dataset.field === 'log-level') {
       state.logLevel = event.target.value;
       const rows = panel.querySelector('.system-log tbody');

@@ -131,3 +131,62 @@
 .filter-sheet {
   padding-bottom: max(var(--bs-offcanvas-padding-y), env(safe-area-inset-bottom));
 }
+
+.filter-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+
+  .btn, input {
+    min-height: 44px;
+  }
+
+  input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+}
+
+.filter-picker {
+  display: flex;
+  flex-direction: column;
+  height: 82dvh;
+
+  .offcanvas-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 0;
+    overflow: hidden;
+  }
+}
+
+.clear-filter-search {
+  width: 44px;
+  padding: 0;
+}
+
+.filter-results {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.filter-option {
+  min-height: 44px;
+
+  &.selected {
+    --bs-list-group-bg: var(--bs-secondary-bg);
+  }
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+}
+
+@media (hover: none) {
+  .filter-controls .btn-light:not(:focus-visible) {
+    --bs-btn-hover-color: var(--bs-btn-color);
+    --bs-btn-hover-bg: var(--bs-btn-bg);
+    --bs-btn-hover-border-color: var(--bs-btn-border-color);
+  }
+}

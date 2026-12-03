@@ -49,6 +49,7 @@ export default {
     playbackMode: 'Playback mode',
     artistFilter: 'Filters and sorting',
     filter: 'Filter',
+    searchFilters: 'Search filters',
     sortBy: 'Sort by',
     genres: 'Genres',
     countries: 'Countries',

@@ -79,47 +79,87 @@
 </div>
 
 @if (overlays.has('artist-filters') && active && commonOptions.length) {
-  <ng-template ponyMobilePanel="artist-filters" (panelOpened)="initializeFilters()" let-panel>
-    <div class="offcanvas-header">
-      <h2 class="offcanvas-title h5">{{ 'mobile.artistFilter' | translate }}</h2>
-      <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
-    </div>
-    <div class="offcanvas-body filter-sheet">
-      <form (ngSubmit)="applyFilters(panel)">
-        <div class="mb-3">
-          <label for="mobile-artist-filter" class="form-label">{{ 'mobile.filter' | translate }}</label>
-          <select id="mobile-artist-filter" name="artistFilter" class="form-select" [(ngModel)]="draftFilterId">
-            @for (option of commonOptions; track option.id) {
-              <option [value]="option.id">{{ option.menuEntry }}</option>
-            }
-            @if (genreOptions.length > 0) {
-              <optgroup [label]="'mobile.genres' | translate">
-                @for (option of genreOptions; track option.id) {
-                  <option [value]="option.id">{{ option.menuEntry }}</option>
+  <ng-template ponyMobilePanel="artist-filters" [panelOptions]="{keyboard: false}" (panelOpened)="initializeFilters()" let-panel>
+    <div #filterPanel>
+      <div (keydown.escape)="panel.dismiss()">
+        <div class="offcanvas-header">
+          <h2 class="offcanvas-title h5">{{ 'mobile.artistFilter' | translate }}</h2>
+          <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
+                  (click)="panel.dismiss()"></button>
+        </div>
+        <div class="offcanvas-body filter-sheet">
+          <form (ngSubmit)="applyFilters(panel)">
+            <div class="mb-3">
+              <label for="mobile-artist-filter" class="form-label">{{ 'mobile.filter' | translate }}</label>
+              <div class="filter-controls">
+                <button id="mobile-artist-filter" type="button" class="btn btn-light d-flex align-items-center gap-2 text-start"
+                        (click)="overlays.show('artist-filter-picker')">
+                  <i class="bi bi-search flex-shrink-0"></i>
+                  <span class="text-truncate">{{ draftFilter?.title }}</span>
+                </button>
+                <button type="button" class="btn btn-light" (click)="resetFilter()">{{ 'mobile.reset' | translate }}</button>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label for="mobile-artist-sort" class="form-label">{{ 'mobile.sortBy' | translate }}</label>
+              <select id="mobile-artist-sort" name="artistSort" class="form-select" [(ngModel)]="draftSortingOrder">
+                <option [ngValue]="ArtistSortingOrder.NAME_ASCENDING">{{ 'library.artist.sortByNameAsc' | translate }}</option>
+                <option [ngValue]="ArtistSortingOrder.MODIFICATION_DESCENDING">{{ 'library.artist.sortByModificationDesc' | translate }}</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ 'mobile.apply' | translate }}</button>
+          </form>
+        </div>
+      </div>
+
+      @if (overlays.has('artist-filter-picker')) {
+        <ng-template ponyMobilePanel="artist-filter-picker" [panelOptions]="{container: filterPanel}"
+                     (panelOpened)="filterQuery = ''" let-picker>
+          <div class="filter-picker">
+            <div class="offcanvas-header">
+              <h2 class="offcanvas-title h5">{{ 'mobile.filter' | translate }}</h2>
+              <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
+                      (click)="picker.dismiss()"></button>
+            </div>
+            <div class="offcanvas-body filter-sheet">
+              <div class="filter-controls">
+                <div class="position-relative">
+                  <label for="mobile-artist-filter-search" class="visually-hidden">{{ 'mobile.searchFilters' | translate }}</label>
+                  <input #filterSearch id="mobile-artist-filter-search" class="form-control px-5" type="search" autocomplete="off"
+                         [placeholder]="'mobile.searchFilters' | translate" [value]="filterQuery" (input)="filterQuery = filterSearch.value">
+                  <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-body-secondary pe-none"></i>
+                  @if (filterQuery) {
+                    <button type="button" class="btn clear-filter-search position-absolute top-50 end-0 translate-middle-y"
+                            [title]="'mobile.clearSearch' | translate" (click)="filterQuery = ''; filterSearch.focus()">
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  }
+                </div>
+                <button type="button" class="btn btn-light" (click)="resetFilter(picker)">{{ 'mobile.reset' | translate }}</button>
+              </div>
+              <div class="filter-results">
+                @for (group of visibleFilterGroups; track group.label) {
+                  @if (group.label) {
+                    <h3 class="small text-body-secondary fw-semibold mt-3 mb-1 px-2">{{ group.label | translate }}</h3>
+                  }
+                  <div class="list-group">
+                    @for (option of group.options; track option.id) {
+                      <button type="button"
+                              class="list-group-item list-group-item-action filter-option border-0 rounded-2 d-flex align-items-center gap-2 px-2"
+                              [class.selected]="draftFilterId === option.id" (click)="chooseFilter(option.id, picker)">
+                        <span class="text-break">{{ option.title }}</span>
+                        <small class="ms-auto text-body-secondary">{{ option.artistCount }}</small>
+                      </button>
+                    }
+                  </div>
+                } @empty {
+                  <p class="small text-center text-body-secondary mt-3">{{ 'mobile.noSearchResults' | translate }}</p>
                 }
-              </optgroup>
-            }
-            @if (countryOptions.length > 0) {
-              <optgroup [label]="'mobile.countries' | translate">
-                @for (option of countryOptions; track option.id) {
-                  <option [value]="option.id">{{ option.menuEntry }}</option>
-                }
-              </optgroup>
-            }
-          </select>
-        </div>
-        <div class="mb-3">
-          <label for="mobile-artist-sort" class="form-label">{{ 'mobile.sortBy' | translate }}</label>
-          <select id="mobile-artist-sort" name="artistSort" class="form-select" [(ngModel)]="draftSortingOrder">
-            <option [ngValue]="ArtistSortingOrder.NAME_ASCENDING">{{ 'library.artist.sortByNameAsc' | translate }}</option>
-            <option [ngValue]="ArtistSortingOrder.MODIFICATION_DESCENDING">{{ 'library.artist.sortByModificationDesc' | translate }}</option>
-          </select>
-        </div>
-        <div class="d-flex justify-content-end gap-2">
-          <button type="button" class="btn btn-light" (click)="resetFilters(panel)">{{ 'mobile.reset' | translate }}</button>
-          <button type="submit" class="btn btn-primary">{{ 'mobile.apply' | translate }}</button>
-        </div>
-      </form>
+              </div>
+            </div>
+          </div>
+        </ng-template>
+      }
     </div>
   </ng-template>
 }

@@ -31,7 +31,7 @@ const UNKNOWN_COUNTRY = 'country:unknown';
 interface ArtistFilterOption {
   id: string;
   title: string;
-  menuEntry: string;
+  artistCount: number;
   countryCode?: string;
 }
 
@@ -83,6 +83,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   protected filteredArtists: Artist[] = [];
   protected currentArtistId: string | undefined;
   protected isPlaying = false;
+  protected filterQuery = '';
   protected draftFilterId = ALL_ARTISTS;
   protected draftSortingOrder = ArtistSortingOrder.NAME_ASCENDING;
 
@@ -112,6 +113,22 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
 
   protected get hasFilter(): boolean {
     return this.selectedFilter !== undefined && this.selectedFilter.id !== ALL_ARTISTS;
+  }
+
+  protected get draftFilter(): ArtistFilterOption | undefined {
+    return this.findFilterOption(this.draftFilterId);
+  }
+
+  protected get visibleFilterGroups() {
+    const query = this.filterQuery.trim().toLocaleLowerCase();
+    return [
+      {label: '', options: this.commonOptions},
+      {label: 'mobile.genres', options: this.genreOptions},
+      {label: 'mobile.countries', options: this.countryOptions},
+    ].map(({label, options}) => ({
+      label,
+      options: options.filter(option => option.title.toLocaleLowerCase().includes(query)),
+    })).filter(group => group.options.length > 0);
   }
 
   ngOnInit(): void {
@@ -195,10 +212,13 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
     panel.close();
   }
 
-  protected resetFilters(panel: NgbActiveOffcanvas): void {
-    this.draftFilterId = ALL_ARTISTS;
-    this.draftSortingOrder = ArtistSortingOrder.NAME_ASCENDING;
-    this.applyFilters(panel);
+  protected chooseFilter(id: string, panel?: NgbActiveOffcanvas): void {
+    this.draftFilterId = id;
+    panel?.close();
+  }
+
+  protected resetFilter(panel?: NgbActiveOffcanvas): void {
+    this.chooseFilter(ALL_ARTISTS, panel);
   }
 
   protected clearFilter(): void {
@@ -229,12 +249,12 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
       {
         id: ALL_ARTISTS,
         title: this.translateService.instant('library.artist.allArtistsTitleLabel'),
-        menuEntry: this.translateService.instant('library.artist.allArtistsLabel', {artistCount: this.artists.length}),
+        artistCount: this.artists.length,
       },
       {
         id: UPDATED_ARTISTS,
         title: this.translateService.instant('library.artist.updatedArtistsTitleLabel'),
-        menuEntry: this.translateService.instant('library.artist.updatedArtistsLabel', {artistCount: updatedCount}),
+        artistCount: updatedCount,
       },
     ];
     this.genreOptions = [...genres]
@@ -244,9 +264,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
         return {
           id: genre.id,
           title: genreName,
-          menuEntry: this.translateService.instant('library.artist.genreNavigationLabel', {
-            genreName, artistCount: genreCounts.get(genre.id) ?? 0,
-          }),
+          artistCount: genreCounts.get(genre.id) ?? 0,
         };
       });
     this.countryOptions = [...countryCounts]
@@ -256,7 +274,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
           id: 'country:' + countryCode,
           title: countryName,
           countryCode,
-          menuEntry: this.translateService.instant('library.artist.countryNavigationLabel', {countryName, artistCount}),
+          artistCount,
         };
       })
       .sort((left, right) => left.title.localeCompare(right.title));
@@ -265,14 +283,18 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
       this.countryOptions.push({
         id: UNKNOWN_COUNTRY,
         title: countryName,
-        menuEntry: this.translateService.instant('library.artist.countryNavigationLabel', {countryName, artistCount: unknownCountryCount}),
+        artistCount: unknownCountryCount,
       });
     }
   }
 
-  private selectFilter(id: string): void {
-    this.selectedFilter = [...this.commonOptions, ...this.genreOptions, ...this.countryOptions]
+  private findFilterOption(id: string): ArtistFilterOption | undefined {
+    return [...this.commonOptions, ...this.genreOptions, ...this.countryOptions]
       .find(option => option.id === id) ?? this.commonOptions[0];
+  }
+
+  private selectFilter(id: string): void {
+    this.selectedFilter = this.findFilterOption(id);
     const wasEmpty = this.filteredArtists.length === 0;
     this.filteredArtists = this.filterArtists();
     if (wasEmpty && this.filteredArtists.length) {
