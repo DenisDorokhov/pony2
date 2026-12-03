@@ -12,7 +12,7 @@
   </div>
 </div>
 
-<div #scroller class="table-scroller">
+<div #scroller class="table-scroller" (scroll)="saveScrollOffset(scroller.scrollTop)">
   <table class="table table-borderless align-middle small">
     <tbody>
       @for (log of logs; track log) {

@@ -1,5 +1,5 @@
 import {afterNextRender, DestroyRef, Directive, ElementRef, inject, Injector, OnDestroy, OnInit, ViewChild} from '@angular/core';
-import {CommonModule} from '@angular/common';
+import {CommonModule, Location} from '@angular/common';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
@@ -82,6 +82,7 @@ export abstract class AbstractMobileDiscoveryTasksComponent implements OnInit, O
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly location = inject(Location);
   private readonly scrollRestoration = inject(MobileScrollRestorationService);
 
   readonly LoadingState = LoadingState;
@@ -113,8 +114,8 @@ export abstract class AbstractMobileDiscoveryTasksComponent implements OnInit, O
   private durationSubscription: Subscription | undefined;
 
   ngOnInit(): void {
-    const navigation = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation();
-    this.restoredOffset = this.scrollRestoration.restoreOffset() ?? navigation?.extras.state?.['taskListOffset'];
+    const state = this.location.getState() as {taskListOffset?: number} | null;
+    let initialOffset = state?.taskListOffset;
     this.statusSubscription = this.libraryDiscoveryService.observeDiscoveryStatus().subscribe(discoveryStatus => {
       this.discoveryEnabled = discoveryStatus?.discoveryEnabled;
       this.discoveryRunning = !!discoveryStatus?.progress;
@@ -135,6 +136,8 @@ export abstract class AbstractMobileDiscoveryTasksComponent implements OnInit, O
     ).subscribe(({result, type, pageIndex}) => {
       this.taskResult = result;
       this.taskType = type;
+      this.restoredOffset = this.scrollRestoration.restoreOffset() ?? initialOffset;
+      initialOffset = undefined;
       this.loadPage(pageIndex, this.pageToLoad?.pageSize ?? 30);
     });
   }

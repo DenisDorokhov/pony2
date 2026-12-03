@@ -59,7 +59,6 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.scroller = this.element.nativeElement.closest<HTMLElement>('.settings-content');
-    this.restoredOffset = this.scrollRestoration.restoreOffset();
     const scroller = this.scroller;
     if (scroller) {
       fromEvent(scroller, 'scroll', {passive: true}).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
@@ -100,7 +99,10 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
       map(params => this.getPageIndex(params)),
       distinctUntilChanged(),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(pageIndex => this.loadScanJobs(pageIndex));
+    ).subscribe(pageIndex => {
+      this.restoredOffset = this.scrollRestoration.restoreOffset() ?? 0;
+      this.loadScanJobs(pageIndex);
+    });
   }
 
   ngOnDestroy(): void {

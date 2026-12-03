@@ -1,4 +1,4 @@
-import {Component, DestroyRef, effect, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, effect, ElementRef, inject, Injector, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, ParamMap, Router} from '@angular/router';
 import {
@@ -16,6 +16,7 @@ import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {distinctUntilChanged, map, Subscription} from 'rxjs';
 import {MobileOverlayService} from '../../../service/mobile-overlay.service';
+import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import Level = LogMessageDto.Level;
 
@@ -59,7 +60,9 @@ export class MobileLogComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly overlay = inject(MobileOverlayService);
+  private readonly scrollRestoration = inject(MobileScrollRestorationService);
 
   readonly LoadingState = LoadingState;
 
@@ -71,7 +74,7 @@ export class MobileLogComponent implements OnInit, OnDestroy {
   page: LogMessagePageDto | undefined;
   minLevel = LogMessageDto.Level.INFO;
 
-  @ViewChild('scroller') containerElement!: ElementRef;
+  @ViewChild('scroller') private containerElement!: ElementRef<HTMLElement>;
 
   private pageSubscription: Subscription | undefined;
   private detailsSnapshot: LogWithException | undefined;
@@ -123,7 +126,7 @@ export class MobileLogComponent implements OnInit, OnDestroy {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(({pageIndex, minLevel}) => {
       this.minLevel = minLevel;
-      this.loadPage(pageIndex, this.page?.pageSize);
+      this.loadPage(pageIndex, this.page?.pageSize, this.scrollRestoration.restoreOffset() ?? 0);
     });
   }
 
@@ -131,7 +134,7 @@ export class MobileLogComponent implements OnInit, OnDestroy {
     this.pageSubscription?.unsubscribe();
   }
 
-  private loadPage(pageIndex = 0, pageSize = 30) {
+  private loadPage(pageIndex: number, pageSize = 30, scrollOffset = 0): void {
     this.pageLoaded.set(false);
     this.pageSubscription?.unsubscribe();
     this.pageSubscription = this.logService.getLog(
@@ -141,7 +144,9 @@ export class MobileLogComponent implements OnInit, OnDestroy {
       next: page => {
         this.logs = page.logMessages.map(next => new LogWithException(next));
         this.page = page;
-        this.containerElement.nativeElement.scrollTop = 0;
+        afterNextRender({
+          write: () => { this.containerElement.nativeElement.scrollTop = scrollOffset; },
+        }, {injector: this.injector});
         this.loadingState = page.totalPages > 0 ? LoadingState.LOADED : LoadingState.EMPTY;
         this.pageLoaded.set(true);
       },
@@ -186,10 +191,14 @@ export class MobileLogComponent implements OnInit, OnDestroy {
   }
 
   applyFilter(level: LogMessageDto.Level) {
-    this.changePage(0, level);
+    this.changePage(0, level, true);
   }
 
-  private changePage(pageIndex: number, minLevel: Level): void {
+  protected saveScrollOffset(offset: number): void {
+    this.scrollRestoration.saveOffset(offset);
+  }
+
+  private changePage(pageIndex: number, minLevel: Level, replaceUrl = false): void {
     if (this.openingDetails() || this.detailsLog) {
       return;
     }
@@ -201,7 +210,7 @@ export class MobileLogComponent implements OnInit, OnDestroy {
       relativeTo: this.route,
       queryParams: {page: pageIndex ? pageIndex + 1 : null, minLevel: minLevel === Level.INFO ? null : minLevel},
       queryParamsHandling: 'merge',
-      replaceUrl: true,
+      replaceUrl,
     });
   }
 
