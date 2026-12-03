@@ -1,0 +1,52 @@
+<div class="list-group mb-3">
+  <a class="list-group-item list-group-item-action" routerLink="new" queryParamsHandling="preserve"
+     [state]="{returnToUsers: true, userListOffset: scroller?.scrollTop}">
+    <i class="bi bi-plus"></i>
+    {{ 'userList.createUserButton' | translate }}
+  </a>
+  @for (user of users; track user.id) {
+    <div class="d-flex align-items-center">
+      <a class="list-group-item list-group-item-action" [routerLink]="[user.id]" queryParamsHandling="preserve"
+         [attr.inert]="loadingState !== LoadingState.LOADED ? '' : null"
+         [state]="{returnToUsers: true, userListOffset: scroller?.scrollTop}" [title]="'userList.editButton' | translate">
+        <i class="bi bi-person"></i>
+        <span class="user-details">
+          <span class="d-block text-truncate">{{ user.name }}</span>
+          <span class="d-block text-truncate small text-body-secondary">{{ user.email }}</span>
+        </span>
+        <span class="ms-auto text-body-secondary" [class.fw-bold]="user.role === UserRole.ADMIN">
+          {{ (user.role === UserRole.ADMIN ? 'user.adminLabel' : 'user.userLabel') | translate }}
+        </span>
+      </a>
+      <button type="button" class="btn btn-light delete-button"
+              [disabled]="loadingState !== LoadingState.LOADED || authenticationService.currentUser?.id === user.id"
+              [title]="'userList.deleteButton' | translate" (click)="deleteUser(user)">
+        <i class="bi bi-trash"></i>
+      </button>
+    </div>
+  }
+</div>
+
+<div class="d-flex align-items-center justify-content-between gap-2">
+  <button type="button" class="btn btn-outline-dark page-button"
+          [title]="'shared.previousPageButton' | translate"
+          [disabled]="loadingState === LoadingState.LOADING || (page?.pageIndex ?? 0) === 0"
+          (click)="loadPreviousPage()">
+    <i class="bi bi-chevron-left"></i>
+  </button>
+  @if (loadingState === LoadingState.LOADING) {
+    <pony-loading-indicator />
+  } @else if (loadingState === LoadingState.ERROR) {
+    <pony-error-indicator />
+  } @else if (page && page.totalPages > 0) {
+    <div class="small">
+      {{ 'shared.currentPageLabel' | translate:{pageIndex: page.pageIndex + 1, totalPages: page.totalPages} }}
+    </div>
+  }
+  <button type="button" class="btn btn-outline-dark page-button"
+          [title]="'shared.nextPageButton' | translate"
+          [disabled]="loadingState === LoadingState.LOADING || (page?.pageIndex ?? 0) >= ((page?.totalPages ?? 0) - 1)"
+          (click)="loadNextPage()">
+    <i class="bi bi-chevron-right"></i>
+  </button>
+</div>

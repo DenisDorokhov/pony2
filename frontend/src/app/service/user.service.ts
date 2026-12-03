@@ -23,6 +23,10 @@ export class UserService {
     return this.httpClient.get<UserPageDto>('/api/admin/users', { params: {pageIndex, pageSize} });
   }
 
+  getUserById(id: string): Observable<UserDto> {
+    return this.httpClient.get<UserDto>('/api/admin/users/' + encodeURIComponent(id));
+  }
+
   updateUser(command: UserUpdateCommandDto): Observable<UserDto> {
     return this.httpClient.put<UserDto>('/api/admin/users/' + command.id, command).pipe(
       catchError(ErrorDto.observableFromHttpErrorResponse)

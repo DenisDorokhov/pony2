@@ -9,7 +9,7 @@
   } @else if (section === 'settings' || settingsBack) {
     <header class="mobile-header settings-topbar">
       <a class="btn settings-back" [routerLink]="settingsBack?.path ?? '/library/m/settings'"
-         [queryParamsHandling]="settingsBack?.path ? 'preserve' : ''" [state]="taskListBackState">
+         [queryParamsHandling]="settingsBack?.path ? 'preserve' : ''" [state]="settingsBackState">
         <i class="bi bi-chevron-left"></i>
         {{ (settingsBack?.label ?? (settingsChild === 'system' ? 'mobile.system' : 'library.toolbar.settingsButton')) | translate }}
       </a>

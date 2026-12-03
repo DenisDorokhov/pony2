@@ -98,7 +98,22 @@ export const mobileSystemRoute: Route = {
       loadComponent: () => import('./mobile-log.component').then(module => module.MobileLogComponent),
       data: {settingsBack: {label: 'log.header'}},
     },
-    ...mobileSystemSections.filter(section => section.path === 'users' || section.path === 'settings').map(section => ({
+    {
+      path: 'users',
+      loadComponent: () => import('./mobile-user-list.component').then(module => module.MobileUserListComponent),
+      data: {settingsBack: {label: 'userList.header'}},
+    },
+    {
+      path: 'users/new',
+      loadComponent: () => import('./mobile-user.component').then(module => module.MobileUserComponent),
+      data: {settingsBack: {up: 1, label: 'userList.header'}},
+    },
+    {
+      path: 'users/:userId',
+      loadComponent: () => import('./mobile-user.component').then(module => module.MobileUserComponent),
+      data: {settingsBack: {up: 1, label: 'userList.header'}},
+    },
+    ...mobileSystemSections.filter(section => section.path === 'settings').map(section => ({
       path: section.path,
       component: MobileSystemEntryComponent,
       data: {section},

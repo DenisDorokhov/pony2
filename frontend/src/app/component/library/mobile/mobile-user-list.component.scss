@@ -1,0 +1,35 @@
+.list-group-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 14px;
+  --bs-list-group-bg: transparent;
+  --bs-list-group-action-color: var(--bs-body-color);
+  --bs-list-group-action-hover-color: var(--bs-emphasis-color);
+  --bs-list-group-action-hover-bg: var(--bs-secondary-bg);
+}
+
+.user-details {
+  min-width: 0;
+}
+
+.delete-button, .page-button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.delete-button {
+  color: var(--color-status-danger);
+  border: 0;
+  --bs-btn-bg: transparent;
+  --bs-btn-disabled-bg: transparent;
+}

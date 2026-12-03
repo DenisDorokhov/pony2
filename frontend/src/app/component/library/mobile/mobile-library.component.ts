@@ -45,7 +45,7 @@ export class MobileLibraryComponent implements OnInit {
   protected section = '';
   protected settingsChild = '';
   protected settingsBack: {path?: string; label: string} | undefined;
-  protected taskListBackState: {taskListOffset: number} | undefined;
+  protected settingsBackState: {taskListOffset?: number; userListOffset?: number} | undefined;
   protected requestedArtistFilter: string | undefined;
 
   protected get isLibrarySection(): boolean {
@@ -98,9 +98,13 @@ export class MobileLibraryComponent implements OnInit {
     const settingsRoute = this.section === 'settings' ? child?.firstChild : undefined;
     this.settingsChild = settingsRoute?.url[0]?.path ?? (settingsRoute?.firstChild ? 'system' : '');
     const detailRoute = this.section === 'settings' ? settingsRoute?.firstChild : child;
-    const state = this.location.getState() as {taskListOffset?: number} | null;
-    this.taskListBackState = detailRoute?.paramMap.has('discoveryTaskId') && state?.taskListOffset !== undefined
-      ? {taskListOffset: state.taskListOffset} : undefined;
+    const state = this.location.getState() as {taskListOffset?: number; userListOffset?: number; returnToUsers?: boolean} | null;
+    this.settingsBackState = undefined;
+    if (detailRoute?.paramMap.has('discoveryTaskId') && state?.taskListOffset !== undefined) {
+      this.settingsBackState = {taskListOffset: state.taskListOffset};
+    } else if (state?.returnToUsers && state.userListOffset !== undefined) {
+      this.settingsBackState = {userListOffset: state.userListOffset};
+    }
     const back: {path?: string; up?: number; label: string} | undefined = detailRoute?.data['settingsBack'];
     if (back?.up && detailRoute) {
       const parentPath = detailRoute.pathFromRoot.flatMap(route => route.url.map(segment => segment.path)).slice(0, -back.up);
