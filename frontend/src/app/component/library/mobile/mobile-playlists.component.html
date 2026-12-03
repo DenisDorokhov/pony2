@@ -9,6 +9,7 @@
 <p class="small text-body-secondary text-truncate flex-shrink-0 mt-2 mb-0">{{ 'mobile.playlistCount' | translate:{count: playlists.length} }}</p>
 
 <div class="playlist-content">
+  <div class="scroll-fade"></div>
   <div #scroller class="playlist-scroll">
     @if (playlists.length) {
       <div class="list-group">

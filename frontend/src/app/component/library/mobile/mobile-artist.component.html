@@ -13,6 +13,7 @@
 </header>
 
 <div class="artist-content">
+  <div class="scroll-fade"></div>
   <div #scrollElement class="artist-scroll" data-pony-image-loader-scroller (scroll)="saveScrollPosition()">
     @if (loadingState === LoadingState.LOADING) {
       <pony-loading-indicator />

@@ -34,14 +34,9 @@
   min-height: 0;
   margin-inline: calc(-1 * var(--side-padding));
 
-  &::before {
-    position: absolute;
+  > .scroll-fade {
     inset: 0 0 auto;
     z-index: 1;
-    height: var(--content-fade-height);
-    background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
-    pointer-events: none;
-    content: '';
   }
 }
 

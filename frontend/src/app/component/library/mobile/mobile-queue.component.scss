@@ -13,14 +13,9 @@
   gap: 8px;
   padding-bottom: 8px;
 
-  &.scrolled::after {
-    position: absolute;
+  > .scroll-fade {
     inset: 100% calc(-1 * var(--side-padding)) auto;
     z-index: 1;
-    height: var(--content-fade-height);
-    background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
-    pointer-events: none;
-    content: '';
   }
 }
 
@@ -88,6 +83,8 @@ cdk-virtual-scroll-viewport {
 }
 
 .queue-row {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   height: 52px;
@@ -147,6 +144,7 @@ cdk-virtual-scroll-viewport {
 }
 
 .favorite-button, .options-button {
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 44px;

@@ -15,13 +15,8 @@
   z-index: 1;
   margin-bottom: 4px;
 
-  &::after {
-    position: absolute;
+  > .scroll-fade {
     inset: 100% calc(-1 * var(--side-padding)) auto;
-    height: var(--content-fade-height);
-    background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
-    pointer-events: none;
-    content: '';
   }
 }
 
@@ -59,6 +54,8 @@
 }
 
 .artist-likes-row {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   height: 52px;
@@ -110,6 +107,7 @@
 }
 
 .favorite-button, .options-button {
+  z-index: 2;
   display: grid;
   place-items: center;
   flex: 0 0 44px;

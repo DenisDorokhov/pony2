@@ -1,4 +1,5 @@
 <header class="artist-likes-header">
+  <div class="scroll-fade"></div>
   <button #backButton type="button" class="btn back-link" ngbAutofocus (click)="closeRequested.emit()">
     <i class="bi bi-chevron-left"></i>
     <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
@@ -26,7 +27,7 @@
       <ul class="list-group artist-likes-rows">
         <li *cdkVirtualFor="let song of songs; let i = index; trackBy: trackBySong"
             class="artist-likes-row" [class.current]="song.id === currentSongId">
-          <button type="button" class="btn artist-likes-song" (click)="playOrPause(song)">
+          <button type="button" class="btn artist-likes-song stretched-link" (click)="playOrPause(song)">
             <pony-image-loader [url]="song.album.smallArtworkUrl" />
             <span class="track-label">
               <strong class="d-block text-truncate">{{ song.name | ponyUnknownSong }}</strong>

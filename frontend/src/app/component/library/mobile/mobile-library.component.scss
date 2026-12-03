@@ -25,13 +25,8 @@
   z-index: 1;
   margin-bottom: 4px;
 
-  &::after {
-    position: absolute;
+  > .scroll-fade {
     inset: 100% calc(-1 * var(--side-padding)) auto;
-    height: var(--content-fade-height);
-    background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
-    pointer-events: none;
-    content: '';
   }
 }
 
@@ -93,13 +88,9 @@
   position: relative;
   z-index: 1;
 
-  &::before {
-    position: absolute;
+  > .scroll-fade {
     inset: auto 0 100%;
-    height: var(--content-fade-height);
-    background: linear-gradient(to top, var(--bs-body-bg), transparent);
-    pointer-events: none;
-    content: '';
+    --scroll-fade-direction: top;
   }
 }
 

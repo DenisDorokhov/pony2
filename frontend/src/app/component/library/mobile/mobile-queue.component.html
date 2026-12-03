@@ -1,4 +1,7 @@
-<header class="queue-header" [class.scrolled]="queueScrolled">
+<header class="queue-header">
+  @if (queueScrolled) {
+    <div class="scroll-fade"></div>
+  }
   <div class="queue-heading">
     <h2 class="h5 mb-0">{{ 'queue.header' | translate }}</h2>
     @if (queue.length) {
@@ -41,7 +44,7 @@
          cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
       @let name = (song.name | ponyUnknownSong);
       @let liked = isFavorite(song);
-      <button type="button" class="btn queue-song" (click)="playOrPause(i)">
+      <button type="button" class="btn queue-song stretched-link" (click)="playOrPause(i)">
         <span class="queue-position">
           @if (i === currentIndex) {
             <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>

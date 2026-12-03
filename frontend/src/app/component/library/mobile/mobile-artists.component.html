@@ -54,6 +54,7 @@
   }
 
   <div class="artists-list" [hidden]="filteredArtists.length === 0">
+    <div class="scroll-fade"></div>
     <div class="artists-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller>
       <cdk-virtual-scroll-viewport [itemSize]="rowHeight">
         <div class="list-group">

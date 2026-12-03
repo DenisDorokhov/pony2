@@ -1,4 +1,5 @@
 <header class="album-topbar">
+  <div class="scroll-fade"></div>
   <a class="btn back-link" [routerLink]="albumSongs ? ['/library/m/artist', albumSongs.album.artist.id] : '/library/m'">
     <i class="bi bi-chevron-left"></i>
     <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
@@ -75,7 +76,7 @@
           @for (song of disc.songs; track song.id; let index = $index) {
             @let liked = isFavorite(song);
             <li #songRow class="album-song-row" [class.current]="currentSong?.id === song.id">
-              <button type="button" class="btn album-song" (click)="playSong(song)">
+              <button type="button" class="btn album-song stretched-link" (click)="playSong(song)">
                 <span class="track-number">
                   @if (currentSong?.id === song.id) {
                     <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>

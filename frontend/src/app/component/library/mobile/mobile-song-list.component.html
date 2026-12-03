@@ -1,3 +1,4 @@
+<div class="scroll-fade"></div>
 <div #scroller class="song-list-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
      (scroll)="scrolled.emit(scroller.scrollTop)" (wheel)="onWheel($event)">
   <ng-content />
@@ -8,7 +9,7 @@
       <li *cdkVirtualFor="let entry of entries; let i = index; trackBy: trackByEntry"
           class="song-row" [class.current]="entry.song.id === currentSongId"
           cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
-        <button type="button" class="btn song-link" (click)="playOrPause(i)">
+        <button type="button" class="btn song-link stretched-link" (click)="playOrPause(i)">
           @if (showPlayedAt) {
             <span class="played-at text-body-secondary text-truncate">
               @if (entry.song.id === currentSongId) {

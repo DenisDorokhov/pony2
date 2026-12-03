@@ -8,6 +8,7 @@
     </header>
   } @else if (section === 'settings' || settingsBack) {
     <header class="mobile-header settings-topbar">
+      <div class="scroll-fade"></div>
       <a class="btn settings-back" [routerLink]="settingsBack?.path ?? '/library/m/settings'"
          [queryParamsHandling]="settingsBack?.path ? 'preserve' : ''" [state]="settingsBackState">
         <i class="bi bi-chevron-left"></i>
@@ -54,6 +55,7 @@
   }
 
   <footer class="mobile-footer">
+    <div class="scroll-fade"></div>
     <pony-mobile-player />
 
     <nav class="nav nav-justified mobile-navigation">
