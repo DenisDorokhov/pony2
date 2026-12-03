@@ -1,0 +1,36 @@
+:host {
+  display: block;
+}
+
+.form-label {
+  font-weight: bold;
+}
+
+.form-control {
+  font-size: 16px;
+}
+
+.btn {
+  min-height: 44px;
+}
+
+.folder-button {
+  min-width: 44px;
+}
+
+.form-actions {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.form-status {
+  justify-self: start;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: none) {
+  .btn:not(:focus-visible) {
+    --bs-btn-hover-color: var(--bs-btn-color);
+    --bs-btn-hover-bg: var(--bs-btn-bg);
+    --bs-btn-hover-border-color: var(--bs-btn-border-color);
+  }
+}

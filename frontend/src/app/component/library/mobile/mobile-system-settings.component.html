@@ -1,0 +1,97 @@
+@if (config) {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (loadingState === LoadingState.LOADED && error && !error.fieldViolations.length) {
+      <pony-error [error]="error" />
+    }
+
+    <div [attr.inert]="loadingState !== LoadingState.LOADED ? '' : null">
+      <div class="mb-3" [hidden]="!config.updateDate">
+        <label class="form-label">{{ 'shared.updateDateLabel' | translate }}</label>
+        <div>{{ config.updateDate | date:('shared.dateTimeFormat' | translate) }}</div>
+      </div>
+
+      <div class="mb-3" formArrayName="libraryFolders">
+        <label class="form-label" for="libraryFolder0">{{ 'settings.libraryFoldersLabel' | translate }}</label>
+        @for (libraryFolder of formLibraryFolders.controls; track libraryFolder; let i = $index) {
+          <pony-error-container #libraryFoldersContainer class="d-block mb-2"
+                                [formGroupName]="i" [error]="error" [field]="'libraryFolders[' + i + '].path'">
+            <div class="input-group flex-nowrap gap-2" [class.is-invalid]="libraryFoldersContainer.hasErrors">
+              <input [id]="'libraryFolder' + i" formControlName="path" type="text" class="form-control rounded"
+                     autocapitalize="off" [spellcheck]="false"
+                     [class.is-invalid]="libraryFoldersContainer.hasErrors"
+                     [placeholder]="'settings.libraryFoldersPlaceholder' | translate">
+              <span class="d-flex gap-2">
+                <button type="button" class="btn btn-light folder-button"
+                        [title]="'settings.addLibraryFolderButton' | translate"
+                        [disabled]="formLibraryFolders.controls.length >= 5" (click)="addLibraryFolder()">
+                  <i class="bi bi-plus-lg"></i>
+                </button>
+                <button type="button" class="btn btn-light folder-button"
+                        [title]="'settings.removeLibraryFolderButton' | translate"
+                        [disabled]="formLibraryFolders.controls.length <= 1" (click)="removeLibraryFolder(i)">
+                  <i class="bi bi-dash-lg"></i>
+                </button>
+              </span>
+            </div>
+          </pony-error-container>
+        }
+        <pony-error-container #foldersError [error]="error" field="libraryFolders">
+          <span [class.is-invalid]="foldersError.hasErrors"></span>
+        </pony-error-container>
+      </div>
+
+      <div class="mb-3 form-check">
+        <input id="discoveryEnabled" formControlName="discoveryEnabled" type="checkbox" class="form-check-input"
+               (change)="updateLlmControls()">
+        <label for="discoveryEnabled" class="form-check-label">{{ 'settings.discoveryEnabledLabel' | translate }}</label>
+      </div>
+
+      <div class="mb-3">
+        <pony-error-container #llmUrlContainer class="form-group" [error]="error" field="llmUrl">
+          <label for="llmUrl" class="form-label">{{ 'settings.llmUrlLabel' | translate }}</label>
+          <input id="llmUrl" formControlName="llmUrl" type="text" class="form-control" inputmode="url"
+                 autocapitalize="off" [spellcheck]="false" [class.is-invalid]="llmUrlContainer.hasErrors"
+                 [placeholder]="'settings.llmUrlPlaceholder' | translate">
+        </pony-error-container>
+      </div>
+
+      <div class="mb-3">
+        <pony-error-container #llmModelContainer class="form-group" [error]="error" field="llmModel">
+          <label for="llmModel" class="form-label">{{ 'settings.llmModelLabel' | translate }}</label>
+          <input id="llmModel" formControlName="llmModel" type="text" class="form-control"
+                 autocapitalize="off" [spellcheck]="false" [class.is-invalid]="llmModelContainer.hasErrors"
+                 [placeholder]="'settings.llmModelPlaceholder' | translate">
+        </pony-error-container>
+      </div>
+
+      <div class="mb-3">
+        <pony-error-container #llmApiKeyContainer class="form-group" [error]="error" field="llmApiKey">
+          <label for="llmApiKey" class="form-label">{{ 'settings.llmApiKeyLabel' | translate }}</label>
+          <input id="llmApiKey" formControlName="llmApiKey" type="password" class="form-control"
+                 autocomplete="one-time-code" [class.is-invalid]="llmApiKeyContainer.hasErrors"
+                 [placeholder]="'settings.llmApiKeyPlaceholder' | translate">
+        </pony-error-container>
+      </div>
+    </div>
+
+    <div class="form-actions d-grid align-items-start gap-2">
+      <div class="form-status small align-self-center">
+        @if (loadingState === LoadingState.LOADING) {
+          <pony-loading-indicator />
+        } @else if (loadingState === LoadingState.ERROR) {
+          <pony-error-indicator />
+        }
+      </div>
+      <button type="button" class="btn btn-outline-dark" (click)="returnToSettings()">
+        {{ 'shared.cancelButton' | translate }}
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="loadingState === LoadingState.LOADING">
+        {{ 'shared.saveButton' | translate }}
+      </button>
+    </div>
+  </form>
+} @else if (loadingState === LoadingState.LOADING) {
+  <pony-loading-indicator />
+} @else {
+  <pony-error-indicator />
+}

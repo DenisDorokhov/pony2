@@ -22,7 +22,8 @@
     <div class="list-group">
       @for (section of systemSections; track section.path) {
         @if (section.path !== 'discovery' || discoveryEnabled) {
-          <a class="list-group-item list-group-item-action" [routerLink]="section.path">
+          <a class="list-group-item list-group-item-action" [routerLink]="section.path"
+             [state]="section.path === 'settings' ? {returnToSettings: true} : undefined">
             <i [class]="'bi bi-' + section.icon"></i>
             {{ section.label | translate }}
           </a>

@@ -129,7 +129,7 @@
     </div>
 
     <h2 id="implementation-stages">6. Implementation stages</h2>
-    <p>Stages 1–13 are implemented. The next stage is System Settings (stage 14).</p>
+    <p>Stages 1–14 are implemented. The next stage is Production verification (stage 15).</p>
     <p>Review each stage separately. Share the component diff and the results of the listed checks before moving to the next stage. Use the existing services, API models, and dependencies throughout.</p>
     <ol>
       <li>
@@ -200,7 +200,7 @@
       </li>
       <li>
         <strong>System Settings</strong>
-        <p>Reuse the existing settings form and save flow, including folder rows, Discovery and LLM fields, validation, and the scan confirmation. Keep Advanced on desktop. [<a href="../../frontend/src/app/component/library/modal/settings.component.ts">Settings behavior</a>] [<a href="../../frontend/src/app/component/library/modal/settings.component.html">Settings fields</a>]</p>
+        <p>Implement a separate mobile form matching the desktop fields and save flow, including folder rows, Discovery and LLM fields, validation, and the scan confirmation. Label the back button Settings. Keep Advanced on desktop. [<a href="../../frontend/src/app/component/library/modal/settings.component.ts">Desktop settings behavior</a>] [<a href="../../frontend/src/app/component/library/mobile/mobile-system-settings.component.html">Mobile settings fields</a>]</p>
         <p>Test adding and removing folders, field errors, and disabling and enabling Discovery with LLM values retained. Check that saving a folder change offers a scan and that changing only Discovery refreshes the corresponding state.</p>
       </li>
       <li>

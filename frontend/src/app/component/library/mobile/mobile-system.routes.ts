@@ -1,6 +1,5 @@
-import {Component, inject} from '@angular/core';
-import {ActivatedRoute, CanActivateChildFn, CanActivateFn, Route, Router} from '@angular/router';
-import {TranslateModule} from '@ngx-translate/core';
+import {inject} from '@angular/core';
+import {CanActivateChildFn, CanActivateFn, Route, Router} from '@angular/router';
 import {map} from 'rxjs';
 import {UserDto} from '../../../domain/user.dto';
 import {AuthenticationService} from '../../../service/authentication.service';
@@ -36,22 +35,6 @@ const canAccessSystem: CanActivateChildFn = (route, state) => {
   }
   return true;
 };
-
-@Component({
-  imports: [TranslateModule],
-  selector: 'pony-mobile-system-entry',
-  template: `
-    <h2 class="h5 d-flex align-items-center gap-2 mb-3">
-      <i [class]="'bi bi-' + section.icon"></i>
-      {{ section.label | translate }}
-    </h2>
-    <p class="text-body-secondary">{{ 'mobile.systemSectionPending' | translate }}</p>
-  `,
-})
-class MobileSystemEntryComponent {
-
-  protected readonly section: typeof mobileSystemSections[number] = inject(ActivatedRoute).snapshot.data['section'];
-}
 
 export const mobileSystemRoute: Route = {
   path: '',
@@ -113,10 +96,10 @@ export const mobileSystemRoute: Route = {
       loadComponent: () => import('./mobile-user.component').then(module => module.MobileUserComponent),
       data: {settingsBack: {up: 1, label: 'userList.header'}},
     },
-    ...mobileSystemSections.filter(section => section.path === 'settings').map(section => ({
-      path: section.path,
-      component: MobileSystemEntryComponent,
-      data: {section},
-    })),
+    {
+      path: 'settings',
+      loadComponent: () => import('./mobile-system-settings.component').then(module => module.MobileSystemSettingsComponent),
+      data: {settingsBack: {label: 'settings.header'}},
+    },
   ],
 };
