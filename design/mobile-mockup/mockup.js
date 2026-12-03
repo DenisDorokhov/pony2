@@ -153,7 +153,7 @@ function compareAlbumTracks(left, right) {
 function iconButton(name, label, action, options = {}) {
   const pressed = options.pressed === undefined ? '' : ` aria-pressed="${options.pressed}"`;
   const classes = options.className ?? 'btn btn-sm btn-light';
-  return `<button type="button" class="${classes} icon-button${options.indicator ? ' has-filter' : ''}" data-action="${action}" aria-label="${escapeText(label)}" title="${escapeText(label)}"${pressed}${options.disabled ? ' disabled' : ''}>${icon(name)}</button>`;
+  return `<button type="button" class="${classes} icon-button" data-action="${action}" aria-label="${escapeText(label)}" title="${escapeText(label)}"${pressed}${options.disabled ? ' disabled' : ''}>${icon(name)}</button>`;
 }
 
 function chip(label, action, pressed) {
@@ -398,6 +398,11 @@ function updateArtistFilterResults(input) {
   results.scrollTop = 0;
 }
 
+function removableArtistChip(label, action, title) {
+  return `<button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100"
+                  title="${title}" data-action="${action}"><span class="text-truncate">${escapeText(label)}</span>${icon('x-lg')}</button>`;
+}
+
 function libraryScreen(state) {
   const artistsTab = state.libraryTab === 'artists';
   const playlistTab = state.libraryTab === 'playlists';
@@ -408,10 +413,11 @@ function libraryScreen(state) {
   let filters = '';
   let content;
   if (artistsTab) {
-    const filtersActive = state.artistFilter !== 'all';
-    filters = filtersActive ? `<div class="library-filter mt-3"><button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100" title="Clear filter" data-action="clear-filter"><span class="text-truncate">${escapeText(artistFilterLabel(state))}</span>${icon('x-lg')}</button></div>` : '';
+    const filterChip = state.artistFilter !== 'all' ? removableArtistChip(artistFilterLabel(state), 'clear-filter', 'Clear filter') : '';
+    const sortChip = state.artistSort === 'recent' ? removableArtistChip('By update', 'clear-artist-sort', 'Reset sorting') : '';
+    if (filterChip || sortChip) filters = `<div class="library-filter d-flex flex-wrap gap-2 mt-3">${filterChip}${sortChip}</div>`;
     counter = labelList([countOf(artists.length, 'artist'), countOf(albums.length, 'album'), countOf(tracks.length, 'song')]);
-    action = iconButton('sliders', filtersActive ? 'Filters and sorting (filters active)' : 'Filters and sorting', 'sheet:filters', { indicator: filtersActive });
+    action = iconButton('sliders', 'Filters and sorting', 'sheet:filters');
     content = '<div class="artist-list"><div class="list-group artist-window"></div></div>';
   } else if (playlistTab) {
     const playlists = ['liked', ...Object.keys(state.playlists)];
@@ -1472,6 +1478,10 @@ function applyAction(state, action, startJob) {
     state.artistFilter = 'all';
     state.scroll = 0;
   }
+  if (key === 'clear-artist-sort') {
+    state.artistSort = 'name';
+    state.scroll = 0;
+  }
   if (key === 'album-sort' && state.albumSort !== id) {
     state.albumSort = id;
     state.scroll = 0;
@@ -1992,7 +2002,8 @@ function createPhone(panel, regularState) {
     if (action.startsWith('sheet:') && !state.sheet) state.sheetOrigin = action;
     applyAction(state, action, startJob);
     const openingQueue = state.route === 'queue' && (startRoute !== state.route || action === 'tab:queue');
-    render(startRoute === state.route ? (state.sheetOrigin || action) : '', openingQueue);
+    const focusAction = state.sheetOrigin || (action === 'clear-artist-sort' ? 'sheet:filters' : action);
+    render(startRoute === state.route ? focusAction : '', openingQueue);
     if (action.startsWith('go-song:')) activeSurface().querySelector('.track-row.selected')?.scrollIntoView({ block: 'nearest' });
     if (!state.sheet) state.sheetOrigin = '';
   });

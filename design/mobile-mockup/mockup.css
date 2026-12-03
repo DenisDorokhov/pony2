@@ -205,8 +205,6 @@ form > .request-state { margin-bottom: 8px; }
 .spacer { flex: 1; }
 .icon { width: 22px; height: 22px; display: inline-block; flex-shrink: 0; vertical-align: middle; }
 .icon-button { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; padding: 0; }
-.icon-button.has-filter { position: relative; }
-.icon-button.has-filter::after { position: absolute; content: ''; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--background); }
 .icon-button.liked { color: var(--like); }
 .phone h2, .phone h3, .phone h4, .phone p { margin: 0; }
 .phone h2 { overflow-wrap: anywhere; }

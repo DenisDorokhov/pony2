@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, DestroyRef, inject, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, DestroyRef, ElementRef, inject, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
@@ -66,6 +66,9 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   @ViewChild(CdkVirtualScrollableElement, {static: true})
   private artistScroll!: CdkVirtualScrollableElement;
 
+  @ViewChild('filterButton')
+  private filterButton?: ElementRef<HTMLButtonElement>;
+
   private artists: Artist[] = [];
   private sortingOrder = ArtistSortingOrder.NAME_ASCENDING;
   private scrollOffset = 0;
@@ -113,6 +116,11 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
 
   protected get hasFilter(): boolean {
     return this.selectedFilter !== undefined && this.selectedFilter.id !== ALL_ARTISTS;
+  }
+
+  protected get isSortedByUpdate(): boolean {
+    return this.sortingOrder === ArtistSortingOrder.MODIFICATION_DESCENDING
+      || this.sortingOrder === ArtistSortingOrder.MODIFICATION_ASCENDING;
   }
 
   protected get draftFilter(): ArtistFilterOption | undefined {
@@ -224,6 +232,12 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   protected clearFilter(): void {
     this.selectFilter(ALL_ARTISTS);
     this.scrollToCurrentArtist();
+  }
+
+  protected clearSorting(): void {
+    this.libraryService.updateArtistSortingOrder(ArtistSortingOrder.NAME_ASCENDING);
+    this.scrollToCurrentArtist();
+    this.filterButton?.nativeElement.focus({preventScroll: true});
   }
 
   private reloadFilterOptions(genres: Genre[]): void {

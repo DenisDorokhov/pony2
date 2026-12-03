@@ -7,24 +7,12 @@
 }
 
 .filter-button {
-  position: relative;
   flex: 0 0 44px;
   height: 44px;
   padding: 0;
 
   .bi {
     font-size: 20px;
-  }
-
-  &.has-filter::after {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: var(--bs-primary-text-emphasis);
-    content: '';
   }
 }
 

@@ -1,7 +1,7 @@
 <div class="d-flex align-items-center justify-content-between gap-2">
   <ng-content />
   @if (active) {
-    <button type="button" class="btn btn-light filter-button" [class.has-filter]="hasFilter"
+    <button #filterButton type="button" class="btn btn-light filter-button" [title]="'mobile.artistFilter' | translate"
             (click)="overlays.show('artist-filters')">
       <i class="bi bi-sliders"></i>
     </button>
@@ -17,13 +17,22 @@
 </p>
 
 <div class="artist-content" [hidden]="!active">
-  @if (hasFilter) {
-    <div class="mt-3">
-      <button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100"
-              [title]="'library.artist.resetButton' | translate" (click)="clearFilter()">
-        <span class="text-truncate">{{ selectedFilter?.title }}</span>
-        <i class="bi bi-x flex-shrink-0"></i>
-      </button>
+  @if (hasFilter || isSortedByUpdate) {
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      @if (hasFilter) {
+        <button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100"
+                [title]="'library.artist.resetButton' | translate" (click)="clearFilter()">
+          <span class="text-truncate">{{ selectedFilter?.title }}</span>
+          <i class="bi bi-x flex-shrink-0"></i>
+        </button>
+      }
+      @if (isSortedByUpdate) {
+        <button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100"
+                [title]="'mobile.resetSorting' | translate" (click)="clearSorting()">
+          <span class="text-truncate">{{ 'mobile.byUpdate' | translate }}</span>
+          <i class="bi bi-x flex-shrink-0"></i>
+        </button>
+      }
     </div>
   }
 

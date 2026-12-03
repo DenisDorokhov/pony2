@@ -51,6 +51,8 @@ export default {
     filter: 'Filter',
     searchFilters: 'Search filters',
     sortBy: 'Sort by',
+    byUpdate: 'By update',
+    resetSorting: 'Reset sorting',
     genres: 'Genres',
     countries: 'Countries',
     reset: 'Reset',
