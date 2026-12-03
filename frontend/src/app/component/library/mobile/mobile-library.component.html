@@ -1,6 +1,6 @@
 <main class="mobile-library">
   @if (!isDetailSection) {
-    <header class="mobile-header d-flex align-items-center">
+    <header class="mobile-header d-flex align-items-center" [class.mb-4]="section === 'settings'">
       <h1 class="h6 fw-bold d-flex align-items-center gap-2 mb-0">
         <img src="./favicon.ico" alt="" width="26" height="26">
         {{ 'mobile.title' | translate }}
