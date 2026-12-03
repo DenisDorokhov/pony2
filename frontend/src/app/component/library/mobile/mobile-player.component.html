@@ -36,19 +36,21 @@
 
       <div class="offcanvas-body">
         @if (song; as currentSong) {
-          <div class="now-playing-artwork">
+          @let albumRoute = ['/library/m/album', currentSong.album.id];
+          @let albumHref = albumRoute.join('/');
+          <a class="now-playing-artwork" [href]="albumHref"
+             (click)="overlays.followLink($event, albumRoute, {info: currentSong})">
+            <span class="visually-hidden">{{ 'largeSong.goToSongButton' | translate }}</span>
             <pony-image-loader [url]="currentSong.album.largeArtworkUrl" />
-          </div>
+          </a>
 
           <div class="now-playing-controls">
             <div class="song-heading">
-              <div class="song-info">
-                <h2 class="mb-1 text-truncate">
-                  <a class="text-body text-decoration-none"
-                     [href]="'/library/m/album/' + currentSong.album.id"
-                     (click)="overlays.followLink($event, ['/library/m/album', currentSong.album.id], {info: currentSong})">
-                    {{ currentSong.name | ponyUnknownSong }}
-                  </a>
+              <a class="song-info text-decoration-none"
+                 [href]="albumHref"
+                 (click)="overlays.followLink($event, albumRoute, {info: currentSong})">
+                <h2 class="mb-1 text-body text-truncate">
+                  {{ currentSong.name | ponyUnknownSong }}
                 </h2>
                 <div class="d-flex align-items-center gap-1 text-body-secondary">
                   <span class="text-truncate">{{ currentSong.artistName | ponyUnknownArtist }} ·
@@ -57,7 +59,7 @@
                     <i class="bi bi-fire top-track-icon"></i>
                   }
                 </div>
-              </div>
+              </a>
               <button type="button" class="btn icon-button favorite-button" [class.liked]="isLikedSong"
                       [disabled]="favoritePending" (click)="toggleFavorite(currentSong)">
                 <i class="bi" [class.bi-star-fill]="isLikedSong" [class.bi-star]="!isLikedSong"></i>
