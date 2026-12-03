@@ -37,7 +37,7 @@ export class AudioPlayer {
 
   constructor() {
     this.playbackEventSubject = new BehaviorSubject<PlaybackEvent>(new PlaybackEvent(PlaybackState.STOPPED));
-    interval(250).subscribe(() => this.fireSongProgressPlaybackEvent());
+    interval(250).subscribe(() => this.runHawlerWorkarounds());
   }
 
   get lastPlaybackEvent(): PlaybackEvent {
@@ -180,8 +180,33 @@ export class AudioPlayer {
     this.playbackEventSubject.next(new PlaybackEvent(state, song, progress));
   }
 
-  private fireSongProgressPlaybackEvent() {
+  private runHawlerWorkarounds() {
     if (this.lastPlaybackEvent.state === PlaybackState.PLAYING || this.lastPlaybackEvent.state === PlaybackState.PAUSED) {
+      // Howler can miss a system pause or resume on the underlying audio element.
+      const howl = this.howl as Howl & {
+        _sounds: {_id: number; _node: HTMLAudioElement; _seek: number; _ended: boolean}[];
+      };
+      const sound = howl._sounds.find(({_id, _node, _seek, _ended}) => {
+        if (_node.ended) {
+          // A paused seek to the end also sets ended. Only recover if playback advanced beyond Howler's saved position.
+          return !_ended && !howl.playing(_id) && _node.currentTime > _seek;
+        }
+        const nativePlaying = !_node.paused;
+        return nativePlaying !== howl.playing(_id);
+      });
+      if (sound && howl.state() === 'loaded') {
+        if (sound._node.ended) {
+          howl.stop(sound._id);
+          this.firePlaybackEvent(PlaybackState.ENDED, this.lastPlaybackEvent.song, this.lastPlaybackEvent.progress);
+        } else if (sound._node.paused) {
+          howl.pause(sound._id);
+        } else {
+          // Howler would otherwise restart at the position saved when it paused.
+          howl.seek(sound._node.currentTime, sound._id);
+          howl.play(sound._id);
+        }
+        return;
+      }
       const seek = this.howl!.seek() as number;
       if (!isNaN(seek)) {
         // Workaround for Howler that returns zero seek value after preloading without playing.
