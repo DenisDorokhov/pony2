@@ -29,7 +29,7 @@ export class MobileArtistRouteComponent implements OnInit {
   protected artistSongs: ArtistSongs | undefined;
   protected albumSongs: AlbumSongs | undefined;
   protected albumId: string | null = null;
-  protected selectedSongId: string | null = null;
+  protected scrollSongId: string | null = null;
   protected navigationId = 0;
   protected loadingState = LoadingState.LOADING;
   protected sort = AlbumSortingOrder.YEAR_DESCENDING;
@@ -57,7 +57,7 @@ export class MobileArtistRouteComponent implements OnInit {
       if (song instanceof Song && song.album.id === this.albumId) {
         this.navigationId = event.id;
         this.requestedSongId = song.id;
-        this.selectSong();
+        this.updateScrollSong();
       }
     });
     merge(
@@ -75,7 +75,7 @@ export class MobileArtistRouteComponent implements OnInit {
       this.updateAlbumSongs();
       this.updateArtistLikes();
       if (!albumWasLoaded) {
-        this.selectSong();
+        this.updateScrollSong();
       }
       this.loadingState = LoadingState.LOADED;
     });
@@ -93,14 +93,14 @@ export class MobileArtistRouteComponent implements OnInit {
       this.albumId = albumId;
       this.updateAlbumSongs();
       if (this.albumSongs || (artistId && this.artistSongs?.artist.id === artistId)) {
-        this.selectSong();
+        this.updateScrollSong();
         return EMPTY;
       }
       this.loadingState = LoadingState.LOADING;
       this.artistScrollOffset = undefined;
       this.artistSongs = undefined;
       this.albumSongs = undefined;
-      this.selectedSongId = null;
+      this.scrollSongId = null;
       this.updateArtistLikes();
     }
     const request = albumId ? this.libraryService.getArtistSongsByAlbumId(albumId) :
@@ -136,10 +136,10 @@ export class MobileArtistRouteComponent implements OnInit {
     this.likedAndTopSongs = [...likedSongs, ...topSongs];
   }
 
-  private selectSong(): void {
+  private updateScrollSong(): void {
     const songs = this.albumSongs?.songs;
     const currentSongId = this.playbackService.currentSong?.id;
-    this.selectedSongId = songs?.find(song => song.id === this.requestedSongId)?.id ??
+    this.scrollSongId = songs?.find(song => song.id === this.requestedSongId)?.id ??
       songs?.find(song => song.id === currentSongId)?.id ?? null;
   }
 

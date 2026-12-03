@@ -1,5 +1,5 @@
 @if (albumId) {
-  <pony-mobile-album [albumSongs]="albumSongs" [loadingState]="loadingState" [selectedSongId]="selectedSongId"
+  <pony-mobile-album [albumSongs]="albumSongs" [loadingState]="loadingState" [scrollSongId]="scrollSongId"
                      [navigationId]="navigationId" (playRequested)="playArtist($event)"
                      (switchQueueRequested)="switchQueue($event)" />
 } @else {

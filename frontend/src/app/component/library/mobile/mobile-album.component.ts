@@ -1,6 +1,6 @@
 import {
   afterNextRender, AfterRenderRef, Component, DestroyRef, ElementRef, EventEmitter, inject, Injector, Input,
-  OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild
+  OnChanges, OnDestroy, OnInit, Output, QueryList, SimpleChanges, ViewChild, ViewChildren
 } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
@@ -22,6 +22,7 @@ import {PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
 import {formatDuration} from '../../../utils/format.utils';
 import {shouldShowNewIndicator} from '../../../utils/indicator.utils';
+import {ScrollingUtils} from '../../../utils/scrolling.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
@@ -64,13 +65,15 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   @ViewChild('scroller', {static: true})
   private scroller!: ElementRef<HTMLElement>;
 
+  @ViewChildren('songRow') private songRows!: QueryList<ElementRef<HTMLElement>>;
+
   private favoriteIds = new Set<string>();
   private scrollNavigationId: number | undefined;
   private scrollRestore: AfterRenderRef | undefined;
 
   @Input({required: true}) albumSongs: AlbumSongs | undefined;
   @Input() loadingState = LoadingState.LOADING;
-  @Input() selectedSongId: string | null = null;
+  @Input() scrollSongId: string | null = null;
   @Input() navigationId = 0;
 
   @Output() playRequested = new EventEmitter<Song>();
@@ -145,8 +148,12 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
         const scroller = this.scroller.nativeElement;
         const offset = this.scrollRestorationService.restoreOffset();
         scroller.scrollTop = offset ?? 0;
-        if (offset === undefined && this.selectedSongId) {
-          scroller.querySelector('.album-song-row.selected')?.scrollIntoView({block: 'nearest'});
+        if (offset === undefined && this.scrollSongId) {
+          const index = this.discs.flatMap(disc => disc.songs).findIndex(song => song.id === this.scrollSongId);
+          const row = this.songRows.get(index);
+          if (row) {
+            ScrollingUtils.scrollIntoElement(row.nativeElement);
+          }
         }
       },
     }, {injector: this.injector});
