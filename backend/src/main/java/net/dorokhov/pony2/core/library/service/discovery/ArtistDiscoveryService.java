@@ -159,7 +159,10 @@ public class ArtistDiscoveryService {
             default -> artistDate;
         };
         LocalDateTime dependencyDate = spotifyDate.isAfter(albumDate) ? spotifyDate : albumDate;
-        LocalDateTime entityDate = dependencyDate.isAfter(artistDate) ? dependencyDate : artistDate;
+        LocalDateTime entityDate = switch (type) {
+            case ARTIST_AVATAR_IMAGE, ARTIST_BIO_IMAGE -> spotifyDate;
+            default -> dependencyDate.isAfter(artistDate) ? dependencyDate : artistDate;
+        };
         return discoveryTaskRepository.findLatestCompletedCreationDateByArtistIdAndType(
                         artist.getId(), type, Limit.of(1))
                 .map(taskDate -> shouldDiscoverTask(artist.getId(), type, entityDate, taskDate) &&

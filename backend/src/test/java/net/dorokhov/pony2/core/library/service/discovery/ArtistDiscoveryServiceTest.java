@@ -125,16 +125,22 @@ class ArtistDiscoveryServiceTest {
 
     @ParameterizedTest
     @EnumSource(value = DiscoveryTaskType.class, names = {"ARTIST_BIO_IMAGE", "ARTIST_AVATAR_IMAGE"})
-    void shouldRediscoverOutdatedImageIndependently(DiscoveryTaskType type) {
+    void shouldSkipImageWhenOnlyArtistIsNewer(DiscoveryTaskType type) {
         LocalDateTime now = LocalDateTime.now();
         Artist artist = artist().setUpdateDate(now);
         artistTasks(artist.getId(), ARTIST_TASK_COUNT, now.plusMinutes(1));
+        when(discoveryTaskRepository.findLatestCompletedCreationDateByArtistIdAndType(
+                artist.getId(), DiscoveryTaskType.SPOTIFY_ARTIST_DATA, Limit.of(1)))
+                .thenReturn(Optional.of(now.minusMinutes(2)));
+        when(discoveryTaskRepository.findLatestCompletedResultByArtistIdAndType(
+                artist.getId(), DiscoveryTaskType.SPOTIFY_ARTIST_DATA, Limit.of(1)))
+                .thenReturn(Optional.of("{\"artist\":{}}"));
         when(discoveryTaskRepository.findLatestCompletedCreationDateByArtistIdAndType(artist.getId(), type, Limit.of(1)))
                 .thenReturn(Optional.of(now.minusMinutes(1)));
 
         artistDiscoveryService.discover(discoveryJob(), artistDiscoveryService.plan(artist, List.of()), true, null);
 
-        assertThat(executedTasks).containsExactly(type);
+        assertThat(executedTasks).isEmpty();
     }
 
     @ParameterizedTest
