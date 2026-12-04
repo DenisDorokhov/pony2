@@ -16,3 +16,9 @@
   --bs-list-group-action-hover-color: var(--bs-emphasis-color);
   --bs-list-group-action-hover-bg: var(--bs-secondary-bg);
 }
+
+.job-spinner {
+  --bs-spinner-width: 1em;
+  --bs-spinner-height: 1em;
+  flex-shrink: 0;
+}

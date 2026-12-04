@@ -20,6 +20,38 @@
   margin-bottom: 10px;
 }
 
+.refresh-library {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+
+  .bi {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .spin {
+    animation: spin 2s linear infinite;
+    transform-origin: 50% 50.7%;
+  }
+
+  @media (hover: none) {
+    &:not(:focus-visible) {
+      --bs-btn-hover-color: var(--bs-btn-color);
+      --bs-btn-hover-bg: var(--bs-btn-bg);
+      --bs-btn-hover-border-color: var(--bs-btn-border-color);
+    }
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 .settings-topbar {
   position: relative;
   z-index: 1;

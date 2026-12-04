@@ -3,7 +3,8 @@ import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, On
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationEnd, NavigationStart, Router, RouterLink, RouterOutlet} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
-import {combineLatest, distinctUntilChanged, filter, map, startWith, tap} from 'rxjs';
+import {catchError, combineLatest, distinctUntilChanged, EMPTY, filter, map, startWith, tap} from 'rxjs';
+import {UserDto} from '../../../domain/user.dto';
 import {AuthenticationService} from '../../../service/authentication.service';
 import {BrowserNotificationService} from '../../../service/browser-notification.service';
 import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
@@ -49,6 +50,10 @@ export class MobileLibraryComponent implements OnInit {
   protected settingsBack: {path?: string; label: string} | undefined;
   protected settingsBackState: {taskListOffset?: number; userListOffset?: number} | undefined;
   protected requestedArtistFilter: string | undefined;
+  protected scanRunning = false;
+  protected discoveryEnabled = true;
+  protected discoveryRunning = false;
+  protected scanToDiscoveryTransition = false;
 
   protected get isLibrarySection(): boolean {
     return this.section !== 'search' && this.section !== 'queue' && this.section !== 'settings';
@@ -57,6 +62,10 @@ export class MobileLibraryComponent implements OnInit {
   protected get isDetailSection(): boolean {
     return this.section === 'artist' || this.section === 'album' || this.section === 'playlist' ||
       (this.section === 'settings' && this.settingsChild !== '');
+  }
+
+  protected get isAdmin(): boolean {
+    return this.authenticationService.currentUser?.role === UserDto.Role.ADMIN;
   }
 
   ngOnInit(): void {
@@ -72,8 +81,16 @@ export class MobileLibraryComponent implements OnInit {
       distinctUntilChanged(),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(() => this.readRoute());
+    this.libraryScanService.observeScanJobProgress().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(progress => {
+      this.scanToDiscoveryTransition = progress === null && this.scanRunning && this.discoveryEnabled;
+      this.scanRunning = !!progress;
+    });
     combineLatest([
-      this.libraryDiscoveryService.observeDiscoveryStatus(),
+      this.libraryDiscoveryService.observeDiscoveryStatus().pipe(tap(status => {
+        this.discoveryEnabled = status?.discoveryEnabled !== false;
+        this.discoveryRunning = !!status?.progress;
+        this.scanToDiscoveryTransition = false;
+      })),
       this.router.events.pipe(filter(event => event instanceof NavigationEnd), startWith(undefined)),
     ]).pipe(
       filter(([status]) => status?.discoveryEnabled === false),
@@ -92,6 +109,19 @@ export class MobileLibraryComponent implements OnInit {
       });
     this.libraryScanService.updateScanStatistics().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.browserNotificationService.requestPermission().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
+
+  protected startScanJob(): void {
+    if (this.scanRunning) {
+      this.router.navigate(['/library/m/settings/scanning']);
+    } else if (this.discoveryRunning) {
+      this.router.navigate(['/library/m/settings/discovery']);
+    } else {
+      this.libraryScanService.startScanJob().pipe(
+        catchError(() => EMPTY),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(() => this.router.navigate(['/library/m/settings/scanning']));
+    }
   }
 
   private readRoute(): void {

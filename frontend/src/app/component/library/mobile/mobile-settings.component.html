@@ -9,7 +9,6 @@
     <button type="button" class="list-group-item list-group-item-action" (click)="toggleTheme()">
       <i class="bi" [class.bi-moon-stars-fill]="dark" [class.bi-sun-fill]="!dark"></i>
       {{ (dark ? 'library.toolbar.switchToLightThemeButton' : 'library.toolbar.switchToDarkThemeButton') | translate }}
-      <span class="ms-auto text-body-secondary">{{ (dark ? 'mobile.darkTheme' : 'mobile.lightTheme') | translate }}</span>
     </button>
     <button type="button" class="list-group-item list-group-item-action" (click)="signOut()">
       <i class="bi bi-box-arrow-right"></i>
@@ -22,9 +21,14 @@
     <div class="list-group">
       @for (section of systemSections; track section.path) {
         @if (section.path !== 'discovery' || discoveryEnabled) {
+          @let running = (section.path === 'scanning' && scanRunning) || (section.path === 'discovery' && discoveryRunning);
           <a class="list-group-item list-group-item-action" [routerLink]="section.path"
              [state]="section.path === 'settings' ? {returnToSettings: true} : undefined">
-            <i [class]="'bi bi-' + section.icon"></i>
+            @if (running) {
+              <span class="spinner-border spinner-border-sm job-spinner text-body-secondary"></span>
+            } @else {
+              <i [class]="'bi bi-' + section.icon"></i>
+            }
             {{ section.label | translate }}
           </a>
         }

@@ -50,6 +50,7 @@
 
 # Frontend markup
 
+- Screen reader support is outside the scope of the frontend. Do not add markup or text solely for screen readers.
 - Do not add explicit `aria-*` or `role` attributes in frontend templates, code, or framework options.
 - Do not search the DOM for elements in frontend application code. Do not use `querySelector`, `querySelectorAll`, `getElementById`, `getElementsBy*`, or `closest`. Use Angular template references and view or content queries (`ViewChild`, `ViewChildren`, `ContentChild`, `ContentChildren`, or their signal equivalents) to access rendered elements and components.
 

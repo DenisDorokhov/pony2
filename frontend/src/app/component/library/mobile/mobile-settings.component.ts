@@ -5,6 +5,7 @@ import {TranslateModule} from '@ngx-translate/core';
 import {UserDto} from '../../../domain/user.dto';
 import {AuthenticationService} from '../../../service/authentication.service';
 import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
+import {LibraryScanService} from '../../../service/library-scan.service';
 import {ThemeService} from '../../../service/theme.service';
 import {mobileSystemSections} from './mobile-system.routes';
 
@@ -18,6 +19,7 @@ export class MobileSettingsComponent implements OnInit {
 
   private readonly authenticationService = inject(AuthenticationService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly libraryScanService = inject(LibraryScanService);
   private readonly themeService = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -25,7 +27,9 @@ export class MobileSettingsComponent implements OnInit {
   protected readonly systemSections = mobileSystemSections;
   protected currentUser: UserDto | undefined;
   protected currentTheme = this.themeService.theme;
-  protected discoveryEnabled = true;
+  protected scanRunning = false;
+  protected discoveryEnabled = false;
+  protected discoveryRunning = false;
 
   ngOnInit(): void {
     this.authenticationService.observeAuthentication().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(user => {
@@ -34,8 +38,12 @@ export class MobileSettingsComponent implements OnInit {
     this.themeService.observeTheme().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(theme => {
       this.currentTheme = theme;
     });
+    this.libraryScanService.observeScanJobProgress().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(progress => {
+      this.scanRunning = !!progress;
+    });
     this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(status => {
-      this.discoveryEnabled = status?.discoveryEnabled !== false;
+      this.discoveryEnabled = status?.discoveryEnabled === true;
+      this.discoveryRunning = !!status?.progress;
     });
   }
 

@@ -4,6 +4,12 @@
       <h1 class="h6 mb-0">
         <img class="d-block" [src]="themeService.logoSrc" [alt]="'mobile.title' | translate" width="185" height="44">
       </h1>
+      @if (isLibrarySection && isAdmin && (discoveryEnabled || !discoveryRunning)) {
+        <button type="button" class="btn btn-light ms-auto refresh-library"
+                [title]="'library.toolbar.refreshButton' | translate" (click)="startScanJob()">
+          <i class="bi bi-arrow-clockwise" [class.spin]="scanRunning || discoveryRunning || scanToDiscoveryTransition"></i>
+        </button>
+      }
     </header>
   } @else if (section === 'settings' || settingsBack) {
     <header class="mobile-header settings-topbar">

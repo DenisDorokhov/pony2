@@ -31,8 +31,6 @@ export default {
     editArtist: 'Edit Artist',
     editAlbum: 'Edit Album',
     discoveryProcessing: 'processing...',
-    lightTheme: 'Light',
-    darkTheme: 'Dark',
     libraryCounts: '{artistCount, plural, one {# artist} other {# artists}} · {albumCount, plural, one {# album} other {# albums}} · {songCount, plural, one {# song} other {# songs}}',
     playlist: 'Playlist',
     playlistCount: '{count, plural, one {# playlist} other {# playlists}}',
