@@ -122,7 +122,7 @@ export class AlbumComponent implements OnInit, OnDestroy, OnChanges {
 
   ngOnChanges() {
     this.splitAlbumsIntoDiscs();
-    this.duration = formatDuration(this.albumSongs.songs.reduce((result: number, song: Song) => result + song.duration, 0), this.translateService);
+    this.duration = formatDuration(this.albumSongs.songs.reduce((result: number, song: Song) => result + song.duration, 0), this.translateService, 'compact');
     this.showNewIndicator = shouldShowNewIndicator(this.albumSongs.album.updateDate, this.installationService.installationStatus) ||
       shouldShowNewIndicator(this.albumSongs.album.creationDate, this.installationService.installationStatus);
   }

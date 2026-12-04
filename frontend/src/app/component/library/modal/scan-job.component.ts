@@ -31,7 +31,7 @@ export class ScanJobComponent implements OnInit {
   ngOnInit(): void {
     this.exception = LogMessageDto.extractException(this.scanJob.logMessage);
     if (this.scanJob.scanResult) {
-      this.duration = formatDuration(this.scanJob.scanResult!.duration, this.translateService);
+      this.duration = formatDuration(this.scanJob.scanResult!.duration, this.translateService, 'compact');
       this.songSize = formatFileSize(this.scanJob.scanResult!.songSize);
       const resultEntries: string[] = [];
       if (this.scanJob.scanResult.createdArtistCount) {

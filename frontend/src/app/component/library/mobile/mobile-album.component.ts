@@ -124,7 +124,7 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
       }
     }
     this.discs = [...songsByDisc].map(([number, songs]) => ({number, songs}));
-    this.duration = formatDuration(songs.reduce((total, song) => total + song.duration, 0), this.translateService);
+    this.duration = formatDuration(songs.reduce((total, song) => total + song.duration, 0), this.translateService, 'compact');
     const album = this.albumSongs?.album;
     const status = this.installationService.installationStatus;
     this.isNew = !!album && (shouldShowNewIndicator(album.updateDate, status) || shouldShowNewIndicator(album.creationDate, status));

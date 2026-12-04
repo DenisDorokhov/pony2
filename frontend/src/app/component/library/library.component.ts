@@ -60,6 +60,6 @@ export class LibraryComponent implements OnInit, OnDestroy {
   }
 
   private calculateDuration(): string | undefined {
-    return this.scanStatistics ? formatDuration(this.scanStatistics.duration, this.translateService) : undefined;
+    return this.scanStatistics ? formatDuration(this.scanStatistics.duration, this.translateService, 'compact') : undefined;
   }
 }

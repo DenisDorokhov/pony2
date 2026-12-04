@@ -54,7 +54,7 @@ export class MobileScanJobComponent implements OnInit {
       this.songSize = undefined;
       this.updates = '';
       if (scanResult) {
-        this.duration = formatDuration(scanResult.duration, this.translateService);
+        this.duration = formatDuration(scanResult.duration, this.translateService, 'compact');
         this.songSize = formatFileSize(scanResult.songSize);
         const resultEntries: string[] = [];
         if (scanResult.createdArtistCount) {

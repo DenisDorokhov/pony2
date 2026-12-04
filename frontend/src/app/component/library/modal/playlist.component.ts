@@ -109,7 +109,7 @@ export class PlaylistComponent implements OnInit, OnDestroy {
           this.selectedPlaylistSongs = playlistSongs;
           this.reloadGenreCounter();
           this.filterSongs();
-          this.duration = formatDuration(playlistSongs.songs.reduce((result: number, song: PlaylistSong) => result + song.song.duration, 0), this.translateService);
+          this.duration = formatDuration(playlistSongs.songs.reduce((result: number, song: PlaylistSong) => result + song.song.duration, 0), this.translateService, 'compact');
         },
         error: () => {
           if (primaryLoading) {

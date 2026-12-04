@@ -77,7 +77,7 @@ export class QueueComponent implements OnInit, OnDestroy, AfterViewInit {
     this.subscriptions.push(this.playbackService.observeQueue()
       .subscribe(queue => {
         this.queue = queue;
-        this.duration = formatDuration(queue.reduce((result: number, song: Song) => result + song.duration, 0), this.translateService);
+        this.duration = formatDuration(queue.reduce((result: number, song: Song) => result + song.duration, 0), this.translateService, 'compact');
         if (this.viewPort) {
           this.viewPort.checkViewportSize();
           this.checkIfCurrentSongShown();
