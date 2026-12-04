@@ -525,7 +525,7 @@ class ArtistDiscoveryServiceIntegrationTest extends IntegrationTest {
             Prompt prompt = invocation.getArgument(0);
             prompts.add(prompt);
             assertThat(progress.getLast().getValue()).isEqualTo(
-                    DiscoveryProgress.Value.of(prompts.size() <= 5 ? 0 : 1 + 2 * ALBUM_TASK_COUNT, TASKS_WITH_TWO_ALBUMS));
+                    DiscoveryProgress.Value.of(prompts.size() <= 5 ? 0 : 4 + 2 * ALBUM_TASK_COUNT, TASKS_WITH_TWO_ALBUMS));
             if (prompts.size() > 5) {
                 assertThat(artistDataTasks()).singleElement()
                         .satisfies(task -> assertThat(task.getStatus()).isEqualTo(DiscoveryTask.Status.COMPLETE));
@@ -599,7 +599,9 @@ class ArtistDiscoveryServiceIntegrationTest extends IntegrationTest {
         assertThatThrownBy(() -> service.discover(saveJob(), artist, true, progress::add)).isInstanceOf(DiscoveryInterruptedException.class);
 
         assertThat(progress).extracting(DiscoveryProgress::getValue).containsExactly(
-                DiscoveryProgress.Value.of(0, TASKS_WITH_ONE_ALBUM), DiscoveryProgress.Value.of(1, TASKS_WITH_ONE_ALBUM), DiscoveryProgress.Value.of(2, TASKS_WITH_ONE_ALBUM));
+                DiscoveryProgress.Value.of(0, TASKS_WITH_ONE_ALBUM), DiscoveryProgress.Value.of(1, TASKS_WITH_ONE_ALBUM),
+                DiscoveryProgress.Value.of(2, TASKS_WITH_ONE_ALBUM), DiscoveryProgress.Value.of(3, TASKS_WITH_ONE_ALBUM),
+                DiscoveryProgress.Value.of(4, TASKS_WITH_ONE_ALBUM), DiscoveryProgress.Value.of(5, TASKS_WITH_ONE_ALBUM));
         assertThat(artistDataTasks()).singleElement()
                 .satisfies(task -> assertThat(task.getStatus()).isEqualTo(DiscoveryTask.Status.COMPLETE));
         assertThat(topTracksTasks()).singleElement().satisfies(task -> {

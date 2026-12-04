@@ -204,6 +204,20 @@ public class ArtistDiscoveryService {
             taskExecutor.execute(artistDataExecution);
             notifyProgressObserver(new DiscoveryProgress(ARTIST_PROCESSING, DiscoveryProgress.Value.of(++tasksComplete, tasksTotal)), observer);
         }
+        if (taskTypes.contains(DiscoveryTaskType.ARTIST_AVATAR_IMAGE)) {
+            taskExecutor.execute(new ArtistImageTaskExecution(discoveryJob, artist, DiscoveryTaskType.ARTIST_AVATAR_IMAGE));
+            notifyProgressObserver(new DiscoveryProgress(ARTIST_PROCESSING, DiscoveryProgress.Value.of(++tasksComplete, tasksTotal)), observer);
+        }
+        if (taskTypes.contains(DiscoveryTaskType.ARTIST_BIO_IMAGE)) {
+            taskExecutor.execute(new ArtistImageTaskExecution(discoveryJob, artist, DiscoveryTaskType.ARTIST_BIO_IMAGE));
+            notifyProgressObserver(new DiscoveryProgress(ARTIST_PROCESSING, DiscoveryProgress.Value.of(++tasksComplete, tasksTotal)), observer);
+        }
+        if (taskTypes.contains(DiscoveryTaskType.ARTIST_BIO_IMAGE_FACES)) {
+            if (taskTypes.contains(DiscoveryTaskType.SPOTIFY_ARTIST_DATA) || artistBioImageFacesService.shouldDiscover(artist)) {
+                taskExecutor.execute(new ArtistBioImageFacesTaskExecution(discoveryJob, artist, cacheEnabled));
+            }
+            notifyProgressObserver(new DiscoveryProgress(ARTIST_PROCESSING, DiscoveryProgress.Value.of(++tasksComplete, tasksTotal)), observer);
+        }
         for (Album album : plan.albums()) {
             jobSynchronizer.interruptDiscoveryIfCancelled();
             albumDiscoveryService.discover(discoveryJob, album, cacheEnabled, null);
@@ -221,20 +235,6 @@ public class ArtistDiscoveryService {
         if (taskTypes.contains(DiscoveryTaskType.MUSICBRAINZ_ARTIST_DATA)) {
             if (!plan.albums().isEmpty() || shouldDiscoverArtistTask(artist, DiscoveryTaskType.MUSICBRAINZ_ARTIST_DATA)) {
                 taskExecutor.execute(new MusicBrainzArtistDataTaskExecution(discoveryJob, artist, cacheEnabled));
-            }
-            notifyProgressObserver(new DiscoveryProgress(ARTIST_PROCESSING, DiscoveryProgress.Value.of(++tasksComplete, tasksTotal)), observer);
-        }
-        if (taskTypes.contains(DiscoveryTaskType.ARTIST_AVATAR_IMAGE)) {
-            taskExecutor.execute(new ArtistImageTaskExecution(discoveryJob, artist, DiscoveryTaskType.ARTIST_AVATAR_IMAGE));
-            notifyProgressObserver(new DiscoveryProgress(ARTIST_PROCESSING, DiscoveryProgress.Value.of(++tasksComplete, tasksTotal)), observer);
-        }
-        if (taskTypes.contains(DiscoveryTaskType.ARTIST_BIO_IMAGE)) {
-            taskExecutor.execute(new ArtistImageTaskExecution(discoveryJob, artist, DiscoveryTaskType.ARTIST_BIO_IMAGE));
-            notifyProgressObserver(new DiscoveryProgress(ARTIST_PROCESSING, DiscoveryProgress.Value.of(++tasksComplete, tasksTotal)), observer);
-        }
-        if (taskTypes.contains(DiscoveryTaskType.ARTIST_BIO_IMAGE_FACES)) {
-            if (taskTypes.contains(DiscoveryTaskType.SPOTIFY_ARTIST_DATA) || artistBioImageFacesService.shouldDiscover(artist)) {
-                taskExecutor.execute(new ArtistBioImageFacesTaskExecution(discoveryJob, artist, cacheEnabled));
             }
             notifyProgressObserver(new DiscoveryProgress(ARTIST_PROCESSING, DiscoveryProgress.Value.of(++tasksComplete, tasksTotal)), observer);
         }

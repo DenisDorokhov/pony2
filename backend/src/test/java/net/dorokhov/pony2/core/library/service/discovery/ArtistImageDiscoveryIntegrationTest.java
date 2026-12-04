@@ -170,14 +170,15 @@ class ArtistImageDiscoveryIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void shouldDownloadImagesAfterMusicBrainzArtistDataAndPersistResultsAndProgress() throws IOException {
+    void shouldDownloadImagesAfterSpotifyArtistDataAndPersistResultsAndProgress() throws IOException {
         List<DiscoveryProgress> progress = new ArrayList<>();
 
         discover(progress::add);
 
         assertThat(taskRepository.findAll().stream().sorted(Comparator.comparing(DiscoveryTask::getCreationDate)))
-                .extracting(DiscoveryTask::getType).containsExactly(DiscoveryTaskType.SPOTIFY_ARTIST_DATA,
-                        DiscoveryTaskType.SPOTIFY_TOP_TRACKS, DiscoveryTaskType.MUSICBRAINZ_ARTIST_DATA, ARTIST_AVATAR_IMAGE, ARTIST_BIO_IMAGE, DiscoveryTaskType.ARTIST_BIO_IMAGE_FACES);
+                .extracting(DiscoveryTask::getType).containsExactly(DiscoveryTaskType.SPOTIFY_ARTIST_DATA, ARTIST_AVATAR_IMAGE,
+                        ARTIST_BIO_IMAGE, DiscoveryTaskType.ARTIST_BIO_IMAGE_FACES, DiscoveryTaskType.SPOTIFY_TOP_TRACKS,
+                        DiscoveryTaskType.MUSICBRAINZ_ARTIST_DATA);
         assertThat(downloadingTasks).containsExactly(ARTIST_AVATAR_IMAGE, ARTIST_BIO_IMAGE);
         assertThat(progress).extracting(DiscoveryProgress::getValue).containsExactly(
                 DiscoveryProgress.Value.of(0, ARTIST_TASK_COUNT), DiscoveryProgress.Value.of(1, ARTIST_TASK_COUNT), DiscoveryProgress.Value.of(2, ARTIST_TASK_COUNT),

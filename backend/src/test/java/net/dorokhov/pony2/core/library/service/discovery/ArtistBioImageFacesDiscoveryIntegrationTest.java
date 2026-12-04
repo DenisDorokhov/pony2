@@ -110,14 +110,14 @@ class ArtistBioImageFacesDiscoveryIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void shouldRunFacesLastAndPersistOnlyTaskResultAndProgress() {
+    void shouldRunFacesAfterBioImageAndPersistOnlyTaskResultAndProgress() {
         List<DiscoveryProgress> progress = new ArrayList<>();
 
         service.discover(job(), artist, false, progress::add);
 
         assertThat(taskRepository.findAll().stream().sorted(Comparator.comparing(DiscoveryTask::getCreationDate)))
-                .extracting(DiscoveryTask::getType).containsExactly(SPOTIFY_ARTIST_DATA, SPOTIFY_TOP_TRACKS,
-                        MUSICBRAINZ_ARTIST_DATA, ARTIST_AVATAR_IMAGE, ARTIST_BIO_IMAGE, ARTIST_BIO_IMAGE_FACES);
+                .extracting(DiscoveryTask::getType).containsExactly(SPOTIFY_ARTIST_DATA, ARTIST_AVATAR_IMAGE, ARTIST_BIO_IMAGE,
+                        ARTIST_BIO_IMAGE_FACES, SPOTIFY_TOP_TRACKS, MUSICBRAINZ_ARTIST_DATA);
         assertThat(progress).extracting(value -> value.getValue().getItemsComplete()).containsExactly(0L, 1L, 2L, 3L, 4L, 5L, 6L);
         DiscoveryTask task = facesTask();
         assertThat(task.getStatus()).isEqualTo(DiscoveryTask.Status.COMPLETE);

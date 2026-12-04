@@ -1658,9 +1658,9 @@ class MusicBrainzAlbumDiscoveryIntegrationTest extends IntegrationTest {
         List<DiscoveryTask> tasks = taskRepository.findAll().stream().sorted(Comparator.comparing(DiscoveryTask::getCreationDate)).toList();
         assertThat(tasks).hasSize(total).allSatisfy(task -> assertThat(task.getStatus()).isEqualTo(DiscoveryTask.Status.COMPLETE));
         assertThat(tasks).extracting(DiscoveryTask::getType).containsExactly(DiscoveryTaskType.SPOTIFY_ARTIST_DATA,
+                DiscoveryTaskType.ARTIST_AVATAR_IMAGE, DiscoveryTaskType.ARTIST_BIO_IMAGE, DiscoveryTaskType.ARTIST_BIO_IMAGE_FACES,
                 DiscoveryTaskType.MUSICBRAINZ_ALBUM_DATA, DiscoveryTaskType.MUSICBRAINZ_ALBUM_DATA, DiscoveryTaskType.SPOTIFY_TOP_TRACKS,
-                DiscoveryTaskType.MUSICBRAINZ_ARTIST_DATA, DiscoveryTaskType.ARTIST_AVATAR_IMAGE, DiscoveryTaskType.ARTIST_BIO_IMAGE,
-                DiscoveryTaskType.ARTIST_BIO_IMAGE_FACES);
+                DiscoveryTaskType.MUSICBRAINZ_ARTIST_DATA);
         getTransactionTemplate().executeWithoutResult(status -> {
             assertThat(artistTasks()).hasSize(ARTIST_TASK_COUNT);
             assertThat(taskRepository.findAll().stream().filter(value -> value.getAlbum() != null))
