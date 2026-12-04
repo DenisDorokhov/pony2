@@ -3,6 +3,7 @@ pony2.iml
 !/.idea/sqlDataSources.xml
 !/.idea/sqldialects.xml
 .gradle
+/local.properties
 build
 out
 .pony2
