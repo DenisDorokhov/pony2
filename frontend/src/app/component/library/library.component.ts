@@ -12,6 +12,7 @@ import {ArtistListComponent} from './artist-list.component';
 import {AlbumListComponent} from './album-list.component';
 import {formatDuration, formatFileSize} from '../../utils/format.utils';
 import {BrowserNotificationService} from '../../service/browser-notification.service';
+import {ThemeService} from '../../service/theme.service';
 
 @Component({
     imports: [TranslateModule, CommonModule, PlayerComponent, ToolbarComponent, ArtistListComponent, AlbumListComponent],
@@ -26,6 +27,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly translateService = inject(TranslateService);
   private readonly browserNotificationService = inject(BrowserNotificationService);
+  protected readonly themeService = inject(ThemeService);
 
   private loggedOutSubscription: Subscription | undefined;
   private scanStatisticsSubscription: Subscription | undefined;

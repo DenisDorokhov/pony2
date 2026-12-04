@@ -64,7 +64,6 @@ $dropdown-min-width: 100px;
   --color-link: #{$color-selection-background-light};
   --color-selection-background: #{$color-selection-background-light};
   --color-selection-text: #{$color-selection-text-light};
-  --logo-alpha: 1;
 
   --color-surface-default: var(--bs-body-bg);
   --color-panel-header-background: var(--bs-secondary-bg);
@@ -134,7 +133,6 @@ $dropdown-min-width: 100px;
   --color-link: var(--bs-link-color);
   --color-selection-background: #{$color-selection-background-dark};
   --color-selection-text: #{$color-selection-text-dark};
-  --logo-alpha: 0.6;
 
   --color-surface-default: var(--bs-body-bg);
   --color-panel-header-background: var(--bs-tertiary-bg);

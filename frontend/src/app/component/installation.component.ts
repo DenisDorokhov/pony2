@@ -10,6 +10,7 @@ import {TranslateModule} from '@ngx-translate/core';
 import {AutoFocusDirective} from './common/auto-focus.directive';
 import {mergeMap} from 'rxjs';
 import {AuthenticationService, Credentials} from '../service/authentication.service';
+import {ThemeService} from '../service/theme.service';
 
 @Component({
   imports: [ReactiveFormsModule, TranslateModule, AutoFocusDirective, ErrorComponent, ErrorContainerComponent],
@@ -23,6 +24,7 @@ export class InstallationComponent {
   private readonly authenticationService = inject(AuthenticationService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
+  protected readonly themeService = inject(ThemeService);
 
   form: FormGroup;
   error: ErrorDto | undefined;

@@ -10,6 +10,7 @@ import {LibraryDiscoveryService} from '../../../service/library-discovery.servic
 import {LibraryScanService} from '../../../service/library-scan.service';
 import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
+import {ThemeService} from '../../../service/theme.service';
 import {MobileArtistsComponent} from './mobile-artists.component';
 import {MobileHistoryComponent} from './mobile-history.component';
 import {MobilePlayerComponent} from './mobile-player.component';
@@ -37,6 +38,7 @@ export class MobileLibraryComponent implements OnInit {
   private readonly browserNotificationService = inject(BrowserNotificationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  protected readonly themeService = inject(ThemeService);
 
   @ViewChild('settingsScroll')
   private settingsScroll?: ElementRef<HTMLElement>;

@@ -1,9 +1,8 @@
 <main class="mobile-library">
   @if (!isDetailSection) {
     <header class="mobile-header d-flex align-items-center" [class.mb-4]="section === 'settings'">
-      <h1 class="h6 fw-bold d-flex align-items-center gap-2 mb-0">
-        <img src="./favicon.ico" alt="" width="26" height="26">
-        {{ 'mobile.title' | translate }}
+      <h1 class="h6 mb-0">
+        <img class="d-block" [src]="themeService.logoSrc" [alt]="'mobile.title' | translate" width="185" height="44">
       </h1>
     </header>
   } @else if (section === 'settings' || settingsBack) {

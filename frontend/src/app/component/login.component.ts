@@ -10,6 +10,7 @@ import {PlaybackService} from '../service/playback.service';
 import {forkJoin} from 'rxjs';
 import {PlaylistService} from '../service/playlist.service';
 import {LibraryService} from '../service/library.service';
+import {ThemeService} from '../service/theme.service';
 
 @Component({
     imports: [ReactiveFormsModule, TranslateModule, ErrorComponent],
@@ -25,6 +26,7 @@ export class LoginComponent {
   private readonly libraryService = inject(LibraryService);
   private readonly router = inject(Router);
   private readonly formBuilder = inject(FormBuilder);
+  protected readonly themeService = inject(ThemeService);
 
   loginForm: FormGroup;
   error: ErrorDto | undefined;

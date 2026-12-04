@@ -26,6 +26,10 @@ export class ThemeService {
     this.themeSubject.next(theme);
   }
 
+  get logoSrc(): string {
+    return `./logo-${this.theme}.svg`;
+  }
+
   observeTheme(): Observable<Theme> {
     return this.themeSubject.asObservable();
   }
