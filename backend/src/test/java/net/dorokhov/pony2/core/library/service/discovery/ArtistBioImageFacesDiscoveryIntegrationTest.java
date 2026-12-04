@@ -29,6 +29,7 @@ import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.domain.Limit;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -160,6 +161,28 @@ class ArtistBioImageFacesDiscoveryIntegrationTest extends IntegrationTest {
             assertThat(faces).isEmpty();
             assertThat(completed.getResult()).contains("\"faces\":[]");
         }
+    }
+
+    @Test
+    void shouldSkipUnchangedAnalysisAfterRefreshingSpotifyData() {
+        service.discover(job(), artist, false, null);
+        DiscoveryTask analysis = facesTask();
+        DiscoveryTask previousSpotifyTask = taskRepository.findLatestCompletedByArtistIdAndType(
+                artist.getId(), SPOTIFY_ARTIST_DATA, Limit.of(1)).orElseThrow();
+        taskRepository.save(previousSpotifyTask.setResult(null));
+        artist = artistRepository.save(artist.setName("Updated artist"));
+        clearInvocations(model);
+        DiscoveryJob next = jobRepository.save(new DiscoveryJob().setType(DiscoveryType.FULL).setStatus(DiscoveryJob.Status.STARTED));
+        List<DiscoveryProgress> progress = new ArrayList<>();
+
+        service.discover(next, service.plan(artist, List.of()), false, progress::add);
+
+        assertThat(taskRepository.findAll()).filteredOn(task -> task.getJob().getId().equals(next.getId()))
+                .extracting(DiscoveryTask::getType).contains(SPOTIFY_ARTIST_DATA, ARTIST_BIO_IMAGE).doesNotContain(ARTIST_BIO_IMAGE_FACES);
+        assertThat(facesTask().getId()).isEqualTo(analysis.getId());
+        assertThat(progress.getLast().getValue()).isEqualTo(
+                DiscoveryProgress.Value.of(ArtistDiscoveryService.ARTIST_TASK_COUNT, ArtistDiscoveryService.ARTIST_TASK_COUNT));
+        verifyNoInteractions(model);
     }
 
     @Test

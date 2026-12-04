@@ -120,7 +120,7 @@ class ArtistDiscoveryServiceTest {
 
         assertThat(executedTasks).containsExactlyElementsOf(hasResult ? List.of() : List.of(
                 DiscoveryTaskType.SPOTIFY_ARTIST_DATA, DiscoveryTaskType.ARTIST_AVATAR_IMAGE, DiscoveryTaskType.ARTIST_BIO_IMAGE,
-                DiscoveryTaskType.ARTIST_BIO_IMAGE_FACES, DiscoveryTaskType.SPOTIFY_TOP_TRACKS));
+                DiscoveryTaskType.SPOTIFY_TOP_TRACKS));
     }
 
     @ParameterizedTest
@@ -202,6 +202,7 @@ class ArtistDiscoveryServiceTest {
         DiscoveryJob job = discoveryJob();
         Artist artist = artist();
         Album album = album(artist);
+        when(artistBioImageFacesService.shouldDiscover(artist)).thenReturn(true);
         doAnswer(invocation -> {
             executedTasks.add(DiscoveryTaskType.MUSICBRAINZ_ALBUM_DATA);
             return null;
@@ -240,7 +241,7 @@ class ArtistDiscoveryServiceTest {
             expectedTasks = List.of();
         } else if (type == DiscoveryTaskType.SPOTIFY_ARTIST_DATA) {
             expectedTasks = List.of(DiscoveryTaskType.SPOTIFY_ARTIST_DATA, DiscoveryTaskType.ARTIST_AVATAR_IMAGE,
-                    DiscoveryTaskType.ARTIST_BIO_IMAGE, DiscoveryTaskType.ARTIST_BIO_IMAGE_FACES, DiscoveryTaskType.SPOTIFY_TOP_TRACKS);
+                    DiscoveryTaskType.ARTIST_BIO_IMAGE, DiscoveryTaskType.SPOTIFY_TOP_TRACKS);
         } else {
             expectedTasks = List.of(type);
         }

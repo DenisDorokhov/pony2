@@ -2000,7 +2000,7 @@ class MusicBrainzAlbumDiscoveryIntegrationTest extends IntegrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"true,false,6", "false,true,3", "true,true,7"})
+    @CsvSource({"true,false,5", "false,true,3", "true,true,6"})
     void shouldRetryOutdatedPartsOfFullDiscovery(boolean artistUpdated, boolean albumUpdated, int expectedNewTasks) {
         enableLlm();
         notFoundResponses();

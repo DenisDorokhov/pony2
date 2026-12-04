@@ -111,7 +111,7 @@ public class ArtistDiscoveryService {
         List<Album> albums = requireNonNull(transactionTemplate.execute(status ->
                 albumRepository.findByArtistId(artist.getId()).stream().sorted().toList()));
         discover(discoveryJob, new DiscoveryPlan(artist, albums, EnumSet.copyOf(ARTIST_TASK_TYPES),
-                ARTIST_TASK_COUNT + (long) albums.size() * ALBUM_TASK_COUNT), cacheEnabled, observer);
+                ARTIST_TASK_COUNT + (long) albums.size() * ALBUM_TASK_COUNT), cacheEnabled, true, observer);
     }
 
     public DiscoveryPlan plan(Artist artist, List<Album> albums) {
@@ -197,6 +197,13 @@ public class ArtistDiscoveryService {
     void discover(
             DiscoveryJob discoveryJob, DiscoveryPlan plan, boolean cacheEnabled, @Nullable Consumer<DiscoveryProgress> observer
     ) {
+        discover(discoveryJob, plan, cacheEnabled, false, observer);
+    }
+
+    private void discover(
+            DiscoveryJob discoveryJob, DiscoveryPlan plan, boolean cacheEnabled, boolean forceFaceAnalysis,
+            @Nullable Consumer<DiscoveryProgress> observer
+    ) {
         Artist artist = plan.artist();
         EnumSet<DiscoveryTaskType> taskTypes = plan.taskTypes();
         long tasksComplete = plan.tasksSkipped();
@@ -216,7 +223,7 @@ public class ArtistDiscoveryService {
             notifyProgressObserver(new DiscoveryProgress(ARTIST_PROCESSING, DiscoveryProgress.Value.of(++tasksComplete, tasksTotal)), observer);
         }
         if (taskTypes.contains(DiscoveryTaskType.ARTIST_BIO_IMAGE_FACES)) {
-            if (taskTypes.contains(DiscoveryTaskType.SPOTIFY_ARTIST_DATA) || artistBioImageFacesService.shouldDiscover(artist)) {
+            if (forceFaceAnalysis || artistBioImageFacesService.shouldDiscover(artist)) {
                 taskExecutor.execute(new ArtistBioImageFacesTaskExecution(discoveryJob, artist, cacheEnabled));
             }
             notifyProgressObserver(new DiscoveryProgress(ARTIST_PROCESSING, DiscoveryProgress.Value.of(++tasksComplete, tasksTotal)), observer);
