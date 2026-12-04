@@ -113,7 +113,7 @@ const discoveryTasks = [
 const icon = name => `<i class="icon bi-${name}" aria-hidden="true"></i>`;
 const art = (path, round = false) => `<span class="art${round ? ' art-round' : ''}${path ? '' : ' art-placeholder'}" aria-hidden="true"><img src="${escapeText(path ?? 'artwork-placeholder.png')}" alt="" loading="lazy" decoding="async"></span>`;
 const appTitle = 'Pony · Music Streamer';
-const brand = `<span class="app-brand"><img src="pony.png" alt=""> ${appTitle}</span>`;
+const brand = `<img src="logo-light.svg" data-logo-theme="light" alt="${appTitle}"><img src="logo-dark.svg" data-logo-theme="dark" alt="${appTitle}">`;
 const time = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const countOf = (count, noun) => `${count.toLocaleString('en')} ${noun}${count === 1 ? '' : 's'}`;
 const escapeText = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -205,7 +205,7 @@ function submit(label) {
 }
 
 function shellHeader() {
-  return `<div class="topbar">${brand}</div>`;
+  return `<header class="topbar"><h1 class="app-brand h6 mb-0">${brand}</h1></header>`;
 }
 
 function objectRow(image, title, subtitle, action, { trail = '', badges = '', current = false } = {}) {
@@ -902,7 +902,7 @@ function discoveryTaskDetails(state, index) {
 
 function authScreen(screen) {
   const install = screen === 'install';
-  return `<div class="auth mx-auto mt-4">${brand}<h2>${install ? 'Installation' : 'Sign In'}</h2><form data-form="auth" novalidate>
+  return `<div class="auth mx-auto"><div class="app-brand">${brand}</div><h2>${install ? 'Installation' : 'Sign In'}</h2><form data-form="auth" novalidate>
     ${install ? `${field('Library Folders', 'text', 'folder', '/music', { placeholder: 'Enter full folder path' })}${field('Admin name', 'text', 'name')}` : ''}
     ${field(install ? 'Admin email' : 'Email', 'email', 'email')}${field(install ? 'Admin password' : 'Password', 'password', 'password')}
     ${install ? `${field('Repeat admin password', 'password', 'confirmation')}${field('Installation secret', 'password', 'secret', '', { placeholder: 'Get from file ~/.pony2/installationSecret.txt' })}` : ''}

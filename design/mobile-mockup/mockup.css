@@ -200,8 +200,11 @@ form > .request-state { margin-bottom: 8px; }
 .topbar { display: flex; align-items: center; gap: 7px; min-height: 44px; margin-bottom: 10px; }
 .topbar-back { display: inline-flex; align-items: center; gap: 7px; min-width: 0; min-height: 44px; margin-inline-end: auto; padding: 0 8px 0 0; text-align: start; font-size: 14px; font-weight: 720; overflow-wrap: anywhere; }
 .topbar-back .icon { margin-inline: 11px; }
-.app-brand { display: flex; align-items: center; gap: 7px; font-weight: 820; font-size: 17px; letter-spacing: -.04em; }
-.app-brand img { width: 26px; height: 26px; border-radius: 8px; }
+.app-brand { display: flex; }
+.app-brand img { width: 185px; height: 44px; }
+.phone[data-bs-theme="light"] .app-brand [data-logo-theme="dark"],
+.phone[data-bs-theme="dark"] .app-brand [data-logo-theme="light"] { display: none; }
+.view[data-screen="profile"] > .topbar { margin-bottom: 24px; }
 .spacer { flex: 1; }
 .icon { width: 22px; height: 22px; display: inline-block; flex-shrink: 0; vertical-align: middle; }
 .icon-button { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; padding: 0; }
@@ -473,8 +476,9 @@ form > .request-state { margin-bottom: 8px; }
 .artist-filter-name { flex: 1; overflow-wrap: anywhere; }
 .phone .toast-container { position: absolute; top: calc(12px + var(--safe-top)); right: 12px; }
 .phone .toast-container .ngx-toastr { max-width: 100%; }
-.auth { max-width: 340px; }
-.auth .app-brand { margin-bottom: 19px; }
+.auth { max-width: 340px; margin-top: 4px; }
+.auth .app-brand { justify-content: center; margin-bottom: 20px; }
+.auth .app-brand img { width: 283px; height: 67px; }
 .badge { border-radius: 6px; background: var(--raised); color: var(--accent); padding: 4px 6px; font-size: 12px; font-weight: 650; }
 
 @keyframes artist-filter-picker-in {
