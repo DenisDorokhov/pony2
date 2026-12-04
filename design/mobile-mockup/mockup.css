@@ -20,6 +20,11 @@ a { color: inherit; }
 .review-brand img { border-radius: 8px; }
 .review > h1 { margin: 24px 0 5px; font-size: clamp(34px, 5vw, 48px); line-height: 1; letter-spacing: -.065em; }
 .review > p { margin: 10px 0 20px; color: #aebcd0; font-size: 15px; }
+.review-platform { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; }
+.review-platform a { display: inline-block; padding: 6px 12px; color: #b6c5d6; border: 1px solid #354456; border-radius: 20px; font-size: 14px; text-decoration: none; }
+[data-platform="web"] .browser-preview, [data-platform="android"] .android-preview { background: #d7e9f8; border-color: #d7e9f8; color: #162a3d; }
+.review-platform .plan-link { border-color: transparent; text-decoration: underline; text-underline-offset: .2em; }
+body:not([data-platform="android"]) .android-note { display: none; }
 .review-tabs { display: flex; gap: 7px; flex-wrap: wrap; }
 .review-tabs button, .review-tabs select { border: 1px solid #293547; background: #141c28; border-radius: 8px; padding: 8px 11px; font-size: 13px; color: #c6d1df; }
 .review-tabs button[aria-pressed="true"] { background: #6fbbf1; border-color: #6fbbf1; color: #0a1d30; font-weight: 700; }
@@ -479,6 +484,41 @@ form > .request-state { margin-bottom: 8px; }
 .auth { max-width: 340px; margin-top: 4px; }
 .auth .app-brand { justify-content: center; margin-bottom: 20px; }
 .auth .app-brand img { width: 283px; height: 67px; }
+.view:is([data-screen="login"], [data-screen="server"]) { padding: var(--safe-top) 0 18px; scrollbar-gutter: auto; }
+.auth-screen { max-width: 400px; }
+.auth-screen .app-brand { justify-content: center; padding-top: 20px; margin-bottom: 20px; }
+.auth-screen .app-brand img { width: 283px; height: 67px; }
+.phone .auth-screen h3 { text-align: center; margin-bottom: 16px; }
+.auth-screen label { font-weight: bold; }
+.auth-screen .alert li { margin-top: 6px; }
+.auth-screen button[type="submit"] { margin-top: 10px; }
+.login-button-container { text-align: center; }
+.login-button-container .btn { margin-bottom: 20px; }
+.login-server-button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 11px 14px;
+  text-align: start;
+  border-radius: 10px;
+}
+.login-server-button strong { display: block; font-size: 15px; font-weight: 600; }
+.login-server-button small { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.login-server-button > .bi-globe { font-size: 20px; color: var(--accent); }
+.login-server-button > .bi-chevron-right { color: var(--muted); font-size: 13px; }
+.auth-feedback:not(:empty) { display: block; margin-top: 8px; color: var(--muted); font-size: 14px; }
+.view[data-screen="media"] { display: grid; align-content: center; background: var(--raised); }
+.media-preview { margin: 0; }
+.media-preview figcaption { margin-bottom: 10px; text-align: center; color: var(--muted); font-size: 13px; }
+.media-card { display: grid; gap: 16px; padding: 20px; background: var(--background); border-radius: 22px; box-shadow: 0 8px 26px #0002; }
+.media-app, .media-info, .media-transport { display: flex; align-items: center; gap: 12px; }
+.media-app { color: var(--muted); font-size: 13px; font-weight: 600; }
+.media-info .art { width: 72px; flex-shrink: 0; border-radius: 8px; }
+.media-info > div { min-width: 0; overflow-wrap: anywhere; }
+.media-transport { justify-content: center; }
+.media-transport .btn { border-radius: 50%; min-width: 44px; min-height: 44px; }
 .badge { border-radius: 6px; background: var(--raised); color: var(--accent); padding: 4px 6px; font-size: 12px; font-weight: 650; }
 
 @keyframes artist-filter-picker-in {
@@ -493,6 +533,11 @@ form > .request-state { margin-bottom: 8px; }
   .phone .album-link:hover { color: var(--text); background: var(--raised); box-shadow: 0 0 0 5px var(--raised); }
 }
 @media (hover: none) {
+  [data-platform="android"] :is(.auth, .auth-screen) .btn:hover:not(:active, :focus-visible) {
+    color: var(--bs-btn-color);
+    background-color: var(--bs-btn-bg);
+    border-color: var(--bs-btn-border-color);
+  }
   .phone .artist-filter-controls .btn-light {
     --bs-btn-hover-color: var(--bs-btn-color);
     --bs-btn-hover-bg: var(--bs-btn-bg);

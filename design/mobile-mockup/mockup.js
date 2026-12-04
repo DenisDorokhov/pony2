@@ -1,6 +1,9 @@
 'use strict';
 
 const { artists, tracks } = catalog;
+const previewParams = new URLSearchParams(location.search);
+const androidPreview = previewParams.get('platform') === 'android';
+document.body.dataset.platform = androidPreview ? 'android' : 'web';
 const albums = catalog.albums.map(album => ({ ...album, name: album.name ?? 'Unknown Album' }));
 const tracksByAlbum = albums.map(() => []);
 const topTracksByArtist = artists.map(() => []);
@@ -49,18 +52,21 @@ const mainTabs = [
 ];
 
 const demoScreens = [
+  ...(androidPreview ? [['server', 'Server Connection']] : []),
   ['library', 'Library'], ['search', 'Search'], [`artist:${firstArtistWithAlbums}`, 'Artist'], [`album:${previewAlbum}`, 'Album'],
   ['now', 'Player'], ['queue', 'Queue'], ['playlist:liked', 'Playlist'], ['profile', 'Profile'],
+  ...(androidPreview ? [['media', 'System media controls']] : []),
 ];
 
 const moreScreens = [
+  ...(androidPreview ? [['login', 'Sign In']] : []),
   ['library:playlists', 'Library · Playlists'], ['library:history', 'Library · History'],
   ['playlist:mix', 'Custom Playlist'], ['playlist-edit:new', 'Create Playlist'], ['playlist-edit:mix', 'Edit Playlist'],
   [`bio:${artistIds.find(id => artists[id].biographyParagraphs?.length) ?? firstArtistWithAlbums}`, 'About Artist'],
   [`artist-likes:${firstArtistWithAlbums}`, 'Top Tracks'], [`artwork:${previewAlbum}`, 'Album Artwork'],
   [`artwork:${firstArtistWithAlbums}:artist`, 'Artist Artwork'],
   [`artist-edit:${firstArtistWithAlbums}`, 'Edit Artist'], [`album-edit:${previewAlbum}`, 'Edit Album'],
-  ['profile-edit', 'Edit Profile'], ['login', 'Sign In'], ['install', 'Installation'],
+  ['profile-edit', 'Edit Profile'], ...(androidPreview ? [] : [['login', 'Sign In'], ['install', 'Installation']]),
   ['scanning', 'Scanning'], ['admin-details:scanning:0', 'Scan Job'],
   ['discovery', 'Discovery'], ['admin-details:discovery:0', 'Discovery Job'],
   ['admin-tasks', 'All Discovery Tasks'], ['admin-tasks:0', 'Job Discovery Tasks'],
@@ -900,14 +906,78 @@ function discoveryTaskDetails(state, index) {
   return `${topbar('Discovery')}<div class="system-content"><h2 class="h5 mb-3">Discovery Task</h2><dl class="job-progress"><dt>Target:</dt><dd>${escapeText(task.target)}</dd><dt>Status:</dt><dd>${systemStatus(task.status)}</dd><dt>Type:</dt><dd class="task-type" data-task-type="${task.type}">${task.type}</dd></dl><div class="d-grid gap-2">${sections}</div></div>`;
 }
 
-function authScreen(screen) {
-  const install = screen === 'install';
-  return `<div class="auth mx-auto"><div class="app-brand">${brand}</div><h2>${install ? 'Installation' : 'Sign In'}</h2><form data-form="auth" novalidate>
-    ${install ? `${field('Library Folders', 'text', 'folder', '/music', { placeholder: 'Enter full folder path' })}${field('Admin name', 'text', 'name')}` : ''}
-    ${field(install ? 'Admin email' : 'Email', 'email', 'email')}${field(install ? 'Admin password' : 'Password', 'password', 'password')}
-    ${install ? `${field('Repeat admin password', 'password', 'confirmation')}${field('Installation secret', 'password', 'secret', '', { placeholder: 'Get from file ~/.pony2/installationSecret.txt' })}` : ''}
-    <button type="submit" class="btn btn-primary btn-lg w-100 mt-2">${install ? 'Install' : 'Login'}</button></form>
-    </div>`;
+function loginServerControl(state) {
+  const server = state.server;
+  const address = server ? new URL(`${server.protocol}://${server.host}:${server.port}`) : null;
+  return `<button type="button" class="btn btn-light login-server-button" data-action="go:server">
+    ${icon('globe')}<span><strong>Change server</strong>${address ? `<small>${escapeText(address.origin)}</small>` : ''}</span>${icon('chevron-right')}
+  </button>`;
+}
+
+function loginScreen(state) {
+  return `<div class="container auth-screen">
+    <div class="app-brand">${brand}</div>
+    ${androidPreview ? '' : '<h3>Sign In</h3>'}
+    <form data-form="login" novalidate>
+      <div class="alert alert-danger" hidden>
+        <strong>Errors</strong>
+        <ul class="mb-0"><li>Authentication failed.</li></ul>
+      </div>
+      <label class="d-block mb-3">Email:<input type="text" name="email" class="form-control"></label>
+      <label class="d-block mb-3">Password:<input type="password" name="password" class="form-control"></label>
+      <div class="login-button-container"><button type="submit" class="btn btn-primary btn-lg${androidPreview ? ' w-100' : ''}">Login</button></div>
+    </form>
+    ${androidPreview ? loginServerControl(state) : ''}
+  </div>`;
+}
+
+function installationScreen() {
+  return `<div class="auth mx-auto"><div class="app-brand">${brand}</div><h2>Installation</h2>
+    <form data-form="auth" novalidate>
+    ${field('Library Folders', 'text', 'folder', '/music', { placeholder: 'Enter full folder path' })}${field('Admin name', 'text', 'name')}
+    ${field('Admin email', 'email', 'email')}${field('Admin password', 'password', 'password')}
+    ${field('Repeat admin password', 'password', 'confirmation')}${field('Installation secret', 'password', 'secret', '', { placeholder: 'Get from file ~/.pony2/installationSecret.txt' })}
+    <button type="submit" class="btn btn-primary btn-lg w-100 mt-2">Install</button>
+    </form></div>`;
+}
+
+function serverScreen(state) {
+  const { protocol, host, port } = state.server ?? { protocol: 'HTTPS', host: '', port: '443' };
+  return `<div class="container auth-screen">
+    <div class="app-brand">${brand}</div>
+    <h3>Server Connection</h3>
+    <form data-form="server"><fieldset name="connection">
+      <label class="d-block mb-3">Protocol:
+        <select class="form-select" name="protocol">
+          <option value="HTTPS"${protocol === 'HTTPS' ? ' selected' : ''}>HTTPS</option>
+          <option value="HTTP"${protocol === 'HTTP' ? ' selected' : ''}>HTTP</option>
+        </select>
+      </label>
+      <label class="d-block mb-3">Host:<input class="form-control" type="text" name="host" required placeholder="pony.example.org" value="${escapeText(host)}"></label>
+      <label class="d-block mb-3">Port:<input class="form-control" type="number" name="port" inputmode="numeric" min="1" max="65535" required value="${escapeText(port)}"></label>
+      <button type="submit" class="btn btn-primary btn-lg w-100">Connect</button>
+      <output name="verification" class="auth-feedback"></output>
+    </fieldset></form></div>`;
+}
+
+function mediaScreen(state) {
+  const song = tracks[state.current];
+  if (!song) return '<p class="quiet">No active media session.</p>';
+  return `<figure class="media-preview"><figcaption>Android media controls · Example layout</figcaption><div class="media-card">
+    <div class="media-app"><img src="pony.png" width="22" height="22" alt=""> Pony</div>
+    <div class="media-info">${albumArt(song.album)}<div>
+      <h2 class="h5">${escapeText(song.title)}</h2>
+      <p>${escapeText(artists[song.artist].name)}</p><p class="sub">${escapeText(albums[song.album].name)}</p>
+    </div></div>
+    <label class="seek"><span class="visually-hidden">Playback position</span>
+      <input class="form-range" type="range" min="0" max="${song.duration}" value="${state.progress}" style="--seek-fill: ${progressPercent(state.progress, song.duration)}%" data-field="seek">
+      <span class="time"><span class="elapsed">${time(state.progress)}</span><span>${time(song.duration)}</span></span>
+    </label>
+    <div class="media-transport">
+      ${state.queue.length > 1 ? iconButton('skip-backward-fill', 'Previous song', 'media-previous') : ''}
+      ${inlinePlay(state, state.current, 'transport')}
+      ${state.queue.length > 1 ? iconButton('skip-forward-fill', 'Next song', 'media-next') : ''}
+    </div></div></figure>`;
 }
 
 function editorScreen(state, screen, id) {
@@ -1100,7 +1170,10 @@ function renderScreen(state) {
   if (screen === 'queue') return queueScreen(state);
   if (screen === 'playlist') return playlistScreen(state, key);
   if (screen === 'profile') return profileScreen(state);
-  if (screen === 'login' || screen === 'install') return authScreen(screen);
+  if (screen === 'login') return loginScreen(state);
+  if (screen === 'install') return installationScreen();
+  if (screen === 'server') return serverScreen(state);
+  if (screen === 'media') return mediaScreen(state);
   if (Object.hasOwn(dashboardScreens, screen)) return adminScreen(state, screen);
   if (screen.endsWith('-edit')) return editorScreen(state, screen, screen === 'artist-edit' || screen === 'album-edit' ? id : key);
   if (screen === 'artwork') {
@@ -1126,7 +1199,7 @@ function renderScreen(state) {
 
 function bottomBar(state) {
   const [screen] = state.route.split(':');
-  if (['now', 'login', 'install', 'artwork'].includes(screen)) return '';
+  if (['now', 'login', 'install', 'server', 'media', 'artwork'].includes(screen)) return '';
   const track = tracks[state.current];
   const trackTitle = track ? `<button class="btn row-main" type="button" data-action="go:now" aria-haspopup="dialog" aria-label="Open player: ${escapeText(track.title)}">${albumArt(track.album)}<span class="row-body"><strong>${escapeText(track.title)}</strong><small>${escapeText(artists[track.artist].name)}</small></span></button>` : `<div class="row-main"><span class="row-body"><strong>${appTitle}</strong></span></div>`;
   const progress = progressPercent(state.progress, track?.duration);
@@ -1194,7 +1267,11 @@ function sheetBody(state, panel) {
 }
 
 const sortTitles = { name: 'Name', recent: 'Recently updated' };
-const previewParams = new URLSearchParams(location.search);
+const mockServerKey = 'pony.mobileMockup.server';
+function savedMockServer() {
+  if (!androidPreview) return null;
+  try { return JSON.parse(localStorage.getItem(mockServerKey)); } catch { return null; }
+}
 const simulatedFailures = new Set(previewParams.getAll('fail'));
 const historyStatus = previewParams.get('history');
 const requestedState = previewParams.get('state') ?? historyStatus;
@@ -1211,7 +1288,7 @@ function demoState(theme, queue = seededTracks.slice(0, 5)) {
   const ages = ['2m', '1h', '1d', '1d', '2d'];
   if (partialHistoryPreview) ages.push('3d', '4d');
   return {
-    theme, previewState, route: 'library', tab: 'library', back: [], tabScrollPositions: new Map(), sheet: '', current, queueIndex: current === null ? -1 : 0, selectedSong: null,
+    theme, previewState, server: savedMockServer(), route: 'library', tab: 'library', back: [], tabScrollPositions: new Map(), sheet: '', current, queueIndex: current === null ? -1 : 0, selectedSong: null,
     queue, originalQueue: null, playing: current !== null, progress: Math.floor((tracks[current]?.duration ?? 0) / 3), mode: 'NORMAL',
     playedSongs: seededTracks.slice(0, ages.length).map((id, index) => ({ id, age: ages[index] })),
     unloadedHistoryCount: partialHistoryPreview ? 1_420 - ages.length : 0,
@@ -1321,9 +1398,15 @@ function playTrack(state, index) {
   state.progress = 0;
   state.playing = true;
   state.playedSongs.unshift({ id, age: '0s' });
-  if (index === state.queue.length - 1 && (state.mode === 'SHUFFLE' || state.mode === 'RADIO')) {
+  if (androidPreview && state.mode === 'RADIO') {
+    if (state.queue.length - index - 1 <= radioBatchSize) appendNativeRadioSongs(state);
+  } else if (index === state.queue.length - 1 && (state.mode === 'SHUFFLE' || state.mode === 'RADIO')) {
     state.queue.push(...songsForMode(state));
   }
+}
+
+function appendNativeRadioSongs(state) {
+  for (let batch = 0; batch < 5; batch++) state.queue.push(...songsForMode(state, radioBatchSize));
 }
 
 function hasNextSong(state) {
@@ -1366,8 +1449,13 @@ function changeMode(state, mode) {
   if (mode === 'SHUFFLE' || mode === 'RADIO') {
     state.originalQueue ??= state.queue.slice();
     if (!state.originalQueue.length) return;
-    const next = songsForMode(state, state.current === null ? radioBatchSize : radioBatchSize - 1);
-    state.queue = state.current === null ? next : [state.current, ...next];
+    if (androidPreview && mode === 'RADIO') {
+      state.queue = state.current === null ? [] : [state.current];
+      appendNativeRadioSongs(state);
+    } else {
+      const next = songsForMode(state, state.current === null ? radioBatchSize : radioBatchSize - 1);
+      state.queue = state.current === null ? next : [state.current, ...next];
+    }
   } else if (state.originalQueue) {
     state.queue = state.originalQueue;
     state.originalQueue = null;
@@ -1487,6 +1575,13 @@ function applyAction(state, action, startJob) {
     state.scroll = 0;
   }
   if (key === 'transport' && state.current !== null) state.playing = !state.playing;
+  if (key === 'media-previous' || key === 'media-next') {
+    const index = state.queueIndex + (key === 'media-next' ? 1 : -1);
+    const count = state.queue.length;
+    const repeatAll = state.mode !== 'REPEAT_ONE' && (state.mode !== 'NORMAL' || state.queueIndex < count - 1);
+    if (count > 1 && (repeatAll || (index >= 0 && index < count))) playTrack(state, (index + count) % count);
+    return;
+  }
   if (key === 'next' && hasNextSong(state)) {
     if (state.mode === 'REPEAT_ONE' && state.current !== null) playTrack(state, state.queueIndex);
     else if (state.mode === 'REPEAT_ALL') playTrack(state, (state.queueIndex + 1) % state.queue.length);
@@ -1583,7 +1678,8 @@ function applyForm(state, form, startJob) {
   const values = new FormData(form);
   const [type, key] = form.dataset.form.split(':');
   state.sheet = '';
-  if (type === 'auth') { go(state, 'library', true); return; }
+  if (type === 'login' && state.previewState === 'error') return false;
+  if (type === 'auth' || type === 'login') { go(state, 'library', true); return; }
   if (type === 'filters') {
     state.artistFilter = state.artistFilterDraft;
     state.artistSort = Object.keys(sortTitles).find(id => sortTitles[id] === values.get('order')) ?? 'name';
@@ -1867,7 +1963,11 @@ function createPhone(panel, regularState) {
       view.innerHTML = renderScreen(state);
     }
     const formSubmit = view.querySelector('form button[type="submit"]');
-    if (formSubmit) {
+    if (formSubmit?.form.dataset.form === 'server') {
+      updateVerification(formSubmit.form);
+    } else if (formSubmit?.form.dataset.form === 'login') {
+      formSubmit.form.firstElementChild.hidden = state.previewState !== 'error';
+    } else if (formSubmit) {
       formSubmit.form.querySelector(':scope > .request-state')?.remove();
       formSubmit.disabled = state.previewState === 'loading';
       formSubmit.insertAdjacentHTML('beforebegin', requestState(state));
@@ -2009,6 +2109,7 @@ function createPhone(panel, regularState) {
   });
 
   panel.addEventListener('input', event => {
+    if (event.target.name === 'host') event.target.setCustomValidity('');
     if (event.target.dataset.field === 'filter-search') updateArtistFilterResults(event.target);
     if (event.target.dataset.field === 'query') {
       state.query = event.target.value;
@@ -2029,6 +2130,11 @@ function createPhone(panel, regularState) {
   });
 
   panel.addEventListener('change', event => {
+    if (event.target.name === 'protocol') {
+      const port = event.target.form.elements.port;
+      const https = event.target.value === 'HTTPS';
+      if (!port.value || port.value === (https ? '80' : '443')) port.value = https ? '443' : '80';
+    }
     if (state.sheet === 'filters' && event.target.name === 'order') state.artistSortDraft = event.target.value;
     if (event.target.dataset.field === 'log-level') {
       state.logLevel = event.target.value;
@@ -2046,11 +2152,58 @@ function createPhone(panel, regularState) {
     if (!event.target.dataset.form) return;
     event.preventDefault();
     if (state.previewState === 'loading') return;
+    if (event.target.dataset.form === 'server') {
+      verifyServer(event.target);
+      return;
+    }
     state.scroll = scrollContainer().scrollTop;
     if (applyForm(state, event.target, startJob) === false) return;
     render(state.sheetOrigin);
     state.sheetOrigin = '';
   });
+
+  function updateVerification(form) {
+    const checking = form.dataset.checking === 'true' || state.previewState === 'loading';
+    const failed = !checking && (form.dataset.failed === 'true' || state.previewState === 'error');
+    let message = '';
+    if (failed) message = simulatedFailures.has('server-uninstalled')
+      ? 'Pony is reachable but has not been installed.'
+      : 'Could not connect to this Pony server.';
+    form.elements.connection.disabled = checking;
+    form.elements.verification.value = message;
+    form.elements.verification.classList.toggle('text-danger', failed);
+  }
+
+  function verifyServer(form) {
+    const { protocol, host, port } = form.elements;
+    const name = host.value.trim();
+    const address = name.includes(':') && !name.startsWith('[') ? `[${name}]` : name;
+    let hostname;
+    try {
+      if (!name || /[\s/@?#\\]/.test(name)) throw new Error();
+      hostname = new URL(`${protocol.value.toLowerCase()}://${address}:${port.value}`).hostname;
+    } catch {
+      host.setCustomValidity('Enter a hostname or IP address without a protocol, path or port.');
+      host.reportValidity();
+      return;
+    }
+    const connection = { protocol: protocol.value, host: hostname, port: port.value };
+    form.dataset.checking = 'true';
+    updateVerification(form);
+    setTimeout(() => {
+      if (!form.isConnected) return;
+      delete form.dataset.checking;
+      if (state.previewState !== 'ready' || simulatedFailures.has('server-uninstalled')) {
+        form.dataset.failed = 'true';
+        updateVerification(form);
+        return;
+      }
+      state.server = connection;
+      try { localStorage.setItem(mockServerKey, JSON.stringify(connection)); } catch {}
+      go(state, 'login', true);
+      render();
+    }, 350);
+  }
 
   player.addEventListener('keydown', event => {
     if (event.key !== 'Tab') return;
@@ -2074,6 +2227,9 @@ function createPhone(panel, regularState) {
 
     const library = screen === 'library' || screen.startsWith('library:');
     const route = library ? 'library' : screen;
+    if (androidPreview && route === 'login') {
+      state.server ??= { protocol: 'HTTPS', host: 'pony.example.org', port: '443' };
+    }
     if (route === 'search' && !state.query) state.query = artists[firstArtistWithAlbums].name;
     if (library) state.libraryTab = screen.split(':')[1] ?? 'artists';
     if (example === 'example:artist-filter') state.artistFilter = `genre:${exampleGenre}`;
@@ -2120,9 +2276,11 @@ reviewState.addEventListener('change', () => {
   }
 });
 
-const previewScreen = previewParams.get('screen');
+const requestedScreen = previewParams.get('screen');
+const previewScreen = androidPreview && requestedScreen === 'login:server-button' ? 'login' : requestedScreen;
 if ([...demoScreens, ...moreScreens, ...truncationExamples].some(([screen]) => screen === previewScreen)) {
   showBoth(previewScreen);
 } else {
-  showBoth(['loading', 'error', 'partial'].includes(historyStatus) ? 'library:history' : 'library');
+  const firstScreen = androidPreview ? (phones[0].state.server ? 'login' : 'server') : 'library';
+  showBoth(['loading', 'error', 'partial'].includes(historyStatus) ? 'library:history' : firstScreen);
 }
