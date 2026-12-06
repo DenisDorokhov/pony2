@@ -10,12 +10,6 @@
       <i class="bi" [class.bi-moon-stars-fill]="dark" [class.bi-sun-fill]="!dark"></i>
       {{ (dark ? 'library.toolbar.switchToLightThemeButton' : 'library.toolbar.switchToDarkThemeButton') | translate }}
     </button>
-    @if (androidPlaybackTestLink; as link) {
-      <a class="list-group-item list-group-item-action" [routerLink]="link.path">
-        <i class="bi bi-phone"></i>
-        {{ link.label }}
-      </a>
-    }
     <button type="button" class="list-group-item list-group-item-action" (click)="signOut()">
       <i class="bi bi-box-arrow-right"></i>
       {{ 'library.toolbar.logOutButton' | translate }}

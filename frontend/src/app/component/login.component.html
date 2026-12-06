@@ -1,4 +1,4 @@
-<div class="container">
+<div class="container" [class.native-login]="isNative()">
   <div class="logo-container">
     <!--suppress HtmlUnknownTarget, AngularNgOptimizedImage -->
     <img alt="logo" [src]="themeService.logoSrc">
@@ -27,10 +27,22 @@
         </div>
 
         <div class="login-button-container">
-          <button type="submit" class="btn btn-primary btn-lg">{{ 'login.loginButton' | translate }}</button>
+          <button type="submit" class="btn btn-primary btn-lg" [disabled]="loadingState === LoadingState.LOADING">
+            {{ 'login.loginButton' | translate }}
+          </button>
         </div>
 
       </form>
     </div>
   </div>
+  @if (isNative()) {
+    <button type="button" class="btn btn-light change-server" routerLink="/server" [disabled]="loadingState === LoadingState.LOADING">
+      <i class="bi bi-globe"></i>
+      <span>
+        <strong class="d-block fw-semibold">{{ 'login.changeServerButton' | translate }}</strong>
+        <small class="d-block text-body-secondary">{{ serverOrigin }}</small>
+      </span>
+      <i class="bi bi-chevron-right text-body-secondary"></i>
+    </button>
+  }
 </div>

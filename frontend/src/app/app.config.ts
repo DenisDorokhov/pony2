@@ -21,6 +21,14 @@ import {provideAnimations} from '@angular/platform-browser/animations';
 import {NgbDateAdapter, NgbDateNativeAdapter} from '@ng-bootstrap/ng-bootstrap';
 import {provideHighlightOptions} from 'ngx-highlightjs';
 import {isPhoneBrowser} from './utils/mobile.utils';
+import {isAndroid} from './utils/platform.utils';
+import {NativeAuthInterceptor} from './service/native/native-auth-interceptor.service';
+import {NativeFileDownloadService} from './service/native/native-file-download.service';
+import {NativeHttpInterceptor} from './service/native/native-http-interceptor.service';
+import {NativeInitializerService} from './service/native/native-initializer.service';
+import {NativePlaybackBridgeService} from './service/native/native-playback-bridge.service';
+import {NativeSessionService} from './service/native/native-session.service';
+import {ServerConnectionService} from './service/native/server-connection.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -57,12 +65,29 @@ export const appConfig: ApplicationConfig = {
       useClass: NgbDateNativeAdapter
     },
     provideAppInitializer(() => {
-      return (inject(InitializerService) as InitializerService).initialize();
+      return isAndroid() ? inject(NativeInitializerService).initialize() : inject(InitializerService).initialize();
     }),
     {
       provide: HTTP_INTERCEPTORS,
       useClass: SecurityInterceptor,
       multi: true,
-    }
+    },
+    ...(isAndroid() ? [
+      NativeFileDownloadService,
+      NativeInitializerService,
+      NativePlaybackBridgeService,
+      NativeSessionService,
+      ServerConnectionService,
+      {
+        provide: HTTP_INTERCEPTORS,
+        useClass: NativeAuthInterceptor,
+        multi: true,
+      },
+      {
+        provide: HTTP_INTERCEPTORS,
+        useClass: NativeHttpInterceptor,
+        multi: true,
+      },
+    ] : []),
   ]
 };

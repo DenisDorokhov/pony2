@@ -917,7 +917,7 @@ function loginServerControl(state) {
 function loginScreen(state) {
   return `<div class="container auth-screen">
     <div class="app-brand">${brand}</div>
-    ${androidPreview ? '' : '<h3>Sign In</h3>'}
+    <h3>Sign In</h3>
     <form data-form="login" novalidate>
       <div class="alert alert-danger" hidden>
         <strong>Errors</strong>
@@ -925,7 +925,7 @@ function loginScreen(state) {
       </div>
       <label class="d-block mb-3">Email:<input type="text" name="email" class="form-control"></label>
       <label class="d-block mb-3">Password:<input type="password" name="password" class="form-control"></label>
-      <div class="login-button-container"><button type="submit" class="btn btn-primary btn-lg${androidPreview ? ' w-100' : ''}">Login</button></div>
+      <div class="login-button-container"><button type="submit" class="btn btn-primary btn-lg">Login</button></div>
     </form>
     ${androidPreview ? loginServerControl(state) : ''}
   </div>`;

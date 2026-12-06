@@ -4,6 +4,7 @@ import {Song} from '../domain/library.model';
 import {from, Observable, of} from 'rxjs';
 import {tap} from 'rxjs/operators';
 import {isMobileBrowser} from '../utils/mobile.utils';
+import {isNative} from '../utils/platform.utils';
 import {TokenStorageService} from './token-storage.service';
 
 @Injectable({
@@ -13,7 +14,6 @@ export class BrowserNotificationService {
 
   private readonly translateService = inject(TranslateService);
   private readonly tokenStorageService = inject(TokenStorageService);
-
 
   private appInForeground = true;
 
@@ -27,7 +27,7 @@ export class BrowserNotificationService {
   }
 
   requestPermission(): Observable<NotificationPermission> {
-    if (isMobileBrowser()) {
+    if (isNative() || isMobileBrowser()) {
       return of('default');
     }
     return from(Notification.requestPermission()).pipe(
@@ -42,11 +42,7 @@ export class BrowserNotificationService {
   }
 
   showSongNotification(song: Song) {
-    if (this.appInForeground) {
-      return;
-    }
-    if (isMobileBrowser()) {
-      console.debug('Not showing browser notification: mobile browser.');
+    if (this.appInForeground || isNative() || isMobileBrowser()) {
       return;
     }
     const artistName = song.artistName ?? this.translateService.instant('library.artist.unknownLabel');

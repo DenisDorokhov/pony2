@@ -8,7 +8,6 @@ import {LibraryDiscoveryService} from '../../../service/library-discovery.servic
 import {LibraryScanService} from '../../../service/library-scan.service';
 import {ThemeService} from '../../../service/theme.service';
 import {mobileSystemSections} from './mobile-system.routes';
-import {androidPlaybackTestLink} from '../../../utils/android-prototype.utils';
 
 @Component({
   imports: [RouterLink, TranslateModule],
@@ -26,7 +25,6 @@ export class MobileSettingsComponent implements OnInit {
 
   protected readonly adminRole = UserDto.Role.ADMIN;
   protected readonly systemSections = mobileSystemSections;
-  protected readonly androidPlaybackTestLink: typeof androidPlaybackTestLink = androidPlaybackTestLink;
   protected currentUser: UserDto | undefined;
   protected currentTheme = this.themeService.theme;
   protected scanRunning = false;

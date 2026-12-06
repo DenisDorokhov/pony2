@@ -13,6 +13,9 @@ import net.dorokhov.pony2.core.library.service.artwork.command.FileArtworkStorag
 import net.dorokhov.pony2.core.library.service.file.FileTypeResolver;
 import net.dorokhov.pony2.test.SongFixtures;
 import net.dorokhov.pony2.web.dto.AuthenticationDto;
+import net.dorokhov.pony2.web.service.FileDistributor;
+import net.dorokhov.pony2.web.service.FileFacade;
+import net.dorokhov.pony2.web.service.exception.ObjectNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +25,8 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -32,6 +37,8 @@ import java.util.Arrays;
 import static java.util.Objects.requireNonNull;
 import static net.dorokhov.pony2.test.ExternalImageFixtures.saveExternalImage;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class FileControllerTest extends InstallingIntegrationTest {
 
@@ -303,6 +310,33 @@ public class FileControllerTest extends InstallingIntegrationTest {
         assertThat(response.getHeaders().get("Content-Disposition")).isNotNull();
         assertThat(response.getHeaders().getFirst("Content-Type")).isEqualTo("application/zip");
         assertThat(fileTypeResolver.resolve(response.getBody()).getMimeType()).isEqualTo("application/zip");
+
+        ResponseEntity<Void> headResponse = apiTemplate.getRestClient().head()
+                .uri("/api/file/export/album/{albumId}", album.getId())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + authentication.getAccessToken())
+                .retrieve()
+                .toBodilessEntity();
+
+        assertThat(headResponse.getStatusCode()).isSameAs(HttpStatus.OK);
+        assertThat(headResponse.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION))
+                .isEqualTo(response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION));
+        assertThat(headResponse.getHeaders().getContentType()).isEqualTo(response.getHeaders().getContentType());
+    }
+
+    @Test
+    public void shouldSkipWritingAlbumForHeadRequest() throws ObjectNotFoundException {
+
+        FileFacade fileFacade = mock(FileFacade.class);
+        when(fileFacade.exportAlbum(album.getId())).thenReturn(new ExportBundle("album.zip", "application/zip", outputStream -> {
+            throw new AssertionError("HEAD must not write the album archive.");
+        }));
+        FileController controller = new FileController(fileFacade, mock(FileDistributor.class));
+        MockHttpServletRequest request = new MockHttpServletRequest("HEAD", "/api/file/export/album/" + album.getId());
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        assertThat(controller.exportAlbum(album.getId(), request, response).getStatusCode()).isSameAs(HttpStatus.OK);
+        assertThat(response.getHeader("Content-Disposition")).isEqualTo("attachment; filename=\"album.zip\"");
+        assertThat(response.getContentType()).isEqualTo("application/zip");
     }
 
     @Test

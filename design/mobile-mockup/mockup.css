@@ -486,6 +486,7 @@ form > .request-state { margin-bottom: 8px; }
 .auth .app-brand img { width: 283px; height: 67px; }
 .view:is([data-screen="login"], [data-screen="server"]) { padding: var(--safe-top) 0 18px; scrollbar-gutter: auto; }
 .auth-screen { max-width: 400px; }
+.view[data-screen="login"] .auth-screen { display: flex; flex-direction: column; min-height: 100%; }
 .auth-screen .app-brand { justify-content: center; padding-top: 20px; margin-bottom: 20px; }
 .auth-screen .app-brand img { width: 283px; height: 67px; }
 .phone .auth-screen h3 { text-align: center; margin-bottom: 16px; }
@@ -500,6 +501,7 @@ form > .request-state { margin-bottom: 8px; }
   gap: 12px;
   align-items: center;
   width: 100%;
+  margin-top: auto;
   padding: 11px 14px;
   text-align: start;
   border-radius: 10px;

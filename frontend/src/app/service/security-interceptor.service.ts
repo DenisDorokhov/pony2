@@ -6,7 +6,6 @@ import {catchError} from 'rxjs/operators';
 import {NotificationService} from './notification.service';
 import {TranslateService} from '@ngx-translate/core';
 import {ErrorDto} from '../domain/common.dto';
-import {androidPrototypeServer, isAndroidPrototype} from '../utils/android-prototype.utils';
 
 @Injectable({
   providedIn: 'root'
@@ -18,21 +17,17 @@ export class SecurityInterceptor implements HttpInterceptor {
   private readonly translateService = inject(TranslateService);
 
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    let ponyRequest = request;
-    if (isAndroidPrototype) {
-      if (!request.url.startsWith('/api/')) {
-        return next.handle(request);
-      }
-      ponyRequest = request.clone({url: new URL(request.url, androidPrototypeServer).href});
-    }
+    let newRequest;
     if (this.tokenStorage.accessToken) {
-      ponyRequest = ponyRequest.clone({
+      newRequest = request.clone({
         setHeaders: {
           'Authorization': `Bearer ${this.tokenStorage.accessToken}`
         }
       });
+    } else {
+      newRequest = request;
     }
-    return next.handle(ponyRequest).pipe(
+    return next.handle(newRequest).pipe(
       catchError((error: HttpErrorResponse) => {
         if (error.status === 401 &&
           !error.url?.endsWith('/api/authentication') &&

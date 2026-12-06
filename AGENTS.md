@@ -41,6 +41,10 @@
 - Do not create additional Spring contexts with test-specific properties, profiles, configurations, `@TestPropertySource`, `@DynamicPropertySource`, `@MockitoBean`, `@MockitoSpyBean`, or `@DirtiesContext`.
 - Use test-local collaborators when different configuration or mocks are needed. Restore any temporarily modified shared state after each test.
 
+# Frontend service naming
+
+- Name fields that hold injected services after the full service class name in lower camel case. For example, use `androidFileDownloadService` for `AndroidFileDownloadService`.
+
 # Styles
 
 - Prefer local component styles over changes in global stylesheets.

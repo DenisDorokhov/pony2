@@ -30,3 +30,37 @@
     }
   }
 }
+
+.native-login {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+.change-server {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: auto;
+  padding: 11px 14px;
+  border-radius: 10px;
+  text-align: start;
+  font-size: 15px;
+
+  small {
+    overflow-wrap: anywhere;
+  }
+
+  .bi-globe {
+    color: var(--color-link);
+    font-size: 20px;
+  }
+
+  .bi-chevron-right {
+    font-size: 13px;
+  }
+}

@@ -15,6 +15,7 @@ import {
 } from '../domain/library.dto';
 import {InstallationService} from './installation.service';
 import {UserDto} from '../domain/user.dto';
+import {NativeFileDownloadService} from './native/native-file-download.service';
 
 export interface SongSelection {
   song: Song;
@@ -57,6 +58,7 @@ export class LibraryService {
   private readonly authenticationService = inject(AuthenticationService);
   private readonly installationService = inject(InstallationService);
   private readonly httpClient = inject(HttpClient);
+  private readonly nativeFileDownloadService = inject(NativeFileDownloadService, {optional: true});
 
   private genresSubject = new BehaviorSubject<Genre[]>([]);
   private artistsSubject = new BehaviorSubject<Artist[]>([]);
@@ -503,11 +505,19 @@ export class LibraryService {
   }
 
   downloadSong(id: string) {
-    window.open(`/api/file/export/song/${id}`, '_blank', '');
+    this.downloadFile(`/api/file/export/song/${id}`);
+  }
+
+  private downloadFile(path: string) {
+    if (this.nativeFileDownloadService) {
+      void this.nativeFileDownloadService.download(path);
+    } else {
+      window.open(path, '_blank', '');
+    }
   }
 
   downloadAlbum(id: string) {
-    window.open(`/api/file/export/album/${id}`, '_blank', '');
+    this.downloadFile(`/api/file/export/album/${id}`);
   }
 
   downloadLlmEvaluation() {

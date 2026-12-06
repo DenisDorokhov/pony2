@@ -6,7 +6,6 @@ import {MobilePlaylistComponent} from './mobile-playlist.component';
 import {MobileProfileComponent} from './mobile-profile.component';
 import {MobileSettingsComponent} from './mobile-settings.component';
 import {canAccessDiscovery, mobileSystemRoute} from './mobile-system.routes';
-import {androidPlaybackTestRoutes} from '../../../utils/android-prototype.utils';
 
 function matchArtistOrAlbum(segments: UrlSegment[]): UrlMatchResult | null {
   if (segments.length !== 2) {
@@ -38,7 +37,6 @@ export const mobileLibraryRoutes: Routes = [
         children: [
           {path: '', component: MobileSettingsComponent, pathMatch: 'full'},
           {path: 'profile', component: MobileProfileComponent},
-          ...androidPlaybackTestRoutes,
           mobileSystemRoute,
         ],
       },

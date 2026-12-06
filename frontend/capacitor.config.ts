@@ -9,6 +9,9 @@ const config: CapacitorConfig = {
     loggingBehavior: 'none',
   },
   plugins: {
+    CapacitorCookies: {
+      disabled: true,
+    },
     CapacitorHttp: {
       enabled: true,
     },

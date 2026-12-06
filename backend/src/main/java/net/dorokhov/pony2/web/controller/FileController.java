@@ -8,6 +8,7 @@ import net.dorokhov.pony2.web.service.FileFacade;
 import net.dorokhov.pony2.web.service.exception.ObjectNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -78,10 +79,13 @@ public class FileController implements ErrorHandlingController {
     }
 
     @GetMapping(value = "/api/file/export/album/{albumId}", produces = {"application/zip", APPLICATION_JSON_VALUE})
-    public ResponseEntity<?> exportAlbum(@PathVariable String albumId, HttpServletResponse response) {
+    public ResponseEntity<?> exportAlbum(@PathVariable String albumId, HttpServletRequest request, HttpServletResponse response) {
         try {
             ExportBundle exportBundle = fileFacade.exportAlbum(albumId);
             setExportBundleHeaders(exportBundle, response);
+            if (HttpMethod.HEAD.matches(request.getMethod())) {
+                return ResponseEntity.ok().build();
+            }
             try (OutputStream outputStream = response.getOutputStream()) {
                 exportBundle.getContent().write(outputStream);
             }

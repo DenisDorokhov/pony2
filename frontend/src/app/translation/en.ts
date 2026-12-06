@@ -23,6 +23,17 @@ export default {
     emailLabel: 'Email:',
     passwordLabel: 'Password:',
     loginButton: 'Login',
+    changeServerButton: 'Change server',
+  },
+  serverConnection: {
+    mainHeader: 'Server Connection',
+    protocolLabel: 'Protocol:',
+    hostLabel: 'Host:',
+    portLabel: 'Port:',
+    connectButton: 'Connect',
+    invalidHost: 'Enter a hostname or IP address without a protocol, path or port.',
+    uninstalled: 'Pony is reachable but has not been installed.',
+    unreachable: 'Could not connect to this Pony server.',
   },
   mobile: {
     title: 'Pony · Music Streamer',

@@ -59,13 +59,7 @@
               "outputHashing": "all"
             },
             "android": {
-              "outputPath": "dist/android",
-              "fileReplacements": [
-                {
-                  "replace": "src/app/utils/android-prototype.utils.ts",
-                  "with": "src/app/utils/android-prototype.native.ts"
-                }
-              ]
+              "outputPath": "dist/android"
             },
             "development": {
               "optimization": false,

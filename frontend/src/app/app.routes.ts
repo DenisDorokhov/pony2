@@ -6,26 +6,36 @@ import {NotAuthenticatedGuard} from './service/not-authenticated-guard.service';
 import {InstallationComponent} from './component/installation.component';
 import {LoginComponent} from './component/login.component';
 import {isPhoneBrowser} from './utils/mobile.utils';
-import {isAndroidPrototype} from './utils/android-prototype.utils';
+import {isAndroid} from './utils/platform.utils';
+import {NativeServerGuard} from './service/native/native-server-guard.service';
 
 function libraryPath(): string {
-  return isAndroidPrototype || isPhoneBrowser() ? '/library/m' : '/library/d';
+  return isAndroid() || isPhoneBrowser() ? '/library/m' : '/library/d';
 }
 
 export const routes: Routes = [
-  {path: 'install', component: InstallationComponent, canMatch: [NotInstalledGuard]},
+  {
+    path: 'server',
+    canMatch: [isAndroid],
+    loadComponent: () => import('./component/native/server-connection.component').then(module => module.ServerConnectionComponent),
+  },
+  {path: 'install', component: InstallationComponent, canMatch: [() => !isAndroid(), NotInstalledGuard]},
   {path: 'library', pathMatch: 'full', redirectTo: libraryPath},
   {
     path: 'library/m',
-    canMatch: [InstalledGuard, AuthenticatedGuard],
+    canMatch: [isAndroid() ? NativeServerGuard : InstalledGuard, AuthenticatedGuard],
     loadChildren: () => import('./component/library/mobile/mobile-library.routes').then(module => module.mobileLibraryRoutes),
   },
   {
     path: 'library/d',
-    canMatch: [() => !isAndroidPrototype, InstalledGuard, AuthenticatedGuard],
+    canMatch: [() => !isAndroid(), InstalledGuard, AuthenticatedGuard],
     loadComponent: () => import('./component/library/library.component').then(module => module.LibraryComponent),
     children: [{path: 'artist/:artistId', children: []}],
   },
-  {path: 'login', component: LoginComponent, canMatch: [InstalledGuard, NotAuthenticatedGuard]},
+  {
+    path: 'login',
+    component: LoginComponent,
+    canMatch: [isAndroid() ? NativeServerGuard : InstalledGuard, NotAuthenticatedGuard],
+  },
   {path: '**', redirectTo: libraryPath},
 ];
