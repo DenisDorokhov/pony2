@@ -120,11 +120,12 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     public ListenableFuture<MediaSession.ConnectionResult> onConnectAsync(
             MediaSession session, MediaSession.ControllerInfo controller) {
         MediaSession.ConnectionResult.AcceptedResultBuilder permissions =
-                new MediaSession.ConnectionResult.AcceptedResultBuilder(session);
+                new MediaSession.ConnectionResult.AcceptedResultBuilder();
         if (controller.getUid() == Process.myUid() && controller.getPackageName().equals(getPackageName()) &&
                 !session.isMediaNotificationController(controller)) {
             permissions.setAvailableSessionCommands(new SessionCommands.Builder()
-                    .add(CONFIGURE).add(CLEAR_SESSION).add(START_QUEUE).add(STOP_QUEUE).build());
+                    .add(CONFIGURE).add(CLEAR_SESSION).add(START_QUEUE).add(STOP_QUEUE).build())
+                    .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS);
         } else if (session.isMediaNotificationController(controller) || controller.isTrusted()) {
             permissions.setAvailableSessionCommands(SessionCommands.EMPTY).setAvailablePlayerCommands(SYSTEM_COMMANDS);
         } else {
