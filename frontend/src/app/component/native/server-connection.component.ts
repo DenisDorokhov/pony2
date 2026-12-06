@@ -1,13 +1,16 @@
 import {Component, DestroyRef, inject} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormBuilder, ReactiveFormsModule} from '@angular/forms';
-import {Router} from '@angular/router';
-import {TranslateModule} from '@ngx-translate/core';
+import {ActivatedRoute, Router} from '@angular/router';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {ErrorDto} from '../../domain/common.dto';
 import {ServerConnectionService} from '../../service/native/server-connection.service';
 import {ThemeService} from '../../service/theme.service';
+import {ErrorContainerComponent} from '../common/error-container.component';
+import {ErrorComponent} from '../common/error.component';
 
 @Component({
-  imports: [ReactiveFormsModule, TranslateModule],
+  imports: [ReactiveFormsModule, TranslateModule, ErrorComponent, ErrorContainerComponent],
   selector: 'pony-server-connection',
   templateUrl: './server-connection.component.html',
   styleUrl: './server-connection.component.scss'
@@ -15,6 +18,8 @@ import {ThemeService} from '../../service/theme.service';
 export class ServerConnectionComponent {
 
   private readonly serverConnectionService = inject(ServerConnectionService);
+  private readonly translateService = inject(TranslateService);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly themeService = inject(ThemeService);
@@ -25,9 +30,13 @@ export class ServerConnectionComponent {
     port: 443,
   });
   protected checking = false;
-  protected error = this.serverConnectionService.startupError;
+  protected error: ErrorDto | undefined;
 
   constructor() {
+    const startupError = this.route.snapshot.queryParamMap.get('startupError');
+    if (startupError) {
+      this.error = this.createError(startupError);
+    }
     const origin = this.serverConnectionService.origin;
     if (origin) {
       const url = new URL(origin);
@@ -51,24 +60,35 @@ export class ServerConnectionComponent {
       return;
     }
     const {protocol, host, port} = this.form.getRawValue();
-    const hostname = host.trim();
-    const address = hostname.includes(':') && !hostname.startsWith('[') ? `[${hostname}]` : hostname;
-    let origin: string;
-    try {
-      if (!hostname || /[\s/@?#\\%]/.test(hostname)) {
-        throw new Error();
-      }
-      origin = new URL(`${protocol}://${address}:${port}`).origin;
-    } catch {
-      this.error = 'serverConnection.invalidHost';
+    const url = this.parseServerUrl(protocol, host);
+    const fieldViolations: ErrorDto.FieldViolation[] = [];
+    if (!url) {
+      fieldViolations.push({
+        field: 'host',
+        code: 'INVALID_SERVER_HOST',
+        message: this.translateService.instant('serverConnection.invalidHost'),
+        arguments: [],
+      });
+    }
+    if (this.form.controls.port.invalid || !Number.isInteger(port)) {
+      fieldViolations.push({
+        field: 'port',
+        code: 'INVALID_SERVER_PORT',
+        message: this.translateService.instant('serverConnection.invalidPort'),
+        arguments: [],
+      });
+    }
+    if (!url || fieldViolations.length) {
+      this.error = {code: ErrorDto.Code.VALIDATION, message: '', arguments: [], fieldViolations};
       return;
     }
 
+    url.port = String(port);
     this.checking = true;
     this.error = undefined;
-    this.serverConnectionService.connect(origin).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.serverConnectionService.connect(url.origin).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({restartRequired}) => {
-        if (restartRequired) {
+        if (restartRequired || this.route.snapshot.queryParamMap.has('startupError')) {
           window.location.replace('/login');
         } else {
           this.router.navigate(['/login'], {replaceUrl: true});
@@ -76,8 +96,31 @@ export class ServerConnectionComponent {
       },
       error: error => {
         this.checking = false;
-        this.error = this.serverConnectionService.connectionError(error);
+        const message = this.translateService.instant(this.serverConnectionService.connectionError(error));
+        this.error = this.createError(message);
       },
     });
+  }
+
+  private parseServerUrl(protocol: string, host: string): URL | undefined {
+    const hostname = host.trim();
+    if (!hostname || /[\s/@?#\\%]/.test(hostname) || (hostname.startsWith('[') && !hostname.endsWith(']'))) {
+      return undefined;
+    }
+    const address = hostname.includes(':') && !hostname.startsWith('[') ? `[${hostname}]` : hostname;
+    try {
+      return new URL(`${protocol}://${address}`);
+    } catch {
+      return undefined;
+    }
+  }
+
+  private createError(message: string): ErrorDto {
+    return {
+      code: ErrorDto.Code.UNEXPECTED,
+      message,
+      arguments: [],
+      fieldViolations: [],
+    };
   }
 }

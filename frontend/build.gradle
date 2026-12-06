@@ -7,14 +7,7 @@ base {
     archivesName = 'pony2-frontend'
 }
 
-jar {
-    doFirst {
-        copy {
-            from "build/browser"
-            into "build/resources/main/static"
-        }
-    }
-}
+def angularOutput = layout.projectDirectory.dir('build/angular')
 
 node {
     download = true
@@ -31,13 +24,19 @@ task npmBuild(type: NpmTask) {
     group = 'other'
     args = ['run', 'build']
     inputs.dir(project.fileTree("src").exclude("**/*.spec.ts"))
+    inputs.dir('public')
     inputs.dir("node_modules")
     inputs.files("angular.json", "tsconfig.json", "tsconfig.app.json")
-    outputs.dir("build")
+    outputs.dir(angularOutput)
     dependsOn npmInstall
 }
 
-jar.dependsOn npmBuild
+tasks.named('processResources') {
+    dependsOn npmBuild
+    from(angularOutput.dir('browser')) {
+        into 'static'
+    }
+}
 
 tasks.named('check') {
     dependsOn npmLint

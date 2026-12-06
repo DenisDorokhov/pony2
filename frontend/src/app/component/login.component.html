@@ -9,7 +9,6 @@
     </div>
     <div class="panel-body">
       <form [formGroup]="loginForm" (ngSubmit)="login()" novalidate>
-
         <pony-error [error]="error"></pony-error>
 
         <div class="mb-3">
@@ -31,7 +30,6 @@
             {{ 'login.loginButton' | translate }}
           </button>
         </div>
-
       </form>
     </div>
   </div>

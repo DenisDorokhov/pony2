@@ -51,6 +51,7 @@ export class LoginComponent {
   login() {
     this.loadingState = LoadingState.LOADING;
     const credentials = this.loginForm.value as Credentials;
+    this.loginForm.disable();
     this.authenticationService.authenticate(credentials).pipe(
       takeUntilDestroyed(this.destroyRef),
       tap(user => console.info(`User ${user.email} has been authenticated.`)),
@@ -61,15 +62,14 @@ export class LoginComponent {
       })),
     ).subscribe({
       next: () => {
+        this.loginForm.enable();
         this.loadingState = LoadingState.LOADED;
         this.error = undefined;
-        // Loading can finish after the user goes back. Keep the screen they returned to.
-        if (!this.destroyRef.destroyed) {
-          this.router.navigate(['/library'], {replaceUrl: true});
-        }
+        this.router.navigate(['/library'], {replaceUrl: true});
       },
       error: (error: ErrorDto) => {
         this.error = error;
+        this.loginForm.enable();
         this.loadingState = LoadingState.ERROR;
       }
     });

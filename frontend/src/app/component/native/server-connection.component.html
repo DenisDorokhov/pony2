@@ -4,7 +4,8 @@
     <img alt="logo" [src]="themeService.logoSrc">
   </div>
   <h3>{{ 'serverConnection.mainHeader' | translate }}</h3>
-  <form [formGroup]="form" (ngSubmit)="connect()" ngNativeValidate>
+  <form [formGroup]="form" (ngSubmit)="connect()" novalidate>
+    <pony-error [error]="error" [ignoredCodes]="['VALIDATION']" />
     <fieldset [disabled]="checking">
       <div class="mb-3">
         <label for="protocol">{{ 'serverConnection.protocolLabel' | translate }}</label>
@@ -14,19 +15,20 @@
         </select>
       </div>
       <div class="mb-3">
-        <label for="host">{{ 'serverConnection.hostLabel' | translate }}</label>
-        <input id="host" formControlName="host" type="text" class="form-control" placeholder="pony.example.org"
-               autocapitalize="none" spellcheck="false" required>
+        <pony-error-container #hostContainer [error]="error" field="host">
+          <label for="host">{{ 'serverConnection.hostLabel' | translate }}</label>
+          <input id="host" formControlName="host" type="text" class="form-control" placeholder="pony.example.org"
+                 autocapitalize="none" spellcheck="false" required [class.is-invalid]="hostContainer.hasErrors">
+        </pony-error-container>
       </div>
       <div class="mb-3">
-        <label for="port">{{ 'serverConnection.portLabel' | translate }}</label>
-        <input id="port" formControlName="port" type="number" class="form-control" min="1" max="65535"
-               inputmode="numeric" required>
+        <pony-error-container #portContainer [error]="error" field="port">
+          <label for="port">{{ 'serverConnection.portLabel' | translate }}</label>
+          <input id="port" formControlName="port" type="number" class="form-control" min="1" max="65535"
+                 inputmode="numeric" required [class.is-invalid]="portContainer.hasErrors">
+        </pony-error-container>
       </div>
       <button type="submit" class="btn btn-primary btn-lg w-100">{{ 'serverConnection.connectButton' | translate }}</button>
-      @if (error) {
-        <p class="small text-danger mt-2 mb-0">{{ error | translate }}</p>
-      }
     </fieldset>
   </form>
 </div>

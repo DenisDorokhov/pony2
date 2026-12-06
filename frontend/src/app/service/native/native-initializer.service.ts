@@ -1,3 +1,4 @@
+import {Location} from '@angular/common';
 import {HttpErrorResponse} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
@@ -17,6 +18,7 @@ import {ServerConnectionService} from './server-connection.service';
 export class NativeInitializerService {
 
   private readonly translateService = inject(TranslateService);
+  private readonly location = inject(Location);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly installationService = inject(InstallationService);
   private readonly libraryService = inject(LibraryService);
@@ -39,7 +41,6 @@ export class NativeInitializerService {
       this.tokenStorageService.staticToken = undefined;
       return this.serverConnectionService.origin ? this.initializeSession() : EMPTY;
     }).pipe(
-      timeout(30000),
       catchError(error => this.handleStartupError(error)),
       defaultIfEmpty(undefined),
       tap({
@@ -55,17 +56,10 @@ export class NativeInitializerService {
 
   private initializeSession(): Observable<unknown> {
     return this.installationService.requestInstallationStatus().pipe(
-      timeout(5000),
-      catchError(error => {
-        this.serverConnectionService.startupFailed(error);
-        return EMPTY;
-      }),
+      catchError(() => of(undefined)),
       mergeMap(status => {
-        if (status?.installed === false) {
-          throw new Error('serverConnection.uninstalled');
-        }
         if (status?.installed !== true) {
-          throw new Error('serverConnection.unreachable');
+          return this.showStartupError(status?.installed === false ? 'serverConnection.uninstalled' : 'serverConnection.startupFailed');
         }
         return this.authenticationService.authenticate().pipe(
           mergeMap(() => forkJoin({
@@ -91,7 +85,12 @@ export class NativeInitializerService {
         ignoreElements(),
       );
     }
-    this.serverConnectionService.startupFailed(error);
+    return this.showStartupError('serverConnection.startupFailed');
+  }
+
+  private showStartupError(messageKey: string): Observable<never> {
+    const startupError = this.translateService.instant(messageKey);
+    this.location.replaceState('/server', new URLSearchParams({startupError}).toString());
     return EMPTY;
   }
 }

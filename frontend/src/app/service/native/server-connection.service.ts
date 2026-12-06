@@ -19,14 +19,8 @@ export class ServerConnectionService {
   private readonly tokenStorageService = inject(TokenStorageService);
   private readonly nativeSessionService = inject(NativeSessionService);
 
-  startupError: string | undefined;
-
   get origin(): string | undefined {
     return localStorage.getItem(ServerConnectionService.ORIGIN_KEY) ?? undefined;
-  }
-
-  startupFailed(error: unknown) {
-    this.startupError = this.connectionError(error);
   }
 
   connectionError(error: unknown): string {
@@ -47,7 +41,7 @@ export class ServerConnectionService {
         }
       }),
       map(() => ({
-        restartRequired: changed || this.startupError !== undefined || this.installationService.installationStatus?.installed !== true,
+        restartRequired: changed || this.installationService.installationStatus?.installed !== true,
       })),
     );
   }

@@ -17,7 +17,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": "build",
+            "outputPath": "build/angular",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [
@@ -57,9 +57,6 @@
                 }
               ],
               "outputHashing": "all"
-            },
-            "android": {
-              "outputPath": "dist/android"
             },
             "development": {
               "optimization": false,

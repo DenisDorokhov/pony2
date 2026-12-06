@@ -13,7 +13,7 @@ buildscript {
     }
 }
 
-apply from: "variables.gradle"
+rootProject.apply from: file('variables.gradle')
 
 allprojects {
     repositories {
@@ -23,5 +23,5 @@ allprojects {
 }
 
 task clean(type: Delete) {
-    delete rootProject.buildDir
+    delete layout.buildDirectory
 }
