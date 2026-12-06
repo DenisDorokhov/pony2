@@ -40,15 +40,8 @@ dependencies {
 
 tasks.register('copyFrontendAssets', Sync) {
     dependsOn ':frontend:npmBuild'
-    def frontendDirectory = project(':frontend').layout.projectDirectory
-    from(frontendDirectory.dir('build/angular/browser')) {
-        into 'public'
-    }
-    from frontendDirectory.file('capacitor.config.json')
-    into layout.projectDirectory.dir('src/main/assets')
-    preserve {
-        exclude 'public/**', 'capacitor.config.json'
-    }
+    from project(':frontend').layout.projectDirectory.dir('build/angular/browser')
+    into layout.projectDirectory.dir('src/main/assets/public')
 }
 
 tasks.named('preBuild') {

@@ -1,0 +1,6 @@
+{
+  "android": {
+    "loggingBehavior": "none",
+    "allowMixedContent": true
+  }
+}

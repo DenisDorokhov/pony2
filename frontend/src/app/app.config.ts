@@ -26,7 +26,6 @@ import {NativeAuthInterceptor} from './service/native/native-auth-interceptor.se
 import {NativeFileDownloadService} from './service/native/native-file-download.service';
 import {NativeHttpInterceptor} from './service/native/native-http-interceptor.service';
 import {NativeInitializerService} from './service/native/native-initializer.service';
-import {NativePlaybackBridgeService} from './service/native/native-playback-bridge.service';
 import {NativeSessionService} from './service/native/native-session.service';
 import {ServerConnectionService} from './service/native/server-connection.service';
 
@@ -75,7 +74,6 @@ export const appConfig: ApplicationConfig = {
     ...(isAndroid() ? [
       NativeFileDownloadService,
       NativeInitializerService,
-      NativePlaybackBridgeService,
       NativeSessionService,
       ServerConnectionService,
       {

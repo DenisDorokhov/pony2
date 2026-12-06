@@ -29,7 +29,6 @@ export class ServerConnectionComponent {
     host: '',
     port: 443,
   });
-  protected checking = false;
   protected error: ErrorDto | undefined;
 
   constructor() {
@@ -56,9 +55,6 @@ export class ServerConnectionComponent {
   }
 
   protected connect() {
-    if (this.checking) {
-      return;
-    }
     const {protocol, host, port} = this.form.getRawValue();
     const url = this.parseServerUrl(protocol, host);
     const fieldViolations: ErrorDto.FieldViolation[] = [];
@@ -84,7 +80,7 @@ export class ServerConnectionComponent {
     }
 
     url.port = String(port);
-    this.checking = true;
+    this.form.disable({emitEvent: false});
     this.error = undefined;
     this.serverConnectionService.connect(url.origin).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({restartRequired}) => {
@@ -95,7 +91,7 @@ export class ServerConnectionComponent {
         }
       },
       error: error => {
-        this.checking = false;
+        this.form.enable({emitEvent: false});
         const message = this.translateService.instant(this.serverConnectionService.connectionError(error));
         this.error = this.createError(message);
       },

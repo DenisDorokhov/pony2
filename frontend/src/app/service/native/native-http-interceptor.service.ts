@@ -1,8 +1,7 @@
 import {HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
-import {defer, EMPTY, Observable, throwError} from 'rxjs';
+import {EMPTY, Observable, throwError} from 'rxjs';
 import {catchError, filter} from 'rxjs/operators';
-import {NativeHttpService} from './native-http.service';
 import {ServerConnectionService} from './server-connection.service';
 import {TokenStorageService} from '../token-storage.service';
 
@@ -11,7 +10,6 @@ import {TokenStorageService} from '../token-storage.service';
 })
 export class NativeHttpInterceptor implements HttpInterceptor {
 
-  private readonly nativeHttpService = inject(NativeHttpService);
   private readonly serverConnectionService = inject(ServerConnectionService);
   private readonly tokenStorageService = inject(TokenStorageService);
 
@@ -33,7 +31,7 @@ export class NativeHttpInterceptor implements HttpInterceptor {
       return EMPTY;
     }
     const isCurrentSession = () => this.serverConnectionService.origin === origin && this.tokenStorageService.accessToken === accessToken;
-    return defer(() => this.nativeHttpService.request(request.clone({url: url.href}))).pipe(
+    return next.handle(request.clone({url: url.href})).pipe(
       filter(isCurrentSession),
       catchError(error => isCurrentSession() ? throwError(() => error) : EMPTY),
     );

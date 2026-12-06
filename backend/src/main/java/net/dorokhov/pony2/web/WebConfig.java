@@ -7,6 +7,7 @@ import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -19,8 +20,13 @@ import org.springframework.security.web.authentication.AuthenticationFailureHand
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.zalando.logbook.Logbook;
 import org.zalando.logbook.core.*;
+
+import java.util.List;
 
 import static org.springframework.security.config.http.SessionCreationPolicy.STATELESS;
 import static org.springframework.security.authorization.AuthorizationManagers.allOf;
@@ -36,6 +42,9 @@ public class WebConfig {
 
     public static final String AUTH_PARAM_USERNAME = "email";
     public static final String AUTH_PARAM_PASSWORD = "password";
+
+    private static final String ANDROID_ORIGIN = "https://localhost";
+
     private final SecurityContextRepository securityContextRepository;
     private final AuthenticationEntryPoint authenticationEntryPoint;
     private final AccessDeniedHandler accessDeniedHandler;
@@ -64,6 +73,7 @@ public class WebConfig {
         return httpSecurity
 
                 .csrf(AbstractHttpConfigurer::disable)
+                .cors(cors -> cors.configurationSource(androidCorsConfigurationSource()))
 
                 .headers(httpSecurityHeadersConfigurer ->
                         httpSecurityHeadersConfigurer.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
@@ -101,6 +111,17 @@ public class WebConfig {
                 )
 
                 .build();
+    }
+
+    private CorsConfigurationSource androidCorsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(List.of(ANDROID_ORIGIN));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+        configuration.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", configuration);
+        // Same-origin web traffic may reach Pony through a TLS-terminating reverse proxy.
+        return request -> ANDROID_ORIGIN.equals(request.getHeader(HttpHeaders.ORIGIN)) ? source.getCorsConfiguration(request) : null;
     }
 
     @Bean

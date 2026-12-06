@@ -47,8 +47,6 @@
     "@angular/cli": "21.2.12",
     "@angular/compiler-cli": "21.2.14",
     "@angular/localize": "21.2.14",
-    "@capacitor/android": "8.6.3",
-    "@capacitor/cli": "8.6.3",
     "@types/jasmine": "6.0.0",
     "angular-eslint": "21.4.0",
     "eslint": "9.17.0",

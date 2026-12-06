@@ -6,29 +6,29 @@
   <h3>{{ 'serverConnection.mainHeader' | translate }}</h3>
   <form [formGroup]="form" (ngSubmit)="connect()" novalidate>
     <pony-error [error]="error" [ignoredCodes]="['VALIDATION']" />
-    <fieldset [disabled]="checking">
-      <div class="mb-3">
-        <label for="protocol">{{ 'serverConnection.protocolLabel' | translate }}</label>
-        <select id="protocol" formControlName="protocol" class="form-select">
-          <option value="https">HTTPS</option>
-          <option value="http">HTTP</option>
-        </select>
-      </div>
-      <div class="mb-3">
-        <pony-error-container #hostContainer [error]="error" field="host">
-          <label for="host">{{ 'serverConnection.hostLabel' | translate }}</label>
-          <input id="host" formControlName="host" type="text" class="form-control" placeholder="pony.example.org"
-                 autocapitalize="none" spellcheck="false" required [class.is-invalid]="hostContainer.hasErrors">
-        </pony-error-container>
-      </div>
-      <div class="mb-3">
-        <pony-error-container #portContainer [error]="error" field="port">
-          <label for="port">{{ 'serverConnection.portLabel' | translate }}</label>
-          <input id="port" formControlName="port" type="number" class="form-control" min="1" max="65535"
-                 inputmode="numeric" required [class.is-invalid]="portContainer.hasErrors">
-        </pony-error-container>
-      </div>
-      <button type="submit" class="btn btn-primary btn-lg w-100">{{ 'serverConnection.connectButton' | translate }}</button>
-    </fieldset>
+    <div class="mb-3">
+      <label for="protocol">{{ 'serverConnection.protocolLabel' | translate }}</label>
+      <select id="protocol" formControlName="protocol" class="form-select">
+        <option value="https">HTTPS</option>
+        <option value="http">HTTP</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <pony-error-container #hostContainer [error]="error" field="host">
+        <label for="host">{{ 'serverConnection.hostLabel' | translate }}</label>
+        <input id="host" formControlName="host" type="text" class="form-control" placeholder="pony.example.org"
+               autocapitalize="none" spellcheck="false" required [class.is-invalid]="hostContainer.hasErrors">
+      </pony-error-container>
+    </div>
+    <div class="mb-3">
+      <pony-error-container #portContainer [error]="error" field="port">
+        <label for="port">{{ 'serverConnection.portLabel' | translate }}</label>
+        <input id="port" formControlName="port" type="number" class="form-control" min="1" max="65535"
+               inputmode="numeric" required [class.is-invalid]="portContainer.hasErrors">
+      </pony-error-container>
+    </div>
+    <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="form.disabled">
+      {{ 'serverConnection.connectButton' | translate }}
+    </button>
   </form>
 </div>
