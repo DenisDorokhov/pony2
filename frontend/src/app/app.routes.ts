@@ -19,7 +19,7 @@ export const routes: Routes = [
     canMatch: [isAndroid],
     loadComponent: () => import('./component/native/server-connection.component').then(module => module.ServerConnectionComponent),
   },
-  {path: 'install', component: InstallationComponent, canMatch: [() => !isAndroid(), NotInstalledGuard]},
+  {path: 'install', component: InstallationComponent, canMatch: [isAndroid() ? NativeServerGuard : NotInstalledGuard]},
   {path: 'library', pathMatch: 'full', redirectTo: libraryPath},
   {
     path: 'library/m',

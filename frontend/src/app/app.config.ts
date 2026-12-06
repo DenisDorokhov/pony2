@@ -64,7 +64,7 @@ export const appConfig: ApplicationConfig = {
       useClass: NgbDateNativeAdapter
     },
     provideAppInitializer(() => {
-      return isAndroid() ? inject(NativeInitializerService).initialize() : inject(InitializerService).initialize();
+      return isAndroid() ? inject(NativeInitializerService).initApp() : inject(InitializerService).initApp();
     }),
     {
       provide: HTTP_INTERCEPTORS,

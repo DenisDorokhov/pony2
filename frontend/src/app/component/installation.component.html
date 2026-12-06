@@ -1,4 +1,4 @@
-<div class="container">
+<div class="container" [class.native-installation]="isNative()">
   <div class="logo-container">
     <!--suppress HtmlUnknownTarget, AngularNgOptimizedImage -->
     <img alt="logo" [src]="themeService.logoSrc">
@@ -25,12 +25,12 @@
                        [placeholder]="'installation.libraryFoldersPlaceholder' | translate">
                 <span class="input-group-btn">
                     <button type="button" class="btn btn-light add"
-                            [disabled]="libraryFolders.controls.length >= 5"
+                            [disabled]="form.disabled || libraryFolders.controls.length >= 5"
                             (click)="addLibraryFolder()">
                       <i class="bi bi-plus-lg"></i>
                     </button>
                     <button type="button" class="btn btn-light remove"
-                            [disabled]="libraryFolders.controls.length <= 1"
+                            [disabled]="form.disabled || libraryFolders.controls.length <= 1"
                             (click)="removeLibraryFolder(i)">
                       <i class="bi bi-dash-lg"></i>
                     </button>
@@ -86,10 +86,16 @@
         </div>
 
         <div class="install-button-container">
-          <button type="submit" class="btn btn-primary btn-lg">{{ 'installation.installButton' | translate }}</button>
+          <button type="submit" class="btn btn-primary btn-lg" [disabled]="form.disabled">{{ 'installation.installButton' | translate }}</button>
         </div>
 
       </form>
     </div>
   </div>
+  @if (isNative()) {
+    <button type="button" class="btn btn-light w-100" routerLink="/server" [disabled]="form.disabled">
+      {{ 'login.changeServerButton' | translate }}
+      <small class="d-block text-body-secondary text-break">{{ serverOrigin }}</small>
+    </button>
+  }
 </div>

@@ -34,7 +34,6 @@ export default {
     invalidHost: 'Enter a hostname or IP address without a protocol, path or port.',
     invalidPort: 'Enter a whole number between 1 and 65535.',
     startupFailed: 'Startup failed. Check the server connection and try again.',
-    uninstalled: 'Pony is reachable but has not been installed.',
     unreachable: 'Could not connect to this Pony server.',
   },
   mobile: {

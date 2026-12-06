@@ -1,7 +1,7 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpBackend, HttpClient} from '@angular/common/http';
-import {defer, Observable, of, throwError} from 'rxjs';
-import {catchError, map, mergeMap, tap} from 'rxjs/operators';
+import {defer, Observable, of} from 'rxjs';
+import {map, mergeMap} from 'rxjs/operators';
 import {InstallationStatusDto} from '../../domain/installation.dto';
 import {InstallationService} from '../installation.service';
 import {TokenStorageService} from '../token-storage.service';
@@ -22,30 +22,25 @@ export class ServerConnectionService {
     return localStorage.getItem(ServerConnectionService.ORIGIN_KEY) ?? undefined;
   }
 
-  connectionError(error: unknown): string {
-    return error instanceof Error && error.message === 'serverConnection.uninstalled'
-      ? 'serverConnection.uninstalled' : 'serverConnection.unreachable';
-  }
-
-  connect(origin: string): Observable<{restartRequired: boolean}> {
+  connect(origin: string): Observable<boolean> {
     const previousOrigin = this.origin;
-    const changed = previousOrigin !== origin;
     return this.verifyCandidate(origin).pipe(
-      mergeMap(() => changed && previousOrigin ? this.nativeSessionService.clear() : of(undefined)),
-      tap(() => {
-        if (changed) {
+      mergeMap(installed => {
+        if (previousOrigin === origin) {
+          return of(this.installationService.installationStatus?.installed !== installed);
+        }
+        const clearSession = previousOrigin ? this.nativeSessionService.clear() : of(undefined);
+        return clearSession.pipe(map(() => {
           this.tokenStorageService.accessToken = undefined;
           localStorage.clear();
           localStorage.setItem(ServerConnectionService.ORIGIN_KEY, origin);
-        }
+          return true;
+        }));
       }),
-      map(() => ({
-        restartRequired: changed || this.installationService.installationStatus?.installed !== true,
-      })),
     );
   }
 
-  private verifyCandidate(origin: string): Observable<void> {
+  private verifyCandidate(origin: string): Observable<boolean> {
     return defer(() => {
       const url = new URL(origin);
       if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.origin !== origin) {
@@ -55,14 +50,11 @@ export class ServerConnectionService {
         timeout: ServerConnectionService.TIMEOUT,
       });
     }).pipe(
-      catchError(() => throwError(() => new Error('serverConnection.unreachable'))),
       map(status => {
         if (typeof status?.installed !== 'boolean') {
           throw new Error('serverConnection.unreachable');
         }
-        if (!status.installed) {
-          throw new Error('serverConnection.uninstalled');
-        }
+        return status.installed;
       }),
     );
   }

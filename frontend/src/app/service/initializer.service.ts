@@ -20,7 +20,7 @@ export class InitializerService {
   private readonly playlistService = inject(PlaylistService);
   private readonly libraryService = inject(LibraryService);
 
-  initialize(): Promise<any> {
+  initApp(): Promise<any> {
 
     this.translateService.setDefaultLang('en');
     this.translateService.use('en');
@@ -38,11 +38,7 @@ export class InitializerService {
           if (installationStatus.installed) {
             return this.authenticationService.authenticate()
               .pipe(
-                mergeMap(() => forkJoin({
-                  queueState: this.playbackService.restoreQueueState(),
-                  library: this.libraryService.initialize(),
-                  playlist: this.playlistService.initialize(),
-                })),
+                mergeMap(() => this.initLibrary()),
                 catchError(() => EMPTY),
               );
           } else {
@@ -59,5 +55,13 @@ export class InitializerService {
         }),
       )
       .toPromise();
+  }
+
+  initLibrary() {
+    return forkJoin({
+      queueState: this.playbackService.restoreQueueState(),
+      library: this.libraryService.initialize(),
+      playlist: this.playlistService.initialize(),
+    });
   }
 }

@@ -32,9 +32,8 @@ export class ServerConnectionComponent {
   protected error: ErrorDto | undefined;
 
   constructor() {
-    const startupError = this.route.snapshot.queryParamMap.get('startupError');
-    if (startupError) {
-      this.error = this.createError(startupError);
+    if (this.route.snapshot.queryParamMap.has('startupError')) {
+      this.error = this.createError(this.translateService.instant('serverConnection.startupFailed'));
     }
     const origin = this.serverConnectionService.origin;
     if (origin) {
@@ -83,16 +82,16 @@ export class ServerConnectionComponent {
     this.form.disable({emitEvent: false});
     this.error = undefined;
     this.serverConnectionService.connect(url.origin).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({restartRequired}) => {
+      next: restartRequired => {
         if (restartRequired || this.route.snapshot.queryParamMap.has('startupError')) {
           window.location.replace('/login');
         } else {
           this.router.navigate(['/login'], {replaceUrl: true});
         }
       },
-      error: error => {
+      error: () => {
         this.form.enable({emitEvent: false});
-        const message = this.translateService.instant(this.serverConnectionService.connectionError(error));
+        const message = this.translateService.instant('serverConnection.unreachable');
         this.error = this.createError(message);
       },
     });

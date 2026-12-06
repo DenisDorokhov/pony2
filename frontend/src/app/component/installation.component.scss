@@ -1,3 +1,8 @@
+.native-installation {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
 .container {
   max-width: 600px;
 
