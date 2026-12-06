@@ -6,6 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'dist/android/browser',
   android: {
     path: '../android',
+    loggingBehavior: 'none',
   },
   plugins: {
     CapacitorHttp: {
