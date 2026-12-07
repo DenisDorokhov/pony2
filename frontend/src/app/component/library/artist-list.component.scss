@@ -122,11 +122,14 @@
     overflow-x: hidden;
     overflow-y: scroll;
 
-    // Include the content padding in the virtual scroll's total scrollable height.
+    // Reserve the rows and their padding before CDK renders its spacer.
     &::after {
       content: '';
-      display: block;
+      position: absolute;
+      top: var(--artist-rows-height);
+      width: 1px;
       height: 16px;
+      pointer-events: none;
     }
 
     .list-group {

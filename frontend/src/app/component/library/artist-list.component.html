@@ -91,7 +91,7 @@
   }
   @if (loadingState === LoadingState.LOADED && filteredArtists.length > 0) {
     <cdk-virtual-scroll-viewport
-      class="list-container" [itemSize]="rowHeight">
+      class="list-container" [itemSize]="rowHeight" [style.--artist-rows-height.px]="filteredArtists.length * rowHeight">
       <div class="list-group">
         <pony-artist *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist"
                      [artist]="artist"></pony-artist>

@@ -1,8 +1,10 @@
 import {
+  afterNextRender,
   AfterViewInit,
   Component,
   ElementRef,
   inject,
+  Injector,
   OnDestroy,
   OnInit,
   QueryList,
@@ -70,6 +72,7 @@ export class ArtistListComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly countryService = inject(CountryService);
   private readonly translateService = inject(TranslateService);
   private readonly installationService = inject(InstallationService);
+  private readonly injector = inject(Injector);
 
   readonly LoadingState = LoadingState;
   readonly ArtistSortingOrder = ArtistSortingOrder;
@@ -370,13 +373,15 @@ export class ArtistListComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private scrollToArtist(artist: Artist) {
-    setTimeout(() => {
+    afterNextRender(() => {
       const index = this.filteredArtists.findIndex(next => next.id === artist.id);
       if (index >= 0 && this.viewPort) {
-        const offset = this.viewPortPadding + index * this.rowHeight - (this.viewPort.getViewportSize() / 2) + (this.rowHeight / 2);
-        this.viewPort.scrollToOffset(Math.max(0, offset));
+        const rowCenter = this.viewPortPadding + (index + 0.5) * this.rowHeight;
+        const viewportHeight = this.viewPort.measureViewportSize('vertical');
+        this.viewPort.scrollToOffset(Math.max(0, rowCenter - viewportHeight / 2));
+        this.viewPort.checkViewportSize();
       }
-    }, 10);
+    }, {injector: this.injector});
   }
 
   onNavigationDropdownOpenChange(open: boolean) {

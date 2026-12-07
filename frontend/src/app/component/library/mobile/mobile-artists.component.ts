@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, DestroyRef, ElementRef, inject, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {afterNextRender, AfterViewInit, Component, DestroyRef, ElementRef, inject, Injector, Input, OnInit, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
@@ -44,7 +44,7 @@ interface ArtistFilterOption {
   templateUrl: './mobile-artists.component.html',
   styleUrl: './mobile-artists.component.scss'
 })
-export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy {
+export class MobileArtistsComponent implements OnInit, AfterViewInit {
 
   private readonly libraryService = inject(LibraryService);
   private readonly libraryScanService = inject(LibraryScanService);
@@ -53,6 +53,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   private readonly playbackService = inject(PlaybackService);
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   protected readonly overlays = inject(MobileOverlayService);
 
@@ -72,7 +73,6 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   private artists: Artist[] = [];
   private sortingOrder = ArtistSortingOrder.NAME_ASCENDING;
   private scrollOffset = 0;
-  private scrollRestoreTimeout: ReturnType<typeof setTimeout> | undefined;
   private scrollToCurrentArtistPending = true;
   private _active = true;
   private pendingFilter: string | undefined;
@@ -177,10 +177,6 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
         this.scrollOffset = this.artistScroll.measureScrollOffset('top');
       }
     });
-  }
-
-  ngOnDestroy(): void {
-    clearTimeout(this.scrollRestoreTimeout);
   }
 
   protected trackByArtist(_: number, artist: Artist): string {
@@ -357,25 +353,26 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   private restoreScrollPosition(): void {
-    clearTimeout(this.scrollRestoreTimeout);
-    this.scrollRestoreTimeout = setTimeout(() => {
-      if (this.active && this.artistScroll.getElementRef().nativeElement.clientHeight) {
-        this.viewport.checkViewportSize();
-        if (this.scrollToCurrentArtistPending) {
-          this.scrollToCurrentArtistPending = false;
-          this.scrollOffset = this.currentArtistScrollOffset();
-        }
-        this.viewport.scrollToOffset(this.scrollOffset);
+    afterNextRender(() => {
+      const viewportSize = this.artistScroll.measureViewportSize('vertical');
+      if (!this.active || viewportSize === 0) {
+        return;
       }
-    }, 10);
+      if (this.scrollToCurrentArtistPending) {
+        this.scrollToCurrentArtistPending = false;
+        this.scrollOffset = this.currentArtistScrollOffset(viewportSize);
+      }
+      this.viewport.scrollToOffset(this.scrollOffset);
+      this.viewport.checkViewportSize();
+    }, {injector: this.injector});
   }
 
-  private currentArtistScrollOffset(): number {
+  private currentArtistScrollOffset(viewportSize: number): number {
     const index = this.filteredArtists.findIndex(artist => artist.id === this.currentArtistId);
     if (index < 0) {
       return 0;
     }
-    const offset = this.viewport.measureViewportOffset() + index * this.rowHeight - this.viewport.getViewportSize() / 2 + this.rowHeight / 2;
-    return Math.max(0, offset);
+    const rowCenter = this.viewport.measureViewportOffset() + (index + 0.5) * this.rowHeight;
+    return Math.max(0, rowCenter - viewportSize / 2);
   }
 }
