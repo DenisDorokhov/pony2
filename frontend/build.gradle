@@ -18,6 +18,9 @@ task npmLint(type: NpmTask) {
     group = 'build'
     args = ['run', 'lint']
     dependsOn npmInstall
+    inputs.files(fileTree('src') { include '**/*.ts', '**/*.html' })
+    inputs.files('angular.json', 'eslint.config.js', 'package.json', 'package-lock.json')
+    outputs.upToDateWhen { true }
 }
 
 task npmBuild(type: NpmTask) {

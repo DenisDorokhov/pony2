@@ -1,6 +1,6 @@
 {
   "android": {
-    "loggingBehavior": "none",
+    "loggingBehavior": "debug",
     "allowMixedContent": true
   }
 }
