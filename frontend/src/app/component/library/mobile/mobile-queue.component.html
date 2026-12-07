@@ -55,7 +55,7 @@
         <span class="queue-song-label">
           <strong class="d-block text-truncate">{{ name }}</strong>
           <span class="d-flex align-items-center gap-1 text-body-secondary queue-artist">
-            <span class="text-truncate">{{ song.artistName | ponyUnknownArtist }}</span>
+            <span class="text-truncate">{{ song.displayArtistName | ponyUnknownArtist }}</span>
             @if (isTopTrack(song)) {
               <i class="bi bi-fire top-track-icon"></i>
             }

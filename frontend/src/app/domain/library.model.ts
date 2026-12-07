@@ -67,6 +67,15 @@ export class Song {
     this.formattedSize = formatFileSize(songDto.size);
   }
 
+  get displayArtistName(): string | undefined {
+    const albumArtistName = this.album.artist.name;
+    if (albumArtistName && this.artistName &&
+      this.artistName.trim().toLowerCase() === albumArtistName.trim().toLowerCase()) {
+      return albumArtistName;
+    }
+    return this.artistName;
+  }
+
   get isTopTrack(): boolean {
     return this.album.artist.discoveryData?.topSongIds.includes(this.id) ?? false;
   }

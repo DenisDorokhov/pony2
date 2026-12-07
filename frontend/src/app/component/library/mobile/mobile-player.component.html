@@ -5,7 +5,7 @@
       <pony-image-loader class="mini-artwork" [url]="currentSong.album.smallArtworkUrl"/>
       <span class="mini-song-info">
         <strong class="d-block text-truncate">{{ currentSong.name | ponyUnknownSong }}</strong>
-        <span class="d-block text-truncate text-body-secondary">{{ currentSong.artistName | ponyUnknownArtist }}</span>
+        <span class="d-block text-truncate text-body-secondary">{{ currentSong.displayArtistName | ponyUnknownArtist }}</span>
       </span>
     </button>
     <button type="button" class="btn btn-light icon-button mini-control" [disabled]="isLoading" (click)="playOrPause()">
@@ -53,7 +53,7 @@
                   {{ currentSong.name | ponyUnknownSong }}
                 </h2>
                 <div class="d-flex align-items-center gap-1 text-body-secondary">
-                  <span class="text-truncate">{{ currentSong.artistName | ponyUnknownArtist }} ·
+                  <span class="text-truncate">{{ currentSong.displayArtistName | ponyUnknownArtist }} ·
                     {{ currentSong.album.name | ponyUnknownAlbum }}{{ currentSong.album.year ? ' (' + currentSong.album.year + ')' : '' }}</span>
                   @if (isTopTrack) {
                     <i class="bi bi-fire top-track-icon"></i>

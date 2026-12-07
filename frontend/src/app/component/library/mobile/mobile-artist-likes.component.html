@@ -32,7 +32,7 @@
             <span class="track-label">
               <strong class="d-block text-truncate">{{ song.name | ponyUnknownSong }}</strong>
               <span class="track-artist d-flex align-items-center gap-1 text-body-secondary">
-                <span class="text-truncate">{{ song.artistName | ponyUnknownArtist }}</span>
+                <span class="text-truncate">{{ song.displayArtistName | ponyUnknownArtist }}</span>
                 @if (isTopTrack(song)) {
                   <i class="bi bi-fire top-track-icon"></i>
                 }

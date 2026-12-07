@@ -24,7 +24,7 @@
             <strong class="d-block text-truncate">{{ entry.song.name | ponyUnknownSong }}</strong>
             <span class="song-details d-flex align-items-center gap-1 text-body-secondary">
               <span class="text-truncate">
-                {{ entry.song.artistName | ponyUnknownArtist }}
+                {{ entry.song.displayArtistName | ponyUnknownArtist }}
                 @if (showPlayedAt) {
                   · {{ entry.song.album.name | ponyUnknownAlbum }}{{ entry.song.album.year ? ' (' + entry.song.album.year + ')' : '' }}
                 }

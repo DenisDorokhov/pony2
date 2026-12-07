@@ -210,7 +210,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
     this.song = song;
     this.pageTitleService.song = song;
     if (song) {
-      let artistName = song ? song.artistName : undefined;
+      let artistName = song.displayArtistName;
       let songName = song ? song.name : undefined;
       if (!artistName) {
         artistName = this.translateService.instant('library.artist.unknownLabel');

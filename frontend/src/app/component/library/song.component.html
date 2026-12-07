@@ -58,6 +58,6 @@
   </div>
   <button type="button" ponySelectableButton class="song-link" tabindex="-1" (keyup.space)="!$any($event).altKey && select()">
     <span class="title" [class.like-shown]="isMouseOver() || isLikedSong() || isTopTrack()">{{ song().name | ponyUnknownSong }}</span>
-    <span class="artist">{{ song().artistName }}</span>
+    <span class="artist">{{ song().displayArtistName }}</span>
   </button>
 </div>
