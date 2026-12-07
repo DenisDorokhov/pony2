@@ -9,7 +9,7 @@ import {ErrorComponent} from './common/error.component';
 import {ErrorContainerComponent} from './common/error-container.component';
 import {TranslateModule} from '@ngx-translate/core';
 import {AutoFocusDirective} from './common/auto-focus.directive';
-import {catchError, EMPTY, mergeMap} from 'rxjs';
+import {catchError, map, mergeMap, of} from 'rxjs';
 import {AuthenticationService, Credentials} from '../service/authentication.service';
 import {ThemeService} from '../service/theme.service';
 import {ServerConnectionService} from '../service/native/server-connection.service';
@@ -77,7 +77,7 @@ export class InstallationComponent {
       }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: () => this.router.navigate(['/library'], {replaceUrl: true}),
+      next: path => this.router.navigate([path], {replaceUrl: true}),
       error: error => {
         this.error = error;
         this.form.enable();
@@ -86,20 +86,12 @@ export class InstallationComponent {
   }
 
   private signIn(credentials: Credentials) {
-    const authentication = this.authenticationService.authenticate(credentials);
-    if (!this.isNative()) {
-      return authentication;
-    }
-    return authentication.pipe(
-      catchError(() => {
-        this.router.navigate(['/login'], {replaceUrl: true});
-        return EMPTY;
-      }),
-      mergeMap(() => this.initializerService.initLibrary()),
-      catchError(() => {
-        this.router.navigate(['/server'], {replaceUrl: true, queryParams: {startupError: true}});
-        return EMPTY;
-      }),
+    return this.authenticationService.authenticate(credentials).pipe(
+      mergeMap(() => this.initializerService.initLibrary().pipe(
+        map(() => '/library'),
+        catchError(() => this.authenticationService.logout().pipe(map(() => '/login'))),
+      )),
+      catchError(() => of('/login')),
     );
   }
 }
