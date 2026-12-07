@@ -32,7 +32,7 @@ export class InstallationService {
   install(installationCommand: InstallationCommandDto): Observable<InstallationDto> {
     return this.httpClient.post<InstallationDto>('/api/installation', installationCommand)
       .pipe(
-        tap(() => this._installationStatus = undefined),
+        tap(() => this._installationStatus = {installed: true, initialScanDate: undefined}),
         catchError(ErrorDto.observableFromHttpErrorResponse)
       );
   }

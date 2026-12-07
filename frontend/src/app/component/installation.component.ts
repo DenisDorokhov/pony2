@@ -90,23 +90,16 @@ export class InstallationComponent {
     if (!this.isNative()) {
       return authentication;
     }
-    return this.installationService.requestInstallationStatus().pipe(
-      mergeMap(status => {
-        if (status?.installed !== true) {
-          return this.showStartupError();
-        }
-        return authentication.pipe(catchError(() => {
-          this.router.navigate(['/login'], {replaceUrl: true});
-          return EMPTY;
-        }));
+    return authentication.pipe(
+      catchError(() => {
+        this.router.navigate(['/login'], {replaceUrl: true});
+        return EMPTY;
       }),
       mergeMap(() => this.initializerService.initLibrary()),
-      catchError(() => this.showStartupError()),
+      catchError(() => {
+        this.router.navigate(['/server'], {replaceUrl: true, queryParams: {startupError: true}});
+        return EMPTY;
+      }),
     );
-  }
-
-  private showStartupError() {
-    this.router.navigate(['/server'], {replaceUrl: true, queryParams: {startupError: true}});
-    return EMPTY;
   }
 }
