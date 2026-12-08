@@ -12,9 +12,10 @@ import {AutoFocusDirective} from './common/auto-focus.directive';
 import {catchError, map, mergeMap, of} from 'rxjs';
 import {AuthenticationService, Credentials} from '../service/authentication.service';
 import {ThemeService} from '../service/theme.service';
+import {ponyActivity} from '../service/native/plugin/pony-activity.plugin';
 import {ServerConnectionService} from '../service/native/server-connection.service';
 import {InitializerService} from '../service/initializer.service';
-import {isNative} from '../utils/platform.utils';
+import {isAndroid, isNative} from '../utils/platform.utils';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink, TranslateModule, AutoFocusDirective, ErrorComponent, ErrorContainerComponent],
@@ -77,7 +78,12 @@ export class InstallationComponent {
       }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: path => this.router.navigate([path], {replaceUrl: true}),
+      next: async path => {
+        const navigated = await this.router.navigate([path], {replaceUrl: true});
+        if (navigated && isAndroid()) {
+          ponyActivity.clearHistory().catch(error => console.warn('Could not clear Android navigation history.', error));
+        }
+      },
       error: error => {
         this.error = error;
         this.form.enable();

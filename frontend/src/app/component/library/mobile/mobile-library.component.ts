@@ -11,7 +11,9 @@ import {LibraryDiscoveryService} from '../../../service/library-discovery.servic
 import {LibraryScanService} from '../../../service/library-scan.service';
 import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
+import {ponyActivity} from '../../../service/native/plugin/pony-activity.plugin';
 import {ThemeService} from '../../../service/theme.service';
+import {isAndroid} from '../../../utils/platform.utils';
 import {MobileArtistsComponent} from './mobile-artists.component';
 import {MobileHistoryComponent} from './mobile-history.component';
 import {MobilePlayerComponent} from './mobile-player.component';
@@ -83,9 +85,12 @@ export class MobileLibraryComponent implements OnInit {
       }
     });
     this.authenticationService.observeLogout().pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(user => {
+      .subscribe(async user => {
         console.info(`User ${user?.email} has been logged out.`);
-        this.router.navigate(['/login'], {replaceUrl: true});
+        const navigated = await this.router.navigate(['/login'], {replaceUrl: true});
+        if (navigated && isAndroid()) {
+          ponyActivity.clearHistory().catch(error => console.warn('Could not clear Android navigation history.', error));
+        }
       });
     this.libraryScanService.updateScanStatistics().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.browserNotificationService.requestPermission().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();

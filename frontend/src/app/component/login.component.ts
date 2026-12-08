@@ -10,8 +10,9 @@ import {ErrorComponent} from './common/error.component';
 import {mergeMap, tap} from 'rxjs/operators';
 import {InitializerService} from '../service/initializer.service';
 import {ThemeService} from '../service/theme.service';
+import {ponyActivity} from '../service/native/plugin/pony-activity.plugin';
 import {ServerConnectionService} from '../service/native/server-connection.service';
-import {isNative} from '../utils/platform.utils';
+import {isAndroid, isNative} from '../utils/platform.utils';
 
 @Component({
     imports: [ReactiveFormsModule, TranslateModule, ErrorComponent, RouterLink],
@@ -52,11 +53,14 @@ export class LoginComponent {
       tap(user => console.info(`User ${user.email} has been authenticated.`)),
       mergeMap(() => this.initializerService.initLibrary()),
     ).subscribe({
-      next: () => {
+      next: async () => {
         this.loginForm.enable();
         this.loadingState = LoadingState.LOADED;
         this.error = undefined;
-        this.router.navigate(['/library'], {replaceUrl: true});
+        const navigated = await this.router.navigate(['/library'], {replaceUrl: true});
+        if (navigated && isAndroid()) {
+          ponyActivity.clearHistory().catch(error => console.warn('Could not clear Android navigation history.', error));
+        }
       },
       error: (error: ErrorDto) => {
         this.error = error;

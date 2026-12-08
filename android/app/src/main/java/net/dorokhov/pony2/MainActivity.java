@@ -10,7 +10,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        registerPlugin(PonyWindowPlugin.class);
+        registerPlugin(PonyActivityPlugin.class);
         registerPlugin(PonyFilesPlugin.class);
         registerPlugin(NativePlaybackPlugin.class);
         super.onCreate(savedInstanceState);

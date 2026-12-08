@@ -2,7 +2,7 @@ import {Location} from '@angular/common';
 import {HttpErrorResponse} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {registerPlugin, SystemBars, SystemBarsStyle} from '@capacitor/core';
+import {SystemBars, SystemBarsStyle} from '@capacitor/core';
 import {TranslateService} from '@ngx-translate/core';
 import {defer, EMPTY, lastValueFrom, Observable, of} from 'rxjs';
 import {catchError, defaultIfEmpty, ignoreElements, mergeMap, tap, timeout} from 'rxjs/operators';
@@ -10,9 +10,10 @@ import {ErrorDto} from '../../domain/common.dto';
 import {AuthenticationService} from '../authentication.service';
 import {InitializerService} from '../initializer.service';
 import {InstallationService} from '../installation.service';
-import {Theme, ThemeService} from '../theme.service';
+import {ThemeService} from '../theme.service';
 import {TokenStorageService} from '../token-storage.service';
 import {NativeSessionService} from './native-session.service';
+import {ponyActivity} from './plugin/pony-activity.plugin';
 import {ServerConnectionService} from './server-connection.service';
 
 @Injectable()
@@ -28,9 +29,8 @@ export class NativeInitializerService {
   private readonly tokenStorageService = inject(TokenStorageService);
 
   constructor() {
-    const ponyWindow = registerPlugin<{setTheme(options: {theme: Theme}): Promise<void>}>('PonyWindow');
     inject(ThemeService).observeTheme().pipe(takeUntilDestroyed()).subscribe(theme => {
-      ponyWindow.setTheme({theme})
+      ponyActivity.setTheme({theme})
         .then(() => SystemBars.setStyle({style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light}))
         .catch(error => console.warn('Could not apply the Android system bar theme.', error));
     });

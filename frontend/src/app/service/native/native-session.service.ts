@@ -2,7 +2,7 @@ import {Injectable} from '@angular/core';
 import {registerPlugin} from '@capacitor/core';
 import {defer, forkJoin, Observable, of} from 'rxjs';
 import {catchError, map, mergeMap, timeout} from 'rxjs/operators';
-import {ponyFiles} from './pony-files.plugin';
+import {ponyFiles} from './plugin/pony-files.plugin';
 
 @Injectable()
 export class NativeSessionService {

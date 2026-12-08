@@ -1,7 +1,7 @@
 import {inject, Injectable} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {NotificationService} from '../notification.service';
-import {ponyFiles} from './pony-files.plugin';
+import {ponyFiles} from './plugin/pony-files.plugin';
 
 @Injectable()
 export class NativeFileDownloadService {
