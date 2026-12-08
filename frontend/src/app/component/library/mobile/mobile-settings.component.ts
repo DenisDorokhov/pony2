@@ -20,9 +20,9 @@ export class MobileSettingsComponent implements OnInit {
   private readonly authenticationService = inject(AuthenticationService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryScanService = inject(LibraryScanService);
-  private readonly themeService = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly themeService = inject(ThemeService);
   protected readonly adminRole = UserDto.Role.ADMIN;
   protected readonly systemSections = mobileSystemSections;
   protected currentUser: UserDto | undefined;

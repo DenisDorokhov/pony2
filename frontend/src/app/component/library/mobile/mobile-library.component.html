@@ -1,36 +1,27 @@
 <main class="mobile-library">
-  @if (!isDetailSection) {
-    <header class="mobile-header d-flex align-items-center" [class.mb-4]="section === 'settings'">
+  @if (isLibrarySection && !hasRoutedPage) {
+    <header class="library-logo d-flex align-items-center">
       <h1 class="h6 mb-0">
         <img class="d-block" [src]="themeService.logoSrc" [alt]="'mobile.title' | translate" width="185" height="44">
       </h1>
-      @if (isLibrarySection && isAdmin && (discoveryEnabled || !discoveryRunning)) {
+      @if (isAdmin && (discoveryEnabled || !discoveryRunning)) {
         <button type="button" class="btn btn-light ms-auto refresh-library"
                 [title]="'library.toolbar.refreshButton' | translate" (click)="startScanJob()">
           <i class="bi bi-arrow-clockwise" [class.spin]="scanRunning || discoveryRunning || scanToDiscoveryTransition"></i>
         </button>
       }
     </header>
-  } @else if (section === 'settings' || settingsBack) {
-    <header class="mobile-header settings-topbar">
-      <div class="scroll-fade"></div>
-      <a class="btn settings-back" [routerLink]="settingsBack?.path ?? '/library/m/settings'"
-         [queryParamsHandling]="settingsBack?.path ? 'preserve' : ''" [state]="settingsBackState">
-        <i class="bi bi-chevron-left"></i>
-        {{ (settingsBack?.label ?? (settingsChild === 'system' ? 'mobile.system' : 'library.toolbar.settingsButton')) | translate }}
-      </a>
-    </header>
   }
 
   <ng-template #librarySections>
-    <nav class="btn-group library-sections">
-      <a class="btn btn-light" routerLink="/library/m" [class.active]="section === ''">
+    <nav class="library-sections">
+      <a class="btn" routerLink="/library/m" [class.active]="section === ''">
         {{ 'fastSearch.foundArtistsHeader' | translate }}
       </a>
-      <a class="btn btn-light" routerLink="/library/m/playlists" [class.active]="section === 'playlists'">
+      <a class="btn" routerLink="/library/m/playlists" [class.active]="section === 'playlists'">
         {{ 'mobile.playlist' | translate }}
       </a>
-      <a class="btn btn-light" routerLink="/library/m/history" [class.active]="section === 'history'">
+      <a class="btn" routerLink="/library/m/history" [class.active]="section === 'history'">
         {{ 'library.toolbar.historyButton' | translate }}
       </a>
     </nav>
@@ -51,16 +42,13 @@
 
   <pony-mobile-search class="mobile-content fade show" [active]="section === 'search'" [class.d-none]="section !== 'search'" />
 
-  @if (section === 'queue' || section === 'settings' || isDetailSection) {
-    <section class="mobile-content fade show" [class.detail-content]="isDetailSection && section !== 'settings' && !settingsBack"
-             [class.settings-content]="section === 'settings' || settingsBack" [class.settings-root]="section === 'settings' && !isDetailSection"
-             #settingsScroll>
+  @if (hasRoutedPage) {
+    <section class="mobile-content routed-page fade show">
       <router-outlet />
     </section>
   }
 
   <footer class="mobile-footer">
-    <div class="scroll-fade"></div>
     <pony-mobile-player />
 
     <nav class="nav nav-justified mobile-navigation">

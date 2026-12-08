@@ -3,7 +3,7 @@ import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, On
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {distinctUntilChanged, fromEvent, map, Subscription} from 'rxjs';
+import {distinctUntilChanged, map, Subscription} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {UserDto, UserPageDto} from '../../../domain/user.dto';
 import {AuthenticationService} from '../../../service/authentication.service';
@@ -12,12 +12,14 @@ import {NotificationService} from '../../../service/notification.service';
 import {UserService} from '../../../service/user.service';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
 
 @Component({
-  imports: [TranslateModule, RouterLink, ErrorIndicatorComponent, LoadingIndicatorComponent],
+  imports: [MobileBackHeaderComponent, TranslateModule, RouterLink, ErrorIndicatorComponent, LoadingIndicatorComponent],
   selector: 'pony-mobile-user-list',
   templateUrl: './mobile-user-list.component.html',
   styleUrl: './mobile-user-list.component.scss',
+  host: {'(scroll)': 'rememberScroll()'},
 })
 export class MobileUserListComponent implements OnInit, OnDestroy {
 
@@ -30,7 +32,6 @@ export class MobileUserListComponent implements OnInit, OnDestroy {
   private readonly location = inject(Location);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly scrollRestoration = inject(MobileScrollRestorationService);
 
   protected readonly LoadingState = LoadingState;
@@ -39,20 +40,13 @@ export class MobileUserListComponent implements OnInit, OnDestroy {
   protected loadingState = LoadingState.LOADING;
   protected users: UserDto[] = [];
   protected page: UserPageDto | undefined;
-  protected scroller: HTMLElement | null = null;
+  protected readonly scroller = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   private pageSubscription: Subscription | undefined;
 
   ngOnInit(): void {
-    this.scroller = this.element.nativeElement.closest<HTMLElement>('.settings-content');
     const state = this.location.getState() as {userListOffset?: number} | null;
     let initialOffset = state?.userListOffset;
-    const scroller = this.scroller;
-    if (scroller) {
-      fromEvent(scroller, 'scroll', {passive: true}).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-        this.scrollRestoration.saveOffset(scroller.scrollTop);
-      });
-    }
 
     this.route.queryParamMap.pipe(
       map(params => this.getPageIndex(params)),
@@ -69,6 +63,10 @@ export class MobileUserListComponent implements OnInit, OnDestroy {
     this.pageSubscription?.unsubscribe();
   }
 
+  protected rememberScroll(): void {
+    this.scrollRestoration.saveOffset(this.scroller.scrollTop);
+  }
+
   private loadPage(pageIndex: number, scrollOffset = 0): void {
     this.loadingState = LoadingState.LOADING;
     this.pageSubscription?.unsubscribe();
@@ -81,12 +79,9 @@ export class MobileUserListComponent implements OnInit, OnDestroy {
         this.users = userPage.users;
         this.page = userPage;
         this.loadingState = LoadingState.LOADED;
-        const scroller = this.scroller;
-        if (scroller) {
-          afterNextRender({
-            write: () => { scroller.scrollTop = scrollOffset; },
-          }, {injector: this.injector});
-        }
+        afterNextRender({
+          write: () => { this.scroller.scrollTop = scrollOffset; },
+        }, {injector: this.injector});
       },
       error: () => {
         this.loadingState = LoadingState.ERROR;

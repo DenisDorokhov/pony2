@@ -6,8 +6,19 @@
   min-height: 0;
 }
 
+pony-mobile-song-list {
+  --song-list-padding-top: 0px;
+  --song-list-scroll-padding-top: calc(var(--mobile-top-padding) + 48px);
+  margin-top: calc(-1 * var(--mobile-top-padding));
+}
+
 .playlist-topbar {
-  margin-bottom: 4px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 calc(-1 * var(--side-padding)) var(--content-fade-height);
+  padding: var(--mobile-top-padding) var(--side-padding) 4px;
+  background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
 }
 
 .back-link {

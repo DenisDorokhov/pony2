@@ -4,7 +4,7 @@
       {{ 'discoveryTasks.startDiscoveryButton' | translate }}
     </button>
   }
-  @if (showAllTasks) {
+  @if (showAllTasks()) {
     <a class="btn btn-outline-dark" routerLink="/library/m/settings/discovery/tasks">
       {{ 'discovery.allTasksButton' | translate }}
     </a>

@@ -1,3 +1,6 @@
+<pony-mobile-back-header [label]="'discoveryTask.header' | translate" backLink=".."
+                         queryParamsHandling="preserve" [navigationState]="backState" />
+
 @if (loadingState === LoadingState.LOADING) {
   <pony-loading-indicator></pony-loading-indicator>
 }

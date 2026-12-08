@@ -13,10 +13,11 @@ import {UserService} from '../../../service/user.service';
 import {ErrorContainerComponent} from '../../common/error-container.component';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
 
 @Component({
   imports: [
-    DatePipe, TranslateModule, ReactiveFormsModule, ErrorContainerComponent, ErrorIndicatorComponent,
+    MobileBackHeaderComponent, DatePipe, TranslateModule, ReactiveFormsModule, ErrorContainerComponent, ErrorIndicatorComponent,
     LoadingIndicatorComponent,
   ],
   selector: 'pony-mobile-user',
@@ -35,6 +36,7 @@ export class MobileUserComponent implements OnInit {
 
   protected readonly LoadingState = LoadingState;
   protected readonly UserDto = UserDto;
+  protected backState: {userListOffset: number} | undefined;
   protected loadingState = LoadingState.LOADING;
   protected user: UserDto | undefined;
   protected form: FormGroup | undefined;
@@ -43,6 +45,8 @@ export class MobileUserComponent implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.pipe(
       switchMap(params => {
+        const state = this.location.getState() as {returnToUsers?: boolean; userListOffset?: number} | null;
+        this.backState = state?.returnToUsers && state.userListOffset !== undefined ? {userListOffset: state.userListOffset} : undefined;
         this.loadingState = LoadingState.LOADING;
         this.form = undefined;
         this.error = undefined;

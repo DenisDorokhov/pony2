@@ -1,7 +1,7 @@
-import {AfterViewInit, Component, DestroyRef, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, DestroyRef, ElementRef, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {CdkDrag, CdkDragDrop, CdkDropList} from '@angular/cdk/drag-drop';
-import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
+import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {NgbActiveOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {finalize} from 'rxjs';
@@ -14,6 +14,7 @@ import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {NotificationService} from '../../../service/notification.service';
 import {PlaybackMode, PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
+import {ThemeService} from '../../../service/theme.service';
 import {formatDuration} from '../../../utils/format.utils';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
@@ -22,7 +23,7 @@ import {MobilePlaylistAddSongComponent} from './mobile-playlist-add-song.compone
 
 @Component({
   imports: [
-    CdkDrag, CdkDropList, CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport,
+    CdkDrag, CdkDropList, CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport,
     ImageLoaderComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NoContentIndicatorComponent,
     TranslateModule, UnknownArtistPipe, UnknownSongPipe,
   ],
@@ -41,8 +42,10 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly overlay = inject(MobileOverlayService);
+  protected readonly themeService = inject(ThemeService);
 
   @ViewChild(CdkVirtualScrollViewport) private viewport!: CdkVirtualScrollViewport;
+  @ViewChild('scroller') private scroller!: ElementRef<HTMLElement>;
 
   private scrollFrame: number | undefined;
   private resumeScrollFrame: number | undefined;
@@ -59,7 +62,6 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   protected songActions: {song: Song; index: number} | undefined;
   protected duration = '';
   protected currentSongVisible = false;
-  protected queueScrolled = false;
 
   protected get currentIndex(): number {
     const index = this.playbackService.currentSongIndex;
@@ -133,13 +135,13 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.resumeScrollFrame !== undefined) {
       return;
     }
-    const viewport = this.viewport.elementRef.nativeElement;
-    viewport.classList.add('scroll-paused');
+    const scroller = this.scroller.nativeElement;
+    scroller.classList.add('scroll-paused');
     // Let the browser render with overflow disabled so it stops the active fling.
     this.resumeScrollFrame = requestAnimationFrame(() => {
       this.resumeScrollFrame = requestAnimationFrame(() => {
         this.resumeScrollFrame = undefined;
-        viewport.classList.remove('scroll-paused');
+        scroller.classList.remove('scroll-paused');
         this.scrollToCurrentSong();
       });
     });
@@ -147,7 +149,8 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private scrollToCurrentSong(): void {
     if (this.currentIndex >= 0) {
-      const offset = (this.currentIndex + 0.5) * this.rowHeight - this.viewport.getViewportSize() / 2;
+      const offset = this.viewport.measureViewportOffset() + (this.currentIndex + 0.5) * this.rowHeight -
+        this.viewport.getViewportSize() / 2;
       this.viewport.scrollToOffset(offset);
       // Retry after CDK updates the total scrollable height.
       setTimeout(() => this.viewport.scrollToOffset(offset));
@@ -157,9 +160,8 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected updateCurrentSongVisibility(): void {
     const index = this.currentIndex;
-    const rowTop = index * this.rowHeight;
-    const offset = this.viewport.measureScrollOffset('top');
-    this.queueScrolled = offset > 0;
+    const rowTop = this.viewport.measureViewportOffset() + index * this.rowHeight;
+    const offset = this.scroller.nativeElement.scrollTop;
     this.currentSongVisible = index >= 0 &&
       rowTop + this.rowHeight > offset && rowTop < offset + this.viewport.getViewportSize();
   }

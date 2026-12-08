@@ -1,0 +1,61 @@
+:host {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: calc(-1 * var(--mobile-top-padding));
+  margin-inline: calc(-1 * var(--side-padding));
+  padding: 0 var(--side-padding) var(--content-fade-height);
+  scroll-padding-block: calc(var(--mobile-top-padding) + 48px) var(--content-fade-height);
+  scrollbar-gutter: stable;
+}
+
+.profile-api-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.blocking-overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.profile-page {
+  display: block;
+
+  .profile-body {
+    position: relative;
+  }
+
+  .profile-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  label {
+    font-weight: bold;
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+
+  .form-control {
+    font-size: 16px;
+  }
+
+  pony-loading-indicator, pony-error-indicator {
+    position: static;
+    left: 16px;
+  }
+
+  .btn-primary {
+    margin-left: auto;
+  }
+}

@@ -14,11 +14,13 @@ import {LoadingIndicatorComponent} from '../../common/loading-indicator.componen
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ErrorContainerComponent} from '../../common/error-container.component';
 import {UnknownAlbumPipe} from '../../../pipe/unknown-album.pipe';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, TranslateModule, LoadingIndicatorComponent, ErrorIndicatorComponent, ErrorContainerComponent, UnknownAlbumPipe],
+  imports: [MobileBackHeaderComponent, ReactiveFormsModule, RouterLink, TranslateModule, LoadingIndicatorComponent, ErrorIndicatorComponent, ErrorContainerComponent, UnknownAlbumPipe],
   selector: 'pony-mobile-album-edit',
-  templateUrl: './mobile-album-edit.component.html'
+  templateUrl: './mobile-album-edit.component.html',
+  styleUrl: './mobile-album-edit.component.scss',
 })
 export class MobileAlbumEditComponent implements OnInit {
 

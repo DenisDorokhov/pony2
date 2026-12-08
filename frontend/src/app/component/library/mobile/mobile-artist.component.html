@@ -1,20 +1,19 @@
-<header class="artist-header">
-  <a class="btn artist-back" routerLink="/library/m">
-    <i class="bi bi-chevron-left"></i>
-    <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
-    <span class="text-truncate">
-      @if (artistSongs) {
-        {{ artistSongs.artist.name | ponyUnknownArtist }}
-      } @else {
-        {{ 'fastSearch.foundArtistsHeader' | translate }}
-      }
-    </span>
-  </a>
-</header>
-
 <div class="artist-content">
-  <div class="scroll-fade"></div>
   <div #scrollElement class="artist-scroll" data-pony-image-loader-scroller (scroll)="saveScrollPosition()">
+    <header #artistHeader class="artist-header">
+      <a class="btn artist-back" routerLink="/library/m">
+        <i class="bi bi-chevron-left"></i>
+        <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
+        <span class="text-truncate">
+          @if (artistSongs) {
+            {{ artistSongs.artist.name | ponyUnknownArtist }}
+          } @else {
+            {{ 'fastSearch.foundArtistsHeader' | translate }}
+          }
+        </span>
+      </a>
+    </header>
+
     @if (loadingState === LoadingState.LOADING) {
       <pony-loading-indicator />
     } @else if (loadingState === LoadingState.LOADED && artistSongs) {
@@ -101,7 +100,7 @@
         @for (album of artistSongs.albumSongs; track album.album.id) {
           @let current = album.album.id === currentAlbumId;
           <li class="album-tile">
-            <a class="album-link" [routerLink]="['/library/m/album', album.album.id]" [class.current]="current">
+            <a #albumLink class="album-link" [routerLink]="['/library/m/album', album.album.id]" [class.current]="current">
               <pony-image-loader [url]="album.album.largeArtworkUrl" />
               <span class="album-label">
                 <span class="album-label-text">

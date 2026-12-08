@@ -1,3 +1,5 @@
+<pony-mobile-back-header [label]="'settings.header' | translate" backLink="/library/m/settings" />
+
 @if (config) {
   <form [formGroup]="form" (ngSubmit)="save()" novalidate>
     @if (loadingState === LoadingState.LOADED && error && !error.fieldViolations.length) {

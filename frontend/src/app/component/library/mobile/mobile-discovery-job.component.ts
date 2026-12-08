@@ -13,9 +13,10 @@ import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
 import {UnknownAlbumPipe} from '../../../pipe/unknown-album.pipe';
 import {UnknownGenrePipe} from '../../../pipe/unknown-genre.pipe';
 import {UnknownSongPipe} from '../../../pipe/unknown-song.pipe';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
 
 @Component({
-    imports: [TranslateModule, CommonModule, RouterLink, LoadingIndicatorComponent, ErrorIndicatorComponent,
+    imports: [MobileBackHeaderComponent, TranslateModule, CommonModule, RouterLink, LoadingIndicatorComponent, ErrorIndicatorComponent,
       UnknownArtistPipe, UnknownAlbumPipe, UnknownGenrePipe, UnknownSongPipe],
     selector: 'pony-mobile-discovery-job',
     templateUrl: './mobile-discovery-job.component.html',

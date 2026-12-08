@@ -9,9 +9,10 @@ import {LibraryScanService} from '../../../service/library-scan.service';
 import {formatDuration, formatFileSize} from '../../../utils/format.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
 
 @Component({
-  imports: [DatePipe, ErrorIndicatorComponent, LoadingIndicatorComponent, SlicePipe, TranslateModule],
+  imports: [MobileBackHeaderComponent, DatePipe, ErrorIndicatorComponent, LoadingIndicatorComponent, SlicePipe, TranslateModule],
   selector: 'pony-mobile-scan-job',
   templateUrl: './mobile-scan-job.component.html',
   styleUrl: './mobile-scan-job.component.scss',

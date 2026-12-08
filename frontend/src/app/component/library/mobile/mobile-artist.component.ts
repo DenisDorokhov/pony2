@@ -1,6 +1,6 @@
 import {
   afterNextRender, AfterRenderRef, Component, DestroyRef, ElementRef, EventEmitter, inject, Injector, Input, OnChanges,
-  OnDestroy, OnInit, Output, SimpleChanges, ViewChild
+  OnDestroy, OnInit, Output, QueryList, SimpleChanges, ViewChild, ViewChildren
 } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
@@ -59,6 +59,12 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
 
   @ViewChild('scrollElement', {static: true})
   private scrollElement!: ElementRef<HTMLElement>;
+
+  @ViewChild('artistHeader', {static: true})
+  private artistHeader!: ElementRef<HTMLElement>;
+
+  @ViewChildren('albumLink')
+  private albumLinks!: QueryList<ElementRef<HTMLAnchorElement>>;
 
   @Input() artistSongs: ArtistSongs | undefined;
   @Input() loadingState = LoadingState.LOADING;
@@ -133,14 +139,15 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private initialAlbumScrollOffset(): number {
-    const scroller = this.scrollElement.nativeElement;
-    const album = scroller.querySelector('.album-link.current');
+    const index = this.artistSongs?.albumSongs.findIndex(entry => entry.album.id === this.currentAlbumId) ?? -1;
+    const album = this.albumLinks.get(index)?.nativeElement;
     if (!album) {
       return 0;
     }
+    const scroller = this.scrollElement.nativeElement;
     const rect = album.getBoundingClientRect();
     const albumCenter = scroller.scrollTop + rect.top - scroller.getBoundingClientRect().top + rect.height / 2;
-    return Math.max(0, albumCenter - scroller.clientHeight / 2);
+    return Math.max(0, albumCenter - (scroller.clientHeight + this.artistHeader.nativeElement.offsetHeight) / 2);
   }
 
   ngOnDestroy(): void {

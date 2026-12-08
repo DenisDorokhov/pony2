@@ -46,6 +46,7 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   @Output() closeRequested = new EventEmitter<void>();
 
   @ViewChild('scroller', {static: true}) private scroller!: ElementRef<HTMLElement>;
+  @ViewChild('topbar', {static: true}) private topbar!: ElementRef<HTMLElement>;
   @ViewChild('article') private articleElement?: ElementRef<HTMLElement>;
   @ViewChild('image') private imageElement?: ElementRef<HTMLImageElement>;
   @ViewChild('similarArtists') private similarArtistsElement?: ElementRef<HTMLElement>;
@@ -173,7 +174,8 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   private scrollBackTo(element: HTMLElement | undefined): void {
     if (element) {
       const scroller = this.scroller.nativeElement;
-      const top = element.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 16;
+      const visibleTop = this.topbar.nativeElement.getBoundingClientRect().bottom;
+      const top = scroller.scrollTop + element.getBoundingClientRect().top - visibleTop - 16;
       scroller.scrollTop = Math.min(scroller.scrollTop, Math.max(0, top));
     }
   }

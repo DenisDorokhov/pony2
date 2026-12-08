@@ -11,7 +11,13 @@
 }
 
 .artist-header {
-  margin-bottom: 4px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  margin: 0 calc(-1 * var(--side-padding)) var(--content-fade-height);
+  padding: var(--mobile-top-padding) var(--side-padding) 4px;
+  background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
 }
 
 .artist-back {
@@ -26,21 +32,17 @@
 }
 
 .artist-content {
-  position: relative;
   flex: 1 1 auto;
   min-height: 0;
+  margin-top: calc(-1 * var(--mobile-top-padding));
   margin-inline: calc(-1 * var(--side-padding));
-
-  > .scroll-fade {
-    inset: 0 0 auto;
-    z-index: 1;
-  }
 }
 
 .artist-scroll {
   height: 100%;
   overflow-y: auto;
-  padding: var(--content-fade-height) var(--side-padding);
+  padding: 0 var(--side-padding) var(--content-fade-height);
+  scroll-padding-block-start: calc(var(--mobile-top-padding) + 48px);
   scrollbar-gutter: stable;
 }
 
@@ -95,12 +97,13 @@
 
 .artist-detail-panel {
   --side-padding: 17px;
+  --mobile-top-padding: calc(16px + env(safe-area-inset-top, 0px));
   --content-fade-height: 24px;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) var(--side-padding) env(safe-area-inset-bottom, 0px);
+  padding: var(--mobile-top-padding) var(--side-padding) env(safe-area-inset-bottom, 0px);
 
   @media (max-width: 350px) {
     --side-padding: 12px;

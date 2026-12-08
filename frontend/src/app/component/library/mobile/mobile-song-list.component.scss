@@ -5,19 +5,14 @@
   min-width: 0;
   min-height: 0;
   margin-inline: calc(-1 * var(--side-padding));
-
-  > .scroll-fade {
-    inset: 0 0 auto;
-    z-index: 1;
-  }
 }
 
 .song-list-scroll {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: var(--content-fade-height) var(--side-padding);
-  scroll-padding-block: var(--content-fade-height);
+  padding: var(--song-list-padding-top, var(--content-fade-height)) var(--side-padding) var(--content-fade-height);
+  scroll-padding-block: var(--song-list-scroll-padding-top, var(--content-fade-height)) var(--content-fade-height);
   scrollbar-gutter: stable;
 }
 

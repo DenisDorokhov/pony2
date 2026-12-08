@@ -10,6 +10,7 @@ import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../../pipe/unknown-song.pipe';
 import {LibraryService} from '../../../service/library.service';
 import {PlaylistService} from '../../../service/playlist.service';
+import {ThemeService} from '../../../service/theme.service';
 import {AutoFocusDirective} from '../../common/auto-focus.directive';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
@@ -33,6 +34,8 @@ export class MobileSearchComponent implements OnInit {
   private readonly queryChanges = new Subject<string>();
   private scrollOffset = 0;
   private _active = false;
+
+  protected readonly themeService = inject(ThemeService);
 
   @ViewChild('results', {static: true})
   private results!: ElementRef<HTMLElement>;

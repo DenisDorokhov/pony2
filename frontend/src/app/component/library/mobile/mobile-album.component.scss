@@ -11,13 +11,13 @@
 }
 
 .album-topbar {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 1;
-  margin-bottom: 4px;
-
-  > .scroll-fade {
-    inset: 100% calc(-1 * var(--side-padding)) auto;
-  }
+  display: flex;
+  margin: 0 calc(-1 * var(--side-padding)) var(--content-fade-height);
+  padding: var(--mobile-top-padding) var(--side-padding) 4px;
+  background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
 }
 
 .back-link {
@@ -34,9 +34,10 @@
 .album-scroll {
   flex: 1;
   overflow-y: auto;
+  margin-top: calc(-1 * var(--mobile-top-padding));
   margin-inline: calc(-1 * var(--side-padding));
-  padding: var(--content-fade-height) var(--side-padding);
-  scroll-padding-block: var(--content-fade-height);
+  padding: 0 var(--side-padding) var(--content-fade-height);
+  scroll-padding-block: calc(var(--mobile-top-padding) + 48px) var(--content-fade-height);
   scrollbar-gutter: stable;
 }
 

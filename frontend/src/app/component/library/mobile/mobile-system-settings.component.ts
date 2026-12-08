@@ -16,10 +16,11 @@ import {ErrorComponent} from '../../common/error.component';
 import {ErrorContainerComponent} from '../../common/error-container.component';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
 
 @Component({
   imports: [
-    DatePipe, TranslateModule, ReactiveFormsModule, ErrorComponent, ErrorContainerComponent,
+    MobileBackHeaderComponent, DatePipe, TranslateModule, ReactiveFormsModule, ErrorComponent, ErrorContainerComponent,
     ErrorIndicatorComponent, LoadingIndicatorComponent,
   ],
   selector: 'pony-mobile-system-settings',

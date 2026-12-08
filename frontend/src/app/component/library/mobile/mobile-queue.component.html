@@ -1,7 +1,10 @@
+<header class="queue-logo">
+  <h1 class="h6 mb-0">
+    <img class="d-block" [src]="themeService.logoSrc" [alt]="'mobile.title' | translate" width="185" height="44">
+  </h1>
+</header>
+
 <header class="queue-header">
-  @if (queueScrolled) {
-    <div class="scroll-fade"></div>
-  }
   <div class="queue-heading">
     <h2 class="h5 mb-0">{{ 'queue.header' | translate }}</h2>
     @if (queue.length) {
@@ -35,48 +38,50 @@
   <pony-no-content-indicator [message]="'queue.emptyQueueLabel' | translate" />
 }
 
-<cdk-virtual-scroll-viewport [itemSize]="rowHeight"
-                             (scroll)="updateCurrentSongVisibility()" (wheel)="onWheel($event)">
-  <div class="queue-rows" cdkDropList cdkDropListLockAxis="y" cdkDropListAutoScrollDisabled
-       [cdkDropListData]="queue" (cdkDropListDropped)="dropSong($event)">
-    <div *cdkVirtualFor="let song of queue; let i = index; trackBy: trackByPosition"
-         class="queue-row" [class.current]="i === currentIndex"
-         cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
-      @let name = (song.name | ponyUnknownSong);
-      @let liked = isFavorite(song);
-      <button type="button" class="btn queue-song stretched-link" (click)="playOrPause(i)">
-        <span class="queue-position">
-          @if (i === currentIndex) {
-            <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
-          } @else {
-            {{ i + 1 }}
-          }
-        </span>
-        <span class="queue-song-label">
-          <strong class="d-block text-truncate">{{ name }}</strong>
-          <span class="d-flex align-items-center gap-1 text-body-secondary queue-artist">
-            <span class="text-truncate">{{ song.displayArtistName | ponyUnknownArtist }}</span>
-            @if (isTopTrack(song)) {
-              <i class="bi bi-fire top-track-icon"></i>
+<div #scroller class="queue-scroll" cdkVirtualScrollingElement
+     (scroll)="updateCurrentSongVisibility()" (wheel)="onWheel($event)">
+  <cdk-virtual-scroll-viewport [itemSize]="rowHeight">
+    <div class="queue-rows" cdkDropList cdkDropListLockAxis="y" cdkDropListAutoScrollDisabled
+         [cdkDropListData]="queue" (cdkDropListDropped)="dropSong($event)">
+      <div *cdkVirtualFor="let song of queue; let i = index; trackBy: trackByPosition"
+           class="queue-row" [class.current]="i === currentIndex"
+           cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
+        @let name = (song.name | ponyUnknownSong);
+        @let liked = isFavorite(song);
+        <button type="button" class="btn queue-song stretched-link" (click)="playOrPause(i)">
+          <span class="queue-position">
+            @if (i === currentIndex) {
+              <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
+            } @else {
+              {{ i + 1 }}
             }
           </span>
-        </span>
-      </button>
-      <button type="button" class="btn favorite-button pe-auto" [class.liked]="liked"
-              [disabled]="pendingFavorites.has(song.id)"
-              (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
-              (click)="toggleFavorite(song)">
-        <i class="bi" [class.bi-star-fill]="liked" [class.bi-star]="!liked"></i>
-      </button>
-      <span class="queue-duration text-body-secondary text-truncate">{{ song.durationInMinutes }}</span>
-      <button type="button" class="btn options-button" [title]="'mobile.songActions' | translate:{name: name}"
-              (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
-              (click)="showSongActions(song, i)">
-        <i class="bi bi-three-dots-vertical"></i>
-      </button>
+          <span class="queue-song-label">
+            <strong class="d-block text-truncate">{{ name }}</strong>
+            <span class="d-flex align-items-center gap-1 text-body-secondary queue-artist">
+              <span class="text-truncate">{{ song.displayArtistName | ponyUnknownArtist }}</span>
+              @if (isTopTrack(song)) {
+                <i class="bi bi-fire top-track-icon"></i>
+              }
+            </span>
+          </span>
+        </button>
+        <button type="button" class="btn favorite-button pe-auto" [class.liked]="liked"
+                [disabled]="pendingFavorites.has(song.id)"
+                (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
+                (click)="toggleFavorite(song)">
+          <i class="bi" [class.bi-star-fill]="liked" [class.bi-star]="!liked"></i>
+        </button>
+        <span class="queue-duration text-body-secondary text-truncate">{{ song.durationInMinutes }}</span>
+        <button type="button" class="btn options-button" [title]="'mobile.songActions' | translate:{name: name}"
+                (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
+                (click)="showSongActions(song, i)">
+          <i class="bi bi-three-dots-vertical"></i>
+        </button>
+      </div>
     </div>
-  </div>
-</cdk-virtual-scroll-viewport>
+  </cdk-virtual-scroll-viewport>
+</div>
 
 @if (currentIndex >= 0 && !currentSongVisible) {
   <span class="scroll-to-current-song">

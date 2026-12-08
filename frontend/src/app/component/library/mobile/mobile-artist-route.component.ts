@@ -13,7 +13,7 @@ import {MobileArtistComponent} from './mobile-artist.component';
 @Component({
   imports: [MobileAlbumComponent, MobileArtistComponent],
   templateUrl: './mobile-artist-route.component.html',
-  styles: ':host { display: flex; flex: 1; flex-direction: column; min-height: 0; }',
+  styleUrl: './mobile-artist-route.component.scss',
 })
 export class MobileArtistRouteComponent implements OnInit {
 

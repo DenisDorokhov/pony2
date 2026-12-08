@@ -1,4 +1,4 @@
-import {afterNextRender, DestroyRef, Directive, ElementRef, inject, Injector, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, input, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {CommonModule, Location} from '@angular/common';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
@@ -66,18 +66,28 @@ class DiscoveryTaskRow implements DiscoveryTaskSummaryDto {
   }
 }
 
-export const MOBILE_DISCOVERY_TASKS_IMPORTS = [
-  TranslateModule, CommonModule, LoadingIndicatorComponent, ErrorIndicatorComponent,
-  FormsModule, RouterLink, UnknownArtistPipe, UnknownAlbumPipe
-];
+export type DiscoveryTaskLoader = (result: DiscoveryTaskResultFilter | undefined, type: DiscoveryTaskType | undefined,
+                                   pageIndex: number, pageSize: number) => Observable<DiscoveryTaskPageDto>;
 
-@Directive()
-export abstract class AbstractMobileDiscoveryTasksComponent implements OnInit, OnDestroy {
+@Component({
+  imports: [
+    TranslateModule, CommonModule, LoadingIndicatorComponent, ErrorIndicatorComponent,
+    FormsModule, RouterLink, UnknownArtistPipe, UnknownAlbumPipe,
+  ],
+  selector: 'pony-mobile-discovery-tasks',
+  templateUrl: './mobile-discovery-tasks.component.html',
+  styleUrl: './mobile-discovery-tasks.component.scss',
+})
+export class MobileDiscoveryTasksComponent implements OnInit, OnDestroy {
 
-  protected readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-  protected readonly route = inject(ActivatedRoute);
-  protected readonly router = inject(Router);
+  readonly loadTasks = input.required<DiscoveryTaskLoader>();
+  readonly startDiscoveryJob = input.required<() => Observable<DiscoveryStatusDto>>();
+  readonly canStartDiscovery = input(true);
+  readonly showAllTasks = input(true);
 
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly libraryService = inject(LibraryService);
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
@@ -89,8 +99,6 @@ export abstract class AbstractMobileDiscoveryTasksComponent implements OnInit, O
   readonly TaskStatus = DiscoveryTaskDto.Status;
   readonly TaskResultFilter = DiscoveryTaskResultFilter;
   readonly taskTypes = Object.values(DiscoveryTaskType);
-
-  readonly showAllTasks: boolean = true;
 
   @ViewChild('scroller', {static: true})
   private containerElement!: ElementRef<HTMLElement>;
@@ -150,8 +158,6 @@ export abstract class AbstractMobileDiscoveryTasksComponent implements OnInit, O
     this.durationSubscription?.unsubscribe();
   }
 
-  protected abstract loadTasks(pageIndex: number, pageSize: number): Observable<DiscoveryTaskPageDto>;
-
   private loadPage(pageIndex = 0, pageSize = 30, resetScroll = true) {
     this.pageToLoad = {pageIndex, pageSize, totalPages: this.page?.totalPages ?? 0};
     this.resetScrollOnLoad = this.resetScrollOnLoad || resetScroll;
@@ -159,7 +165,8 @@ export abstract class AbstractMobileDiscoveryTasksComponent implements OnInit, O
       this.loadingState = LoadingState.LOADING;
     }
     this.tasksSubscription?.unsubscribe();
-    this.tasksSubscription = this.loadTasks(pageIndex, pageSize).subscribe({
+    const loadTasks = this.loadTasks();
+    this.tasksSubscription = loadTasks(this.taskResult, this.taskType, pageIndex, pageSize).subscribe({
       next: page => {
         this.discoveryTasks = page.discoveryTasks.map(task => new DiscoveryTaskRow(task, this.translateService));
         this.scheduleDurationUpdate();
@@ -199,24 +206,20 @@ export abstract class AbstractMobileDiscoveryTasksComponent implements OnInit, O
   }
 
   get startDiscoveryDisabled(): boolean {
-    return this.discoveryEnabled !== true || this.startingDiscovery || this.discoveryRunning || !this.hasDiscoveryTarget;
+    return this.discoveryEnabled !== true || this.startingDiscovery || this.discoveryRunning || !this.canStartDiscovery();
   }
-
-  protected abstract get hasDiscoveryTarget(): boolean;
 
   startDiscovery() {
     if (this.startDiscoveryDisabled) {
       return;
     }
     this.startingDiscovery = true;
-    this.startSubscription = defer(() => this.startDiscoveryJob()).pipe(
+    this.startSubscription = defer(this.startDiscoveryJob()).pipe(
       finalize(() => this.startingDiscovery = false)
     ).subscribe({
       error: () => undefined
     });
   }
-
-  protected abstract startDiscoveryJob(): Observable<DiscoveryStatusDto>;
 
   protected saveScrollOffset(offset: number): void {
     this.scrollRestoration.saveOffset(offset);

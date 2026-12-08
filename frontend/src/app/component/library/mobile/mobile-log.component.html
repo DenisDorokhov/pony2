@@ -1,91 +1,95 @@
-<div ngbDropdown #levelFilter="ngbDropdown" class="level-filter">
-  <button ngbDropdownToggle type="button" class="btn btn-light">
-    {{ minLevel }}
-  </button>
-  <div ngbDropdownMenu>
-    @for (level of logLevels; track level) {
-      <button ngbDropdownItem type="button" [class.selected]="minLevel === level"
-              (click)="applyFilter(level); levelFilter.close()">
-        {{ level }}
-      </button>
-    }
-  </div>
-</div>
+<pony-mobile-back-header [label]="'log.header' | translate" backLink="/library/m/settings" />
 
-<div #scroller class="table-scroller" (scroll)="saveScrollOffset(scroller.scrollTop)">
-  <table class="table table-borderless align-middle small">
-    <tbody>
-      @for (log of logs; track log) {
-        <tr>
-          <td>
-            <div class="d-flex flex-wrap gap-2 small">
-              <time class="text-body-secondary" [attr.datetime]="log.date">{{ log.date | date:('shared.dateTimeFormat' | translate) }}</time>
-              <span class="log-level {{ log.level }}">{{ log.level }}</span>
-            </div>
-            <div class="text-truncate">{{ log.preview }}</div>
-          </td>
-          <td class="log-details">
-            <button type="button" class="btn btn-light details-button" [title]="'log.detailsButton' | translate"
-                    (click)="showDetails(log)">
-              <i class="bi bi-file-text"></i>
-            </button>
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
-</div>
-
-@if (detailsLog; as log) {
-  <ng-template [ponyMobilePanel]="detailsPanelName(log)" (panelOpened)="rememberDetails(log)" let-panel>
-    <div class="offcanvas-header">
-      <h2 class="offcanvas-title h5">{{ 'log.detailsButton' | translate }}</h2>
-      <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
-    </div>
-    <div class="offcanvas-body">
-      <div class="d-flex flex-wrap gap-2 small">
-        <time class="text-body-secondary" [attr.datetime]="log.date">{{ log.date | date:('shared.dateTimeFormat' | translate) }}</time>
-        <span class="log-level {{ log.level }}">{{ log.level }}</span>
-      </div>
-      <div class="log-content">{{ log.text }}</div>
-      @if (log.exception !== undefined) {
-        <pre class="log-content exception">{{ log.exception }}</pre>
-      }
-    </div>
-  </ng-template>
-}
-
-<div class="row pagination-container">
-  <div class="col prev-button-container">
-    <button type="button" class="btn btn-outline-dark page-button"
-            [title]="'shared.previousPageButton' | translate"
-            [disabled]="(page?.pageIndex ?? 0) === 0"
-            (click)="loadPreviousPage()">
-      <i class="bi bi-chevron-left"></i>
+<div class="detail-body">
+  <div ngbDropdown #levelFilter="ngbDropdown" class="level-filter">
+    <button ngbDropdownToggle type="button" class="btn btn-light">
+      {{ minLevel }}
     </button>
+    <div ngbDropdownMenu>
+      @for (level of logLevels; track level) {
+        <button ngbDropdownItem type="button" [class.selected]="minLevel === level"
+                (click)="applyFilter(level); levelFilter.close()">
+          {{ level }}
+        </button>
+      }
+    </div>
   </div>
-  <div class="col">
-    @if (loadingState === LoadingState.LOADING) {
-      <pony-loading-indicator></pony-loading-indicator>
-    }
-    @if (loadingState === LoadingState.ERROR) {
-      <pony-error-indicator></pony-error-indicator>
-    }
-    <div class="page-label small" [hidden]="loadingState !== LoadingState.LOADED">
-      {{
-        'shared.currentPageLabel' | translate:{
-          pageIndex: ((page?.pageIndex ?? 0) + 1),
-          totalPages: (page?.totalPages ?? 0)
+
+  <div #scroller class="table-scroller" (scroll)="saveScrollOffset(scroller.scrollTop)">
+    <table class="table table-borderless align-middle small">
+      <tbody>
+        @for (log of logs; track log) {
+          <tr>
+            <td>
+              <div class="d-flex flex-wrap gap-2 small">
+                <time class="text-body-secondary" [attr.datetime]="log.date">{{ log.date | date:('shared.dateTimeFormat' | translate) }}</time>
+                <span class="log-level {{ log.level }}">{{ log.level }}</span>
+              </div>
+              <div class="text-truncate">{{ log.preview }}</div>
+            </td>
+            <td class="log-details">
+              <button type="button" class="btn btn-light details-button" [title]="'log.detailsButton' | translate"
+                      (click)="showDetails(log)">
+                <i class="bi bi-file-text"></i>
+              </button>
+            </td>
+          </tr>
         }
-      }}
-    </div>
+      </tbody>
+    </table>
   </div>
-  <div class="col next-button-container">
-    <button type="button" class="btn btn-outline-dark page-button"
-            [title]="'shared.nextPageButton' | translate"
-            [disabled]="(page?.pageIndex ?? 0) >= ((page?.totalPages ?? 0) - 1)"
-            (click)="loadNextPage()">
-      <i class="bi bi-chevron-right"></i>
-    </button>
+
+  @if (detailsLog; as log) {
+    <ng-template [ponyMobilePanel]="detailsPanelName(log)" (panelOpened)="rememberDetails(log)" let-panel>
+      <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5">{{ 'log.detailsButton' | translate }}</h2>
+        <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+      </div>
+      <div class="offcanvas-body">
+        <div class="d-flex flex-wrap gap-2 small">
+          <time class="text-body-secondary" [attr.datetime]="log.date">{{ log.date | date:('shared.dateTimeFormat' | translate) }}</time>
+          <span class="log-level {{ log.level }}">{{ log.level }}</span>
+        </div>
+        <div class="log-content">{{ log.text }}</div>
+        @if (log.exception !== undefined) {
+          <pre class="log-content exception">{{ log.exception }}</pre>
+        }
+      </div>
+    </ng-template>
+  }
+
+  <div class="row pagination-container">
+    <div class="col prev-button-container">
+      <button type="button" class="btn btn-outline-dark page-button"
+              [title]="'shared.previousPageButton' | translate"
+              [disabled]="(page?.pageIndex ?? 0) === 0"
+              (click)="loadPreviousPage()">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+    </div>
+    <div class="col">
+      @if (loadingState === LoadingState.LOADING) {
+        <pony-loading-indicator></pony-loading-indicator>
+      }
+      @if (loadingState === LoadingState.ERROR) {
+        <pony-error-indicator></pony-error-indicator>
+      }
+      <div class="page-label small" [hidden]="loadingState !== LoadingState.LOADED">
+        {{
+          'shared.currentPageLabel' | translate:{
+            pageIndex: ((page?.pageIndex ?? 0) + 1),
+            totalPages: (page?.totalPages ?? 0)
+          }
+        }}
+      </div>
+    </div>
+    <div class="col next-button-container">
+      <button type="button" class="btn btn-outline-dark page-button"
+              [title]="'shared.nextPageButton' | translate"
+              [disabled]="(page?.pageIndex ?? 0) >= ((page?.totalPages ?? 0) - 1)"
+              (click)="loadNextPage()">
+        <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
   </div>
 </div>

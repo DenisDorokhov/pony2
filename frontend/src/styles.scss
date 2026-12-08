@@ -237,23 +237,6 @@ $dropdown-min-width: 100px;
   color: var(--color-task-artist-bio-image-faces);
 }
 
-.scroll-fade {
-  position: absolute;
-  height: var(--content-fade-height);
-  overflow: hidden;
-  scrollbar-gutter: stable;
-  pointer-events: none;
-
-  // Keep the side padding clear for scrollbars that overlay the scroll area.
-  &::before {
-    position: absolute;
-    inset: 0;
-    inset-inline: var(--side-padding);
-    background: linear-gradient(to var(--scroll-fade-direction, bottom), var(--bs-body-bg), transparent);
-    content: '';
-  }
-}
-
 @media (hover: none) {
   :where(body:has(pony-mobile-library)) {
 

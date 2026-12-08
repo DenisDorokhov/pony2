@@ -1,13 +1,12 @@
-<header class="artist-likes-header">
-  <div class="scroll-fade"></div>
-  <button #backButton type="button" class="btn back-link" ngbAutofocus (click)="closeRequested.emit()">
-    <i class="bi bi-chevron-left"></i>
-    <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
-    <span id="mobile-artist-likes-title">{{ 'mobile.topTracks' | translate }}</span>
-  </button>
-</header>
-
 <div class="artist-likes-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller>
+  <header class="artist-likes-header">
+    <button #backButton type="button" class="btn back-link" ngbAutofocus (click)="closeRequested.emit()">
+      <i class="bi bi-chevron-left"></i>
+      <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
+      <span id="mobile-artist-likes-title">{{ 'mobile.topTracks' | translate }}</span>
+    </button>
+  </header>
+
   <h2>{{ artistSongs.artist.name | ponyUnknownArtist }}</h2>
 
   @if (songs.length) {

@@ -1,0 +1,27 @@
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  flex-shrink: 0;
+  margin: 0 calc(-1 * var(--side-padding)) var(--content-fade-height);
+  padding: var(--mobile-top-padding) var(--side-padding) 4px;
+  background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 0 8px;
+  color: var(--bs-body-color);
+  font-weight: 600;
+}

@@ -1,41 +1,47 @@
-<div class="d-flex align-items-center justify-content-between gap-2">
-  <ng-content />
+<header class="library-header">
+  <div class="d-flex align-items-center justify-content-between gap-2">
+    <ng-content />
+    @if (active) {
+      <button #filterButton type="button" class="btn btn-light filter-button" [title]="'mobile.artistFilter' | translate"
+              (click)="overlays.show('artist-filters')">
+        <i class="bi bi-sliders"></i>
+      </button>
+    }
+  </div>
+
+  <p class="small text-body-secondary text-truncate flex-shrink-0 mt-2 mb-0">
+    @if (active && scanStatistics; as statistics) {
+      {{ 'mobile.libraryCounts' | translate:statistics }}
+    } @else {
+      &nbsp;
+    }
+  </p>
+
   @if (active) {
-    <button #filterButton type="button" class="btn btn-light filter-button" [title]="'mobile.artistFilter' | translate"
-            (click)="overlays.show('artist-filters')">
-      <i class="bi bi-sliders"></i>
-    </button>
-  }
-</div>
-
-<p class="small text-body-secondary text-truncate flex-shrink-0 mt-2 mb-0">
-  @if (active && scanStatistics; as statistics) {
-    {{ 'mobile.libraryCounts' | translate:statistics }}
-  } @else {
-    &nbsp;
-  }
-</p>
-
-<div class="artist-content" [hidden]="!active">
-  @if (hasFilter || isSortedByUpdate) {
-    <div class="d-flex flex-wrap gap-2 mt-3">
+    <div class="active-filters d-flex flex-wrap gap-2">
       @if (hasFilter) {
-        <button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100"
-                [title]="'library.artist.resetButton' | translate" (click)="clearFilter()">
-          <span class="text-truncate">{{ selectedFilter?.title }}</span>
-          <i class="bi bi-x flex-shrink-0"></i>
-        </button>
+        <div class="d-flex mw-100">
+          <button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100"
+                  [title]="'library.artist.resetButton' | translate" (click)="clearFilter()">
+            <span class="text-truncate">{{ selectedFilter?.title }}</span>
+            <i class="bi bi-x flex-shrink-0"></i>
+          </button>
+        </div>
       }
       @if (isSortedByUpdate) {
-        <button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100"
-                [title]="'mobile.resetSorting' | translate" (click)="clearSorting()">
-          <span class="text-truncate">{{ 'mobile.byUpdate' | translate }}</span>
-          <i class="bi bi-x flex-shrink-0"></i>
-        </button>
+        <div class="d-flex mw-100">
+          <button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100"
+                  [title]="'mobile.resetSorting' | translate" (click)="clearSorting()">
+            <span class="text-truncate">{{ 'mobile.byUpdate' | translate }}</span>
+            <i class="bi bi-x flex-shrink-0"></i>
+          </button>
+        </div>
       }
     </div>
   }
+</header>
 
+<div class="artist-content" [hidden]="!active">
   @switch (loadingState) {
     @case (LoadingState.LOADING) {
       <pony-loading-indicator></pony-loading-indicator>
@@ -54,7 +60,6 @@
   }
 
   <div class="artists-list" [hidden]="filteredArtists.length === 0">
-    <div class="scroll-fade"></div>
     <div class="artists-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller>
       <!-- Reserve the scroll range before CDK renders its spacer. -->
       <cdk-virtual-scroll-viewport [itemSize]="rowHeight" [style.min-height.px]="filteredArtists.length * rowHeight">

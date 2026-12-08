@@ -14,15 +14,17 @@ import {
 import {LoadingState} from '../../../domain/common.model';
 import {DatePipe} from '@angular/common';
 import {PageDto} from '../../../domain/common.dto';
-import {distinctUntilChanged, fromEvent, map, Subscription} from 'rxjs';
+import {distinctUntilChanged, map, Subscription} from 'rxjs';
 import {LibraryService} from '../../../service/library.service';
 import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
 
 @Component({
-    imports: [TranslateModule, DatePipe, RouterLink, LoadingIndicatorComponent, ErrorIndicatorComponent],
+    imports: [MobileBackHeaderComponent, TranslateModule, DatePipe, RouterLink, LoadingIndicatorComponent, ErrorIndicatorComponent],
     selector: 'pony-mobile-discovery',
     templateUrl: './mobile-discovery.component.html',
-    styleUrl: './mobile-discovery.component.scss'
+    styleUrl: './mobile-discovery.component.scss',
+    host: {'(scroll)': 'rememberScroll()'},
 })
 export class MobileDiscoveryComponent implements OnInit, OnDestroy {
 
@@ -32,7 +34,7 @@ export class MobileDiscoveryComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly scroller = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly scrollRestoration = inject(MobileScrollRestorationService);
 
   LoadingState = LoadingState;
@@ -53,18 +55,9 @@ export class MobileDiscoveryComponent implements OnInit, OnDestroy {
   private discoveryStatusSubscription: Subscription | undefined;
   private refreshRequestSubscription: Subscription | undefined;
   private discoveryJobsSubscription: Subscription | undefined;
-  private scroller: HTMLElement | null = null;
   private restoredOffset: number | undefined;
 
   ngOnInit(): void {
-    this.scroller = this.element.nativeElement.closest<HTMLElement>('.settings-content');
-    const scroller = this.scroller;
-    if (scroller) {
-      fromEvent(scroller, 'scroll', {passive: true}).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-        this.scrollRestoration.saveOffset(scroller.scrollTop);
-      });
-    }
-
     this.discoveryStatusSubscription = this.libraryDiscoveryService.observeDiscoveryStatus().subscribe({
       next: discoveryStatus => {
         this.discoveryStatus = discoveryStatus;
@@ -102,6 +95,10 @@ export class MobileDiscoveryComponent implements OnInit, OnDestroy {
     this.discoveryJobsSubscription?.unsubscribe();
   }
 
+  protected rememberScroll(): void {
+    this.scrollRestoration.saveOffset(this.scroller.scrollTop);
+  }
+
   private loadDiscoveryJobs(pageIndex = 0, pageSize = 5) {
     this.pageToLoad = {pageIndex, pageSize, totalPages: this.currentPage?.totalPages ?? 0};
     this.discoveryJobsSubscription?.unsubscribe();
@@ -111,12 +108,11 @@ export class MobileDiscoveryComponent implements OnInit, OnDestroy {
         this.currentPage = this.pageToLoad = discoveryJobPage;
         this.emptyDiscoveryJobRowCount = Math.max(0, 5 - this.discoveryJobs.length);
         this.discoveryJobsLoadingState = this.discoveryJobs.length > 0 ? LoadingState.LOADED : LoadingState.EMPTY;
-        const scroller = this.scroller;
-        if (scroller && this.restoredOffset !== undefined) {
+        if (this.restoredOffset !== undefined) {
           const offset = this.restoredOffset;
           this.restoredOffset = undefined;
           afterNextRender({
-            write: () => { scroller.scrollTop = offset; },
+            write: () => { this.scroller.scrollTop = offset; },
           }, {injector: this.injector});
         }
       },

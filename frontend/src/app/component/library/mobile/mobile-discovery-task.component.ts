@@ -1,5 +1,5 @@
 import {Component, inject, OnDestroy, OnInit, signal} from '@angular/core';
-import {CommonModule} from '@angular/common';
+import {CommonModule, Location} from '@angular/common';
 import {TranslateModule} from '@ngx-translate/core';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {Subscription} from 'rxjs';
@@ -12,9 +12,10 @@ import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
 import {UnknownAlbumPipe} from '../../../pipe/unknown-album.pipe';
 import {MobileDiscoveryTaskJsonComponent} from './mobile-discovery-task-json.component';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
 
 @Component({
-  imports: [TranslateModule, CommonModule, LoadingIndicatorComponent, ErrorIndicatorComponent, RouterLink,
+  imports: [MobileBackHeaderComponent, TranslateModule, CommonModule, LoadingIndicatorComponent, ErrorIndicatorComponent, RouterLink,
     UnknownArtistPipe, UnknownAlbumPipe, MobileDiscoveryTaskJsonComponent],
   selector: 'pony-mobile-discovery-task',
   templateUrl: './mobile-discovery-task.component.html',
@@ -24,6 +25,9 @@ export class MobileDiscoveryTaskComponent implements OnInit, OnDestroy {
 
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
+  private readonly location = inject(Location);
+
+  protected readonly backState = this.readBackState();
 
   readonly LoadingState = LoadingState;
   readonly TaskStatus = DiscoveryTaskDto.Status;
@@ -46,6 +50,11 @@ export class MobileDiscoveryTaskComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.taskSubscription?.unsubscribe();
     this.refreshSubscription?.unsubscribe();
+  }
+
+  private readBackState(): {taskListOffset: number} | undefined {
+    const state = this.location.getState() as {taskListOffset?: number} | null;
+    return state?.taskListOffset === undefined ? undefined : {taskListOffset: state.taskListOffset};
   }
 
   private loadTask() {

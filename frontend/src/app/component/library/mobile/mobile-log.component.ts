@@ -46,13 +46,14 @@ class LogWithException implements LogMessageDto {
     this.preview = hasMore ? firstLine + '…' : firstLine;
   }
 }
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
 
 @Component({
-  imports: [TranslateModule, DatePipe, ErrorIndicatorComponent, LoadingIndicatorComponent, NgbDropdownToggle, NgbDropdownMenu,
+  imports: [MobileBackHeaderComponent, TranslateModule, DatePipe, ErrorIndicatorComponent, LoadingIndicatorComponent, NgbDropdownToggle, NgbDropdownMenu,
     NgbDropdownItem, NgbDropdown, MobilePanelDirective],
   selector: 'pony-mobile-log',
   templateUrl: './mobile-log.component.html',
-  styleUrls: ['./mobile-log.component.scss']
+  styleUrl: './mobile-log.component.scss'
 })
 export class MobileLogComponent implements OnInit, OnDestroy {
 

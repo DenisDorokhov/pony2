@@ -1,19 +1,19 @@
-<header class="playlist-topbar d-flex align-items-center justify-content-between gap-2">
-  <a class="btn back-link" routerLink="/library/m/playlists">
-    <i class="bi bi-chevron-left"></i>
-    <span>{{ 'mobile.playlist' | translate }}</span>
-  </a>
-  @if (saving) {
-    <pony-loading-indicator class="small" />
-  } @else if (saveFailed) {
-    <pony-error-indicator class="small" />
-  }
-</header>
-
 <pony-mobile-song-list [entries]="filteredSongs" [reorderable]="!selectedGenre && loadingState === LoadingState.LOADED"
                        [removable]="playlistSongs?.playlist?.type === PlaylistType.NORMAL" [saving]="saving"
                        (songRemoved)="removeSong($event)" (songMoved)="moveSong($event.from, $event.to)"
                        (scrolled)="rememberScroll($event)">
+  <header class="playlist-topbar d-flex align-items-center justify-content-between gap-2">
+    <a class="btn back-link" routerLink="/library/m/playlists">
+      <i class="bi bi-chevron-left"></i>
+      <span>{{ 'mobile.playlist' | translate }}</span>
+    </a>
+    @if (saving) {
+      <pony-loading-indicator class="small" />
+    } @else if (saveFailed) {
+      <pony-error-indicator class="small" />
+    }
+  </header>
+
   @switch (loadingState) {
     @case (LoadingState.LOADING) {
       <pony-loading-indicator />

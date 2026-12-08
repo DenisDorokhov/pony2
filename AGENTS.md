@@ -47,6 +47,7 @@
 
 # Styles
 
+- Keep each Angular component's template in its own `.html` file and reference it with `templateUrl`. If the component has local styles, put them in a separate `.scss` file and reference it with `styleUrl` or `styleUrls`.
 - Prefer local component styles over changes in global stylesheets.
 - Use global styles only for framework styles already customized in the global stylesheet, or when no local solution is available.
 - Before adding a global rule, check whether the change can be implemented locally without bypassing style encapsulation.
@@ -60,6 +61,7 @@
 
 # Frontend panels
 
+- Use separate Angular components for full pages and modal dialogs. Each component owns its layout and navigation. Do not use optional `NgbActiveModal` to switch a component between page and modal modes.
 - Open UI panels inside Angular's `NgZone`. When opening a panel from `afterNextRender()`, wrap the opening code in `NgZone.run()` so the panel's event handlers are registered inside the Angular zone.
 
 # Browser automation

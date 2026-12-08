@@ -1,30 +1,30 @@
-import {Component} from '@angular/core';
-import {Observable, tap} from 'rxjs';
-import {DiscoveryStatusDto, DiscoveryTaskPageDto} from '../../../domain/library.dto';
-import {AbstractMobileDiscoveryTasksComponent, MOBILE_DISCOVERY_TASKS_IMPORTS} from './mobile-abstract-discovery-tasks.component';
+import {Component, inject} from '@angular/core';
+import {ActivatedRoute, Router} from '@angular/router';
+import {TranslateModule} from '@ngx-translate/core';
+import {tap} from 'rxjs';
+import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
+import {DiscoveryTaskLoader, MobileDiscoveryTasksComponent} from './mobile-discovery-tasks.component';
 
 @Component({
-  imports: MOBILE_DISCOVERY_TASKS_IMPORTS,
+  imports: [MobileBackHeaderComponent, MobileDiscoveryTasksComponent, TranslateModule],
   selector: 'pony-mobile-album-discovery-tasks',
-  templateUrl: './mobile-discovery-tasks.component.html',
-  styleUrls: ['./mobile-discovery-tasks.component.scss']
+  templateUrl: './mobile-album-discovery-tasks.component.html',
+  styleUrl: './mobile-album-discovery-tasks.component.scss',
+  host: {class: 'd-flex flex-column'},
 })
-export class MobileAlbumDiscoveryTasksComponent extends AbstractMobileDiscoveryTasksComponent {
+export class MobileAlbumDiscoveryTasksComponent {
 
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly router = inject(Router);
 
-  readonly albumId = this.route.snapshot.paramMap.get('albumId')!;
+  protected readonly albumId = inject(ActivatedRoute).snapshot.paramMap.get('albumId')!;
 
-  protected override get hasDiscoveryTarget(): boolean {
-    return !!this.albumId;
-  }
+  protected readonly loadTasks: DiscoveryTaskLoader = (result, type, pageIndex, pageSize) =>
+    this.libraryDiscoveryService.getAlbumDiscoveryTasks(this.albumId, result, type, pageIndex, pageSize);
 
-  protected override loadTasks(pageIndex: number, pageSize: number): Observable<DiscoveryTaskPageDto> {
-    return this.libraryDiscoveryService.getAlbumDiscoveryTasks(this.albumId, this.taskResult, this.taskType, pageIndex, pageSize);
-  }
-
-  protected override startDiscoveryJob(): Observable<DiscoveryStatusDto> {
-    return this.libraryDiscoveryService.startAlbumDiscoveryJob(this.albumId).pipe(
-      tap(() => this.router.navigate(['/library/m/settings/discovery']))
+  protected readonly startDiscoveryJob = () =>
+    this.libraryDiscoveryService.startAlbumDiscoveryJob(this.albumId).pipe(
+      tap(() => this.router.navigate(['/library/m/settings/discovery'])),
     );
-  }
 }

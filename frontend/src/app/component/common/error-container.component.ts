@@ -6,7 +6,6 @@ import {ErrorTranslationService} from '../../service/error-translation.service';
   imports: [],
   selector: 'pony-error-container',
   templateUrl: './error-container.component.html',
-  styleUrls: []
 })
 export class ErrorContainerComponent implements OnChanges {
 

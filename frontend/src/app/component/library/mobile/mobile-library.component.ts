@@ -1,7 +1,7 @@
-import {Location, NgTemplateOutlet} from '@angular/common';
-import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, OnInit, ViewChild} from '@angular/core';
+import {NgTemplateOutlet} from '@angular/common';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {ActivatedRoute, NavigationEnd, NavigationStart, Router, RouterLink, RouterOutlet} from '@angular/router';
+import {ActivatedRoute, ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterOutlet} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
 import {catchError, combineLatest, distinctUntilChanged, EMPTY, filter, map, startWith, tap} from 'rxjs';
 import {UserDto} from '../../../domain/user.dto';
@@ -32,23 +32,15 @@ export class MobileLibraryComponent implements OnInit {
 
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly location = inject(Location);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly browserNotificationService = inject(BrowserNotificationService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly injector = inject(Injector);
   protected readonly themeService = inject(ThemeService);
 
-  @ViewChild('settingsScroll')
-  private settingsScroll?: ElementRef<HTMLElement>;
-  private settingsMenuOffset = 0;
-
   protected section = '';
-  protected settingsChild = '';
-  protected settingsBack: {path?: string; label: string} | undefined;
-  protected settingsBackState: {taskListOffset?: number; userListOffset?: number} | undefined;
+  protected hasRoutedPage = false;
   protected requestedArtistFilter: string | undefined;
   protected scanRunning = false;
   protected discoveryEnabled = true;
@@ -59,11 +51,6 @@ export class MobileLibraryComponent implements OnInit {
     return this.section !== 'search' && this.section !== 'queue' && this.section !== 'settings';
   }
 
-  protected get isDetailSection(): boolean {
-    return this.section === 'artist' || this.section === 'album' || this.section === 'playlist' ||
-      (this.section === 'settings' && this.settingsChild !== '');
-  }
-
   protected get isAdmin(): boolean {
     return this.authenticationService.currentUser?.role === UserDto.Role.ADMIN;
   }
@@ -71,11 +58,6 @@ export class MobileLibraryComponent implements OnInit {
   ngOnInit(): void {
     this.readRoute();
     this.router.events.pipe(
-      tap(event => {
-        if (event instanceof NavigationStart && this.section === 'settings' && !this.settingsChild) {
-          this.settingsMenuOffset = this.settingsScroll?.nativeElement.scrollTop ?? 0;
-        }
-      }),
       filter(event => event instanceof NavigationEnd),
       map(event => event.urlAfterRedirects.split('#', 1)[0]),
       distinctUntilChanged(),
@@ -96,9 +78,7 @@ export class MobileLibraryComponent implements OnInit {
       filter(([status]) => status?.discoveryEnabled === false),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(() => {
-      const child = this.route.snapshot.firstChild;
-      const detailRoute = child?.url[0]?.path === 'settings' ? child.firstChild?.firstChild : child;
-      if (detailRoute?.data['discoveryScreen'] === true) {
+      if (this.getActivePageRoute()?.data['discoveryScreen'] === true) {
         this.router.navigate(['/library/m/settings'], {replaceUrl: true});
       }
     });
@@ -125,38 +105,20 @@ export class MobileLibraryComponent implements OnInit {
   }
 
   private readRoute(): void {
-    const child = this.route.snapshot.firstChild;
-    this.section = child?.url[0]?.path ?? '';
-    const settingsRoute = this.section === 'settings' ? child?.firstChild : undefined;
-    this.settingsChild = settingsRoute?.url[0]?.path ?? (settingsRoute?.firstChild ? 'system' : '');
-    const detailRoute = this.section === 'settings' ? settingsRoute?.firstChild : child;
-    const state = this.location.getState() as {taskListOffset?: number; userListOffset?: number; returnToUsers?: boolean} | null;
-    this.settingsBackState = undefined;
-    if (detailRoute?.paramMap.has('discoveryTaskId') && state?.taskListOffset !== undefined) {
-      this.settingsBackState = {taskListOffset: state.taskListOffset};
-    } else if (state?.returnToUsers && state.userListOffset !== undefined) {
-      this.settingsBackState = {userListOffset: state.userListOffset};
-    }
-    const back: {path?: string; up?: number; label: string} | undefined = detailRoute?.data['settingsBack'];
-    if (back?.up && detailRoute) {
-      const parentPath = detailRoute.pathFromRoot.flatMap(route => route.url.map(segment => segment.path)).slice(0, -back.up);
-      this.settingsBack = {path: '/' + parentPath.join('/'), label: back.label};
-    } else {
-      this.settingsBack = back;
-    }
-    if (this.section === 'settings' || this.settingsBack) {
-      const currentPath = this.router.url.split(/[?#]/, 1)[0];
-      const previousPath = this.router.lastSuccessfulNavigation()?.previousNavigation?.finalUrl?.toString().split(/[?#]/, 1)[0];
-      if (currentPath !== previousPath) {
-        afterNextRender({
-          write: () => this.settingsScroll?.nativeElement.scrollTo({top: this.settingsChild ? 0 : this.settingsMenuOffset}),
-        }, {injector: this.injector});
-      }
-    }
+    this.section = this.route.snapshot.firstChild?.url[0]?.path ?? '';
+    this.hasRoutedPage = !!this.getActivePageRoute()?.component;
     if (this.section === '') {
       const params = this.route.snapshot.queryParamMap;
       const country = params.get('country');
       this.requestedArtistFilter = country ? `country:${country}` : (params.get('genre') ?? undefined);
     }
+  }
+
+  private getActivePageRoute(): ActivatedRouteSnapshot | null {
+    let page = this.route.snapshot.firstChild;
+    while (page?.firstChild) {
+      page = page.firstChild;
+    }
+    return page;
   }
 }

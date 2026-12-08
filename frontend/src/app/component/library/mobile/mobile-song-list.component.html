@@ -1,4 +1,3 @@
-<div class="scroll-fade"></div>
 <div #scroller class="song-list-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
      (scroll)="scrolled.emit(scroller.scrollTop)" (wheel)="onWheel($event)">
   <ng-content />

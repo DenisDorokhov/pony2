@@ -1,3 +1,6 @@
+<pony-mobile-back-header [label]="'userList.header' | translate" backLink=".."
+                         queryParamsHandling="preserve" [navigationState]="backState" />
+
 @if (form; as form) {
   <h2 class="h5 mb-3">{{ (user ? 'user.editHeader' : 'user.createHeader') | translate }}</h2>
 

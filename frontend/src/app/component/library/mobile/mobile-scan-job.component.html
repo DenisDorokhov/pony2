@@ -1,3 +1,6 @@
+<pony-mobile-back-header [label]="'scanJob.header' | translate" backLink="/library/m/settings/scanning"
+                         queryParamsHandling="preserve" />
+
 @if (job; as scanJob) {
   <dl class="scan-job">
     @if (scanJob.creationDate) {

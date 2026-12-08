@@ -1,3 +1,5 @@
+<pony-mobile-back-header [label]="'mobile.editAlbum' | translate" backLink=".." queryParamsHandling="preserve" />
+
 <h2 class="h5 text-truncate" [class.invisible]="!album">
   @if (album) {
     {{ (album.name | ponyUnknownAlbum) + (album.year ? ' (' + album.year + ')' : '') }}

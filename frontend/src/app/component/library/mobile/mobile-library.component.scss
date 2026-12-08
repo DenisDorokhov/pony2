@@ -1,23 +1,28 @@
 .mobile-library {
   --side-padding: 17px;
+  --mobile-top-padding: calc(16px + env(safe-area-inset-top, 0px));
   --content-fade-height: 24px;
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  padding-top: var(--mobile-top-padding);
 
   @media (max-width: 350px) {
     --side-padding: 12px;
   }
 }
 
-.mobile-header, .mobile-content {
+.mobile-content {
   margin-inline: var(--side-padding);
 }
 
-.mobile-header {
-  min-height: 44px;
-  margin-bottom: 10px;
+pony-mobile-artists, pony-mobile-playlists, pony-mobile-history {
+  margin-top: 2px;
+}
+
+.library-logo {
+  margin: calc(-1 * var(--mobile-top-padding)) 0 0;
+  padding: var(--mobile-top-padding) var(--side-padding) 10px;
 }
 
 .refresh-library {
@@ -52,39 +57,6 @@
   }
 }
 
-.settings-topbar {
-  position: relative;
-  z-index: 1;
-  margin-bottom: 4px;
-
-  > .scroll-fade {
-    inset: 100% calc(-1 * var(--side-padding)) auto;
-  }
-}
-
-.settings-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding-inline: 0 8px;
-  color: var(--bs-body-color);
-  font-weight: 600;
-}
-
-.settings-content {
-  overflow-y: auto;
-  margin-inline: 0;
-  padding: var(--content-fade-height) var(--side-padding);
-  scroll-padding-block: var(--content-fade-height);
-  scrollbar-gutter: stable;
-
-  &.settings-root {
-    padding-block-start: 0;
-    scroll-padding-block-start: 0;
-  }
-}
-
 .mobile-content {
   flex: 1;
   min-height: 0;
@@ -96,34 +68,51 @@
   }
 }
 
-.detail-content {
+.routed-page {
   display: flex;
   flex-direction: column;
 }
 
 .library-sections {
+  display: flex;
   align-self: flex-start;
+  gap: clamp(8px, 5vw, 20px);
+  min-width: 0;
 
   .btn {
+    position: relative;
     display: grid;
     align-items: center;
     min-height: 44px;
-    font-size: 13px;
-    font-weight: 600;
-    --bs-btn-active-color: var(--color-selection-text);
-    --bs-btn-active-bg: var(--color-selection-background);
-    --bs-btn-active-border-color: var(--color-selection-background);
+    padding: 0 2px;
+    border: 0;
+    font-size: 15px;
+    font-weight: 650;
+    --bs-btn-color: var(--color-text-muted);
+    --bs-btn-hover-color: var(--bs-body-color);
+    --bs-btn-active-color: var(--bs-body-color);
+    --bs-btn-active-bg: transparent;
+
+    &.active::after {
+      position: absolute;
+      inset: auto 0 2px;
+      height: 2px;
+      border-radius: 1px;
+      background-color: var(--color-link);
+      content: '';
+    }
+
+    @media (hover: none) {
+      &:not(.active, :focus-visible) {
+        --bs-btn-hover-color: var(--bs-btn-color);
+      }
+    }
   }
 }
 
 .mobile-footer {
   position: relative;
   z-index: 1;
-
-  > .scroll-fade {
-    inset: auto 0 100%;
-    --scroll-fade-direction: top;
-  }
 }
 
 .mobile-navigation {

@@ -1,4 +1,12 @@
 :host {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: calc(-1 * var(--mobile-top-padding));
+  margin-inline: calc(-1 * var(--side-padding));
+  padding: 0 var(--side-padding) var(--content-fade-height);
+  scroll-padding-block: calc(var(--mobile-top-padding) + 48px) var(--content-fade-height);
+  scrollbar-gutter: stable;
   display: block;
 }
 

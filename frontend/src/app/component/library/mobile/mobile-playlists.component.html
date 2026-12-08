@@ -1,15 +1,16 @@
-<div class="d-flex align-items-center justify-content-between gap-2">
-  <ng-content />
-  <button type="button" class="btn btn-light create-button flex-shrink-0" [title]="'playlistEdit.createHeader' | translate"
-          (click)="overlays.show('create-playlist')">
-    <i class="bi bi-plus-lg"></i>
-  </button>
-</div>
+<header class="library-header">
+  <div class="d-flex align-items-center justify-content-between gap-2">
+    <ng-content />
+    <button type="button" class="btn btn-light create-button flex-shrink-0" [title]="'playlistEdit.createHeader' | translate"
+            (click)="overlays.show('create-playlist')">
+      <i class="bi bi-plus-lg"></i>
+    </button>
+  </div>
 
-<p class="small text-body-secondary text-truncate flex-shrink-0 mt-2 mb-0">{{ 'mobile.playlistCount' | translate:{count: playlists.length} }}</p>
+  <p class="small text-body-secondary text-truncate flex-shrink-0 mt-2 mb-0">{{ 'mobile.playlistCount' | translate:{count: playlists.length} }}</p>
+</header>
 
 <div class="playlist-content">
-  <div class="scroll-fade"></div>
   <div #scroller class="playlist-scroll">
     @if (playlists.length) {
       <div class="list-group">

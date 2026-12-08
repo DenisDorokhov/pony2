@@ -1,60 +1,61 @@
-import {Component} from '@angular/core';
+import {Component, computed, inject, signal} from '@angular/core';
+import {ActivatedRoute} from '@angular/router';
+import {TranslateModule} from '@ngx-translate/core';
 import {EMPTY, Observable} from 'rxjs';
 import {mergeMap, tap} from 'rxjs/operators';
-import {DiscoveryJobDto, DiscoveryStatusDto, DiscoveryTaskPageDto, DiscoveryType} from '../../../domain/library.dto';
-import {AbstractMobileDiscoveryTasksComponent, MOBILE_DISCOVERY_TASKS_IMPORTS} from './mobile-abstract-discovery-tasks.component';
+import {DiscoveryJobDto, DiscoveryStatusDto, DiscoveryType} from '../../../domain/library.dto';
+import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
+import {DiscoveryTaskLoader, MobileDiscoveryTasksComponent} from './mobile-discovery-tasks.component';
 
 @Component({
-  imports: MOBILE_DISCOVERY_TASKS_IMPORTS,
+  imports: [MobileBackHeaderComponent, MobileDiscoveryTasksComponent, TranslateModule],
   selector: 'pony-mobile-job-discovery-tasks',
-  templateUrl: './mobile-discovery-tasks.component.html',
-  styleUrls: ['./mobile-discovery-tasks.component.scss']
+  templateUrl: './mobile-job-discovery-tasks.component.html',
+  styleUrl: './mobile-job-discovery-tasks.component.scss',
+  host: {class: 'd-flex flex-column'},
 })
-export class MobileJobDiscoveryTasksComponent extends AbstractMobileDiscoveryTasksComponent {
+export class MobileJobDiscoveryTasksComponent {
 
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly jobId = inject(ActivatedRoute).snapshot.paramMap.get('discoveryJobId')!;
+  private readonly discoveryJob = signal<DiscoveryJobDto | undefined>(undefined);
 
-  readonly jobId = this.route.snapshot.paramMap.get('discoveryJobId')!;
-
-  private discoveryJob: DiscoveryJobDto | undefined;
-
-  override get startDiscoveryDisabled(): boolean {
-    return super.startDiscoveryDisabled ||
-      !this.discoveryJob ||
-      this.discoveryJob.status === DiscoveryJobDto.Status.STARTING ||
-      this.discoveryJob.status === DiscoveryJobDto.Status.STARTED;
-  }
-
-  protected override loadTasks(pageIndex: number, pageSize: number): Observable<DiscoveryTaskPageDto> {
-    return this.libraryDiscoveryService.getDiscoveryJob(this.jobId).pipe(
-      mergeMap(job => this.libraryDiscoveryService.getDiscoveryTasks(this.jobId, this.taskResult, this.taskType, pageIndex, pageSize).pipe(
-        tap(() => this.discoveryJob = job)
-      ))
+  protected readonly loadTasks: DiscoveryTaskLoader = (result, type, pageIndex, pageSize) =>
+    this.libraryDiscoveryService.getDiscoveryJob(this.jobId).pipe(
+      mergeMap(job => this.libraryDiscoveryService.getDiscoveryTasks(this.jobId, result, type, pageIndex, pageSize).pipe(
+        tap(() => this.discoveryJob.set(job)),
+      )),
     );
-  }
 
-  protected override get hasDiscoveryTarget(): boolean {
-    switch (this.discoveryJob?.discoveryType) {
+  protected readonly canStartDiscovery = computed(() => {
+    const job = this.discoveryJob();
+    if (!job || job.status === DiscoveryJobDto.Status.STARTING || job.status === DiscoveryJobDto.Status.STARTED) {
+      return false;
+    }
+    switch (job.discoveryType) {
       case DiscoveryType.FULL:
         return true;
       case DiscoveryType.ARTIST:
-        return !!this.discoveryJob.artist;
+        return !!job.artist;
       case DiscoveryType.ALBUM:
-        return !!this.discoveryJob.album;
+        return !!job.album;
       default:
         return false;
     }
-  }
+  });
 
-  protected override startDiscoveryJob(): Observable<DiscoveryStatusDto> {
-    switch (this.discoveryJob?.discoveryType) {
+  protected readonly startDiscoveryJob = (): Observable<DiscoveryStatusDto> => {
+    const job = this.discoveryJob();
+    switch (job?.discoveryType) {
       case DiscoveryType.FULL:
         return this.libraryDiscoveryService.startFullDiscoveryJob();
       case DiscoveryType.ARTIST:
-        return this.libraryDiscoveryService.startArtistDiscoveryJob(this.discoveryJob.artist!.id);
+        return this.libraryDiscoveryService.startArtistDiscoveryJob(job.artist!.id);
       case DiscoveryType.ALBUM:
-        return this.libraryDiscoveryService.startAlbumDiscoveryJob(this.discoveryJob.album!.id);
+        return this.libraryDiscoveryService.startAlbumDiscoveryJob(job.album!.id);
       default:
         return EMPTY;
     }
-  }
+  };
 }

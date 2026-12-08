@@ -1,3 +1,5 @@
+<pony-mobile-back-header [label]="'mobile.editArtist' | translate" backLink=".." queryParamsHandling="preserve" />
+
 <h2 class="h5 text-truncate" [class.invisible]="!artist">
   @if (artist) {
     {{ artist.name | ponyUnknownArtist }}

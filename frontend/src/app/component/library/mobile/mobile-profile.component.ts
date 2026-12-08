@@ -1,32 +1,101 @@
 import {Location} from '@angular/common';
-import {Component, inject} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {ErrorDto} from '../../../domain/common.dto';
+import {LoadingState} from '../../../domain/common.model';
+import {CurrentUserUpdateCommandDto, UserDto} from '../../../domain/user.dto';
 import {AuthenticationService} from '../../../service/authentication.service';
 import {MobileOverlayService} from '../../../service/mobile-overlay.service';
-import {CurrentUserComponent} from '../modal/current-user.component';
+import {NotificationService} from '../../../service/notification.service';
+import {UserService} from '../../../service/user.service';
+import {ErrorContainerComponent} from '../../common/error-container.component';
+import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
+import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {OpenSubsonicApiKeyComponent} from '../modal/open-subsonic-api-key.component';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 
 @Component({
-  imports: [CurrentUserComponent, MobilePanelDirective, OpenSubsonicApiKeyComponent],
+  imports: [
+    ErrorContainerComponent, ErrorIndicatorComponent, LoadingIndicatorComponent, MobileBackHeaderComponent,
+    MobilePanelDirective, OpenSubsonicApiKeyComponent, ReactiveFormsModule, TranslateModule,
+  ],
   selector: 'pony-mobile-profile',
-  template: `
-    <pony-current-user (saved)="returnToSettings()" (apiKeyGenerated)="showApiKey($event)" />
-
-    @if (apiKey && overlays.has('api-key')) {
-      <ng-template ponyMobilePanel="api-key" [modalOptions]="{centered: true}">
-        <pony-open-subsonic-api-key [apiKey]="apiKey" />
-      </ng-template>
-    }
-  `,
+  templateUrl: './mobile-profile.component.html',
+  styleUrl: './mobile-profile.component.scss',
 })
-export class MobileProfileComponent {
+export class MobileProfileComponent implements OnInit {
 
   private readonly router = inject(Router);
   private readonly location = inject(Location);
+  private readonly formBuilder = inject(FormBuilder);
   private readonly authenticationService = inject(AuthenticationService);
+  private readonly userService = inject(UserService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly translateService = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
+
   protected readonly overlays = inject(MobileOverlayService);
   protected apiKey: string | undefined;
+
+  LoadingState = LoadingState;
+
+  user!: UserDto;
+
+  form: FormGroup;
+  error: ErrorDto | undefined;
+  loadingState = LoadingState.LOADING;
+
+  constructor() {
+    this.form = this.formBuilder.group({
+      name: '',
+      email: '',
+      oldPassword: '',
+      newPassword: '',
+      repeatNewPassword: '',
+    });
+  }
+
+  ngOnInit(): void {
+    this.authenticationService.authenticate().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: user => {
+        this.user = user;
+        this.form.controls['name'].setValue(this.user.name);
+        this.form.controls['email'].setValue(this.user.email);
+        this.loadingState = LoadingState.LOADED;
+      },
+      error: () => {
+        this.loadingState = LoadingState.ERROR;
+      }
+    });
+  }
+
+  save() {
+    const formValue = this.form.value;
+    const command: CurrentUserUpdateCommandDto = {
+      name: formValue.name,
+      email: formValue.email,
+      oldPassword: formValue.oldPassword,
+      newPassword: formValue.newPassword === '' ? undefined : formValue.newPassword,
+      repeatNewPassword: formValue.repeatNewPassword === '' ? undefined : formValue.repeatNewPassword,
+    };
+    this.loadingState = LoadingState.LOADING;
+    this.userService.updateCurrentUser(command).subscribe({
+      next: () => {
+        if (!this.destroyRef.destroyed) {
+          this.loadingState = LoadingState.LOADED;
+          this.returnToSettings();
+        }
+      },
+      error: error => {
+        this.error = error;
+        this.loadingState = this.error?.code === ErrorDto.Code.VALIDATION ? LoadingState.LOADED : LoadingState.ERROR;
+      }
+    });
+  }
 
   protected returnToSettings(): void {
     this.authenticationService.authenticate().subscribe();
@@ -36,6 +105,20 @@ export class MobileProfileComponent {
     } else {
       this.router.navigate(['/library/m/settings'], {replaceUrl: true});
     }
+  }
+
+  generateOpenSubsonicApiKey() {
+    this.userService.generateCurrentUserOpenSubsonicApiKey().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: apiKey => {
+        this.showApiKey(apiKey.value);
+      },
+      error: () => {
+        this.notificationService.error(
+          this.translateService.instant('notification.generateApiKeyTitle'),
+          this.translateService.instant('notification.generateApiKeyErrorText')
+        );
+      }
+    });
   }
 
   protected showApiKey(apiKey: string): void {

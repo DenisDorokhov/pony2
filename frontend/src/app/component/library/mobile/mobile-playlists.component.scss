@@ -5,6 +5,13 @@
   min-height: 0;
 }
 
+.library-header {
+  flex-shrink: 0;
+  margin-inline: calc(-1 * var(--side-padding));
+  padding: 0 var(--side-padding) 12px;
+  border-bottom: 1px solid var(--color-content-divider);
+}
+
 .create-button {
   display: grid;
   place-items: center;
@@ -15,15 +22,9 @@
 }
 
 .playlist-content {
-  position: relative;
   flex: 1;
   min-height: 0;
   margin-inline: calc(-1 * var(--side-padding));
-
-  > .scroll-fade {
-    inset: 0 0 auto;
-    z-index: 1;
-  }
 }
 
 .playlist-scroll {

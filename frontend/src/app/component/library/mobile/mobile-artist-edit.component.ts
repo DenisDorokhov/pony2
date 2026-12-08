@@ -16,11 +16,13 @@ import {LoadingIndicatorComponent} from '../../common/loading-indicator.componen
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ErrorContainerComponent} from '../../common/error-container.component';
 import {UnknownArtistPipe} from '../../../pipe/unknown-artist.pipe';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, TranslateModule, LoadingIndicatorComponent, ErrorIndicatorComponent, ErrorContainerComponent, UnknownArtistPipe],
+  imports: [MobileBackHeaderComponent, ReactiveFormsModule, RouterLink, TranslateModule, LoadingIndicatorComponent, ErrorIndicatorComponent, ErrorContainerComponent, UnknownArtistPipe],
   selector: 'pony-mobile-artist-edit',
-  templateUrl: './mobile-artist-edit.component.html'
+  templateUrl: './mobile-artist-edit.component.html',
+  styleUrl: './mobile-artist-edit.component.scss',
 })
 export class MobileArtistEditComponent implements OnInit {
 

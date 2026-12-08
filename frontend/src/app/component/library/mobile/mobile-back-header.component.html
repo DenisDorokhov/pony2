@@ -1,0 +1,7 @@
+<header>
+  <a class="btn back-link" [routerLink]="backLink()" [queryParamsHandling]="queryParamsHandling()" [state]="navigationState()">
+    <i class="bi bi-chevron-left"></i>
+    {{ label() }}
+  </a>
+  <ng-content />
+</header>

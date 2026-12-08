@@ -14,7 +14,7 @@ import {MobileSongListComponent} from './mobile-song-list.component';
   imports: [ErrorIndicatorComponent, LoadingIndicatorComponent, MobileSongListComponent, NoContentIndicatorComponent, TranslateModule],
   selector: 'pony-mobile-history',
   templateUrl: './mobile-history.component.html',
-  styles: ':host { display: flex; flex-direction: column; min-width: 0; min-height: 0; }',
+  styleUrl: './mobile-history.component.scss',
 })
 export class MobileHistoryComponent implements OnInit {
 

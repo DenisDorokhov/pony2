@@ -6,6 +6,13 @@
   min-width: 0;
 }
 
+.library-header {
+  flex-shrink: 0;
+  margin-inline: calc(-1 * var(--side-padding));
+  padding: 0 var(--side-padding) 12px;
+  border-bottom: 1px solid var(--color-content-divider);
+}
+
 .filter-button {
   flex: 0 0 44px;
   height: 44px;
@@ -14,6 +21,10 @@
   .bi {
     font-size: 20px;
   }
+}
+
+.active-filters:has(> div) {
+  margin-top: 1rem;
 }
 
 .artist-content {
@@ -28,16 +39,10 @@
 }
 
 .artists-list {
-  position: relative;
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
   margin-inline: calc(-1 * var(--side-padding));
-
-  > .scroll-fade {
-    inset: 0 0 auto;
-    z-index: 1;
-  }
 }
 
 .artists-scroll {

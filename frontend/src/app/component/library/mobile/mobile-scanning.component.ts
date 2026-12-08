@@ -3,7 +3,7 @@ import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, On
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {distinctUntilChanged, fromEvent, map, Subscription} from 'rxjs';
+import {distinctUntilChanged, map, Subscription} from 'rxjs';
 import {PageDto} from '../../../domain/common.dto';
 import {LoadingState} from '../../../domain/common.model';
 import {ScanJobDto, ScanJobProgressDto, ScanProgressDto} from '../../../domain/library.dto';
@@ -13,12 +13,14 @@ import {LibraryService} from '../../../service/library.service';
 import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
+import {MobileBackHeaderComponent} from './mobile-back-header.component';
 
 @Component({
-  imports: [DatePipe, ErrorIndicatorComponent, LoadingIndicatorComponent, RouterLink, TranslateModule],
+  imports: [MobileBackHeaderComponent, DatePipe, ErrorIndicatorComponent, LoadingIndicatorComponent, RouterLink, TranslateModule],
   selector: 'pony-mobile-scanning',
   templateUrl: './mobile-scanning.component.html',
   styleUrl: './mobile-scanning.component.scss',
+  host: {'(scroll)': 'rememberScroll()'},
 })
 export class MobileScanningComponent implements OnInit, OnDestroy {
 
@@ -30,7 +32,7 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly scroller = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly scrollRestoration = inject(MobileScrollRestorationService);
 
   protected readonly LoadingState = LoadingState;
@@ -54,18 +56,9 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
   private scanJobsSubscription: Subscription | undefined;
   private discoveryRunning = false;
   private discoveryEnabled = false;
-  private scroller: HTMLElement | null = null;
   private restoredOffset: number | undefined;
 
   ngOnInit(): void {
-    this.scroller = this.element.nativeElement.closest<HTMLElement>('.settings-content');
-    const scroller = this.scroller;
-    if (scroller) {
-      fromEvent(scroller, 'scroll', {passive: true}).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-        this.scrollRestoration.saveOffset(scroller.scrollTop);
-      });
-    }
-
     this.discoveryStatusSubscription = this.libraryDiscoveryService.observeDiscoveryStatus().subscribe(discoveryStatus => {
       this.discoveryRunning = !!discoveryStatus?.progress;
       this.discoveryEnabled = discoveryStatus?.discoveryEnabled ?? false;
@@ -120,6 +113,10 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
     return Math.floor(this.scanProgressValue);
   }
 
+  protected rememberScroll(): void {
+    this.scrollRestoration.saveOffset(this.scroller.scrollTop);
+  }
+
   private loadScanJobs(pageIndex = 0, pageSize = 5): void {
     this.pageToLoad = {pageIndex, pageSize, totalPages: this.currentPage?.totalPages ?? 0};
     this.scanJobsSubscription?.unsubscribe();
@@ -129,12 +126,11 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
         this.currentPage = this.pageToLoad = scanJobPage;
         this.emptyScanJobRowCount = Math.max(0, 5 - this.scanJobs.length);
         this.scanJobsLoadingState = this.scanJobs.length > 0 ? LoadingState.LOADED : LoadingState.EMPTY;
-        const scroller = this.scroller;
-        if (scroller && this.restoredOffset !== undefined) {
+        if (this.restoredOffset !== undefined) {
           const offset = this.restoredOffset;
           this.restoredOffset = undefined;
           afterNextRender({
-            write: () => { scroller.scrollTop = offset; },
+            write: () => { this.scroller.scrollTop = offset; },
           }, {injector: this.injector});
         }
       },
