@@ -175,6 +175,20 @@ form > .request-state { margin-bottom: 8px; }
 .view:is([data-screen="library"], [data-screen="queue"]) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
 .view:is([data-screen="library"], [data-screen="queue"]) > :is(.topbar, .intro, .library-count, .library-filter) { flex-shrink: 0; }
 .view[data-screen="queue"], .library-content, .queue-header { position: relative; }
+.library-tabs { display: flex; gap: 20px; }
+.library-tab {
+  --bs-btn-color: var(--muted);
+  --bs-btn-hover-color: var(--text);
+  --bs-btn-active-color: var(--text);
+  --bs-btn-active-bg: transparent;
+  position: relative;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.library-tab.active::after { position: absolute; inset: auto 0 2px; height: 2px; border-radius: 1px; background: var(--accent); content: ''; }
 .library-count { min-height: 21px; }
 .library-content { flex: 1; min-height: 0; margin-inline: calc(-1 * var(--view-padding-inline)); }
 .library-scroll { height: 100%; padding: var(--view-padding-inline) var(--view-padding-inline) var(--content-fade-height); }
@@ -416,7 +430,7 @@ form > .request-state { margin-bottom: 8px; }
 
 .bottom { position: relative; z-index: 2; flex: 0 0 auto; background: var(--nav); padding-bottom: var(--safe-bottom); }
 .bottom::before { content: ''; position: absolute; inset: auto 0 100%; height: var(--content-fade-height); background: linear-gradient(to top, var(--nav), transparent); pointer-events: none; }
-.view:is([data-screen="artist"], [data-screen="album"]) + .bottom::before { content: none; }
+.view:is([data-screen="library"], [data-screen="artist"], [data-screen="album"]) + .bottom::before { content: none; }
 .mini { position: relative; display: flex; align-items: center; gap: 1px; margin: 0 8px; padding: 3px 6px 5px 4px; overflow: hidden; border-radius: 10px; background: var(--mini); }
 .mini .row-main { padding: 2px 4px; gap: 8px; }
 .mini .row-main .art { width: 37px; }

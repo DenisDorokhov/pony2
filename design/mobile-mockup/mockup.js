@@ -162,8 +162,8 @@ function iconButton(name, label, action, options = {}) {
   return `<button type="button" class="${classes} icon-button" data-action="${action}" aria-label="${escapeText(label)}" title="${escapeText(label)}"${pressed}${options.disabled ? ' disabled' : ''}>${icon(name)}</button>`;
 }
 
-function chip(label, action, pressed) {
-  return `<button type="button" class="btn btn-sm btn-light chip${pressed ? ' active' : ''}" data-action="${action}"${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${escapeText(label)}</button>`;
+function chip(label, action, pressed, className = 'btn-sm btn-light chip') {
+  return `<button type="button" class="btn ${className}${pressed ? ' active' : ''}" data-action="${action}"${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${escapeText(label)}</button>`;
 }
 
 function textButton(label, action, className = 'text-button', glyph = '') {
@@ -437,7 +437,11 @@ function libraryScreen(state) {
     content = historyList(state);
   }
   return `${shellHeader()}<div class="intro">
-    <div class="btn-group" role="group" aria-label="Library sections">${chip('Artists', 'lib:artists', artistsTab)}${chip('Playlist', 'lib:playlists', playlistTab)}${chip('History', 'lib:history', historyTab)}</div>
+    <div class="library-tabs" role="group" aria-label="Library sections">
+      ${chip('Artists', 'lib:artists', artistsTab, 'library-tab')}
+      ${chip('Playlist', 'lib:playlists', playlistTab, 'library-tab')}
+      ${chip('History', 'lib:history', historyTab, 'library-tab')}
+    </div>
     ${action}</div>
     <p class="library-count small text-body-secondary text-truncate mt-2 mb-0">${status && !playlistTab ? '&nbsp;' : counter}</p>
     ${filters}<div class="library-content${status ? ' request-pending' : ''}"><div class="library-scroll">${status || content}</div></div>`;
