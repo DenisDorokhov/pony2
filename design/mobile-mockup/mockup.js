@@ -436,15 +436,20 @@ function libraryScreen(state) {
     counter = songs.length === totalCount ? total : `${songs.length} of ${total}`;
     content = historyList(state);
   }
-  return `${shellHeader()}<div class="intro">
-    <div class="library-tabs" role="group" aria-label="Library sections">
-      ${chip('Artists', 'lib:artists', artistsTab, 'library-tab')}
-      ${chip('Playlist', 'lib:playlists', playlistTab, 'library-tab')}
-      ${chip('History', 'lib:history', historyTab, 'library-tab')}
+  return `<div class="main-screen-header">
+    ${shellHeader()}
+    <div class="intro">
+      <div class="library-tabs" role="group" aria-label="Library sections">
+        ${chip('Artists', 'lib:artists', artistsTab, 'library-tab')}
+        ${chip('Playlist', 'lib:playlists', playlistTab, 'library-tab')}
+        ${chip('History', 'lib:history', historyTab, 'library-tab')}
+      </div>
+      ${action}
     </div>
-    ${action}</div>
     <p class="library-count small text-body-secondary text-truncate mt-2 mb-0">${status && !playlistTab ? '&nbsp;' : counter}</p>
-    ${filters}<div class="library-content${status ? ' request-pending' : ''}"><div class="library-scroll">${status || content}</div></div>`;
+    ${filters}
+  </div>
+  <div class="library-content${status ? ' request-pending' : ''}"><div class="library-scroll">${status || content}</div></div>`;
 }
 
 function historyList(state) {
@@ -568,7 +573,11 @@ function searchResults(state) {
 }
 
 function searchScreen(state) {
-  return `${shellHeader()}<div class="search-box position-relative"><input class="form-control control pe-5" type="search" aria-label="Search" placeholder="Search" data-field="query" value="${escapeText(state.query)}"><span class="search-icon position-absolute top-50 end-0 translate-middle-y me-3 pe-none">${icon('search')}</span></div><div class="search-results">${searchResults(state)}</div>`;
+  return `<div class="main-screen-header">
+    ${shellHeader()}
+    <div class="search-box position-relative"><input class="form-control control pe-5" type="search" aria-label="Search" placeholder="Search" data-field="query" value="${escapeText(state.query)}"><span class="search-icon position-absolute top-50 end-0 translate-middle-y me-3 pe-none">${icon('search')}</span></div>
+  </div>
+  <div class="search-results">${searchResults(state)}</div>`;
 }
 
 function artistLikes(state, id) {
@@ -690,8 +699,11 @@ function queueScreen(state) {
   const statistics = state.queue.length
     ? `<p class="small text-body-secondary text-truncate mb-0"${summary ? ` title="${escapeText(summary)}"` : ''}>${summary || '&nbsp;'}</p>`
     : '';
-  return `${shellHeader()}<div class="intro queue-header"><div class="queue-heading"><h2 class="h5 mb-0">Playback Queue</h2>${statistics}</div>${iconButton(modes[state.mode][0], 'Playback mode', 'sheet:modes')}</div>
-    ${status || (rows ? `<ol class="queue-list reorderable-track-list" role="list" aria-label="Playback queue">${rows}</ol>` : '<p class="quiet">Your playback queue is currently empty.</p>')}`;
+  return `<div class="main-screen-header">
+    ${shellHeader()}
+    <div class="intro queue-header"><div class="queue-heading"><h2 class="h5 mb-0">Playback Queue</h2>${statistics}</div>${iconButton(modes[state.mode][0], 'Playback mode', 'sheet:modes')}</div>
+  </div>
+  ${status || (rows ? `<ol class="queue-list reorderable-track-list" role="list" aria-label="Playback queue">${rows}</ol>` : '<p class="quiet">Your playback queue is currently empty.</p>')}`;
 }
 
 function mountTrackReorder(list, move) {
@@ -790,9 +802,10 @@ function playlistScreen(state, id) {
 
 function profileScreen(state) {
   const status = requestState(state);
-  if (status) return `${shellHeader()}${status}`;
+  const header = `<div class="main-screen-header">${shellHeader()}</div>`;
+  if (status) return `${header}${status}`;
   const theme = state.theme === 'dark' ? menuRow('moon-stars-fill', 'Theme', 'theme', 'Dark') : menuRow('sun-fill', 'Theme', 'theme', 'Light');
-  return `${shellHeader()}<h2 class="h5">${escapeText(state.profileName)}</h2>
+  return `${header}<h2 class="h5">${escapeText(state.profileName)}</h2>
     <div class="row-group">${menuRow('person-lines-fill', 'Profile', 'go:profile-edit')}${theme}${menuRow('box-arrow-right', 'Logout', 'go:login')}</div>
     ${state.admin ? `<section class="section"><div class="section-head"><h3 class="h6">System</h3></div>
       <div class="list-group mt-3">${Object.entries(dashboardScreens).filter(([route]) => route !== 'discovery' || state.config.discovery).map(([route, [glyph, label]]) => menuRow(glyph, label, `go:${route}`)).join('')}</div>
@@ -1930,7 +1943,6 @@ function createPhone(panel, regularState) {
   }
 
   function updateCurrentSongButton(view, scroller, currentRow) {
-    view.querySelector('.queue-header').classList.toggle('scrolled', scroller.scrollTop > 0);
     const button = view.querySelector('.scroll-to-current-song');
     const row = currentRow?.getBoundingClientRect();
     const viewport = scroller.getBoundingClientRect();
