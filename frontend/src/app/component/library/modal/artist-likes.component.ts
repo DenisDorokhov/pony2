@@ -4,7 +4,7 @@ import {LargeSongComponent} from './common/large-song.component';
 import {ArtistSongs, Song} from '../../../domain/library.model';
 import {PlaylistService} from '../../../service/playlist.service';
 import {Subscription} from 'rxjs';
-import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
+import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {PlaybackService} from '../../../service/playback.service';
 import {PlaybackEvent} from '../../../service/audio-player.service';
@@ -12,7 +12,7 @@ import {LibraryService} from '../../../service/library.service';
 import {NotificationService} from '../../../service/notification.service';
 
 @Component({
-  imports: [TranslateModule, LargeSongComponent, CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport],
+  imports: [TranslateModule, LargeSongComponent, CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport],
   selector: 'pony-artist-likes',
   templateUrl: './artist-likes.component.html',
   styleUrls: ['./artist-likes.component.scss']
@@ -28,6 +28,7 @@ export class ArtistLikesComponent implements OnInit, OnDestroy {
   private readonly translateService = inject(TranslateService);
 
   readonly rowHeight = LargeSongComponent.HEIGHT;
+  readonly viewPortPadding = 16;
 
   @Input()
   artistSongs!: ArtistSongs;

@@ -90,12 +90,14 @@
     </pony-no-content-indicator>
   }
   @if (loadingState === LoadingState.LOADED && filteredArtists.length > 0) {
-    <cdk-virtual-scroll-viewport
-      class="list-container" [itemSize]="rowHeight" [style.--artist-rows-height.px]="filteredArtists.length * rowHeight">
-      <div class="list-group">
-        <pony-artist *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist"
-                     [artist]="artist"></pony-artist>
-      </div>
-    </cdk-virtual-scroll-viewport>
+    <div class="list-container" cdkVirtualScrollingElement>
+      <cdk-virtual-scroll-viewport [itemSize]="rowHeight"
+        [style.min-height.px]="filteredArtists.length * rowHeight + 2 * viewPortPadding">
+        <div class="list-group" [style.padding-block.px]="viewPortPadding">
+          <pony-artist *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist"
+                       [artist]="artist"></pony-artist>
+        </div>
+      </cdk-virtual-scroll-viewport>
+    </div>
   }
 </div>

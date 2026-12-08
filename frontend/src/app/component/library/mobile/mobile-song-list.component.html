@@ -1,7 +1,7 @@
 <div #scroller class="song-list-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
      (scroll)="scrolled.emit(scroller.scrollTop)" (wheel)="onWheel($event)">
   <ng-content />
-  <cdk-virtual-scroll-viewport [itemSize]="rowHeight">
+  <cdk-virtual-scroll-viewport [itemSize]="rowHeight" [style.min-height.px]="entries.length * rowHeight">
     <ul class="song-list-rows list-unstyled mb-0" cdkDropList cdkDropListLockAxis="y" cdkDropListAutoScrollDisabled
         [cdkDropListData]="entries" [cdkDropListDisabled]="!reorderable || saving || pendingFavorites.size > 0"
         (cdkDropListDropped)="dropSong($event)">

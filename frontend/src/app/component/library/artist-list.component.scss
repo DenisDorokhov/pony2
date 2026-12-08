@@ -122,20 +122,9 @@
     overflow-x: hidden;
     overflow-y: scroll;
 
-    // Reserve the rows and their padding before CDK renders its spacer.
-    &::after {
-      content: '';
-      position: absolute;
-      top: var(--artist-rows-height);
-      width: 1px;
-      height: 16px;
-      pointer-events: none;
-    }
-
     .list-group {
       height: 100%;
       margin: 0;
-      padding: 8px 0;
       // Prevent long names from widening the virtual scroll wrapper.
       contain: inline-size;
 

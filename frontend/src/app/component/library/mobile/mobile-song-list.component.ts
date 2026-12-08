@@ -1,4 +1,6 @@
-import {Component, DestroyRef, ElementRef, EventEmitter, inject, Input, OnDestroy, OnInit, Output, ViewChild} from '@angular/core';
+import {
+  afterNextRender, AfterRenderRef, Component, DestroyRef, EventEmitter, inject, Injector, Input, OnInit, Output, ViewChild
+} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {CdkDrag, CdkDragDrop, CdkDropList} from '@angular/cdk/drag-drop';
 import {
@@ -31,7 +33,7 @@ import {MobilePlaylistAddSongComponent} from './mobile-playlist-add-song.compone
   templateUrl: './mobile-song-list.component.html',
   styleUrl: './mobile-song-list.component.scss',
 })
-export class MobileSongListComponent implements OnInit, OnDestroy {
+export class MobileSongListComponent implements OnInit {
 
   private readonly playbackService = inject(PlaybackService);
   private readonly playlistService = inject(PlaylistService);
@@ -39,6 +41,7 @@ export class MobileSongListComponent implements OnInit, OnDestroy {
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   protected readonly overlays = inject(MobileOverlayService);
 
   @Input() entries: (PlaylistSong | PlaybackHistorySong)[] = [];
@@ -52,10 +55,9 @@ export class MobileSongListComponent implements OnInit, OnDestroy {
   @Output() songMoved = new EventEmitter<{from: number; to: number}>();
   @Output() scrolled = new EventEmitter<number>();
 
-  @ViewChild('scroller', {static: true}) private scroller!: ElementRef<HTMLElement>;
   @ViewChild(CdkVirtualScrollViewport, {static: true}) private viewport!: CdkVirtualScrollViewport;
 
-  private scrollFrame: number | undefined;
+  private scrollRestore: AfterRenderRef | undefined;
   private drag: {entries: (PlaylistSong | PlaybackHistorySong)[]; index: number} | undefined;
   private favoriteIds = new Set<string>();
 
@@ -76,21 +78,13 @@ export class MobileSongListComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    if (this.scrollFrame !== undefined) {
-      cancelAnimationFrame(this.scrollFrame);
-    }
-  }
-
   restoreOffset(offset: number): void {
-    if (this.scrollFrame !== undefined) {
-      cancelAnimationFrame(this.scrollFrame);
-    }
-    this.scrollFrame = requestAnimationFrame(() => {
-      this.scrollFrame = undefined;
+    this.scrollRestore?.destroy();
+    this.scrollRestore = afterNextRender(() => {
+      this.scrollRestore = undefined;
+      this.viewport.scrollToOffset(offset);
       this.viewport.checkViewportSize();
-      this.scroller.nativeElement.scrollTop = offset;
-    });
+    }, {injector: this.injector});
   }
 
   protected trackByEntry(_: number, entry: PlaylistSong | PlaybackHistorySong): string {

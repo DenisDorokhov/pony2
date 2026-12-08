@@ -1,3 +1,5 @@
+$viewport-height: 462px;
+
 h4 {
   flex-grow: 1;
 
@@ -81,9 +83,11 @@ button.edit, button.filter {
   margin-left: 6px;
 }
 
-cdk-virtual-scroll-viewport {
-  height: 462px;
+.songs-scroll {
+  height: $viewport-height;
+}
 
+cdk-virtual-scroll-viewport {
   ::ng-deep > div {
     width: 100%;
   }
@@ -95,8 +99,7 @@ cdk-virtual-scroll-viewport {
 }
 
 .table-container {
-  padding: 16px;
-  min-height: 462px;
+  min-height: $viewport-height;
 }
 
 pony-large-song {

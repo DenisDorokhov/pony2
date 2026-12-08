@@ -34,7 +34,7 @@ import {shouldShowNewIndicator} from '../../utils/indicator.utils';
 import {ScrollingUtils} from '../../utils/scrolling.utils';
 import {InstallationService} from '../../service/installation.service';
 import {keyboardLayoutInsensitiveMatch} from '../../utils/search.utils';
-import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
+import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import scrollIntoElement = ScrollingUtils.scrollIntoElement;
 
 const NAVIGATION_ID_ALL_ARTISTS = 'all';
@@ -59,7 +59,7 @@ export class NavigationItem {
 }
 
 @Component({
-  imports: [CommonModule, TranslateModule, LoadingIndicatorComponent, ErrorIndicatorComponent, NoContentIndicatorComponent, ArtistComponent, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownButtonItem, NgbDropdownItem, CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport],
+  imports: [CommonModule, TranslateModule, LoadingIndicatorComponent, ErrorIndicatorComponent, NoContentIndicatorComponent, ArtistComponent, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownButtonItem, NgbDropdownItem, CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport],
   selector: 'pony-artist-list',
   templateUrl: './artist-list.component.html',
   styleUrls: ['./artist-list.component.scss']
@@ -377,7 +377,7 @@ export class ArtistListComponent implements OnInit, AfterViewInit, OnDestroy {
       const index = this.filteredArtists.findIndex(next => next.id === artist.id);
       if (index >= 0 && this.viewPort) {
         const rowCenter = this.viewPortPadding + (index + 0.5) * this.rowHeight;
-        const viewportHeight = this.viewPort.measureViewportSize('vertical');
+        const viewportHeight = this.viewPort.scrollable.measureViewportSize('vertical');
         this.viewPort.scrollToOffset(Math.max(0, rowCenter - viewportHeight / 2));
         this.viewPort.checkViewportSize();
       }

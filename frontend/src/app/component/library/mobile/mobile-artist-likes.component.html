@@ -22,7 +22,7 @@
       }
     </p>
 
-    <cdk-virtual-scroll-viewport [itemSize]="rowHeight">
+    <cdk-virtual-scroll-viewport [itemSize]="rowHeight" [style.min-height.px]="songs.length * rowHeight">
       <ul class="list-group artist-likes-rows">
         <li *cdkVirtualFor="let song of songs; let i = index; trackBy: trackBySong"
             class="artist-likes-row" [class.current]="song.id === currentSongId">

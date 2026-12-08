@@ -1,7 +1,10 @@
 import {
+  afterNextRender,
   AfterViewInit,
+  ChangeDetectorRef,
   Component,
   inject,
+  Injector,
   OnDestroy,
   OnInit,
   QueryList,
@@ -17,7 +20,7 @@ import {LibraryService} from '../../../service/library.service';
 import {LoadingState} from '../../../domain/common.model';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
 import {CdkDrag, CdkDragDrop, CdkDragStart, CdkDropList} from '@angular/cdk/drag-drop';
-import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
+import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {formatDuration} from '../../../utils/format.utils';
 import {PlaybackEvent} from '../../../service/audio-player.service';
 import {isMobileBrowser} from '../../../utils/mobile.utils';
@@ -29,6 +32,7 @@ import {LargeSongComponent} from './common/large-song.component';
     NoContentIndicatorComponent,
     CdkDropList,
     CdkDrag,
+    CdkVirtualScrollableElement,
     CdkVirtualScrollViewport,
     CdkVirtualForOf,
     LargeSongComponent,
@@ -45,6 +49,8 @@ export class QueueComponent implements OnInit, OnDestroy, AfterViewInit {
   private readonly playbackService = inject(PlaybackService);
   private readonly libraryService = inject(LibraryService);
   private readonly translateService = inject(TranslateService);
+  private readonly injector = inject(Injector);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   readonly LoadingState = LoadingState;
 
@@ -97,7 +103,10 @@ export class QueueComponent implements OnInit, OnDestroy, AfterViewInit {
       this.closeOptionsDropDowns()));
     this.subscriptions.push(fromEvent(window.document.body, 'touchstart').subscribe(() =>
       this.closeOptionsDropDowns()));
-    requestAnimationFrame(() => this.scrollToCurrentSong());
+    afterNextRender(() => {
+      this.scrollToCurrentSong();
+      this.changeDetectorRef.markForCheck();
+    }, {injector: this.injector});
   }
 
   private closeOptionsDropDowns() {
@@ -110,13 +119,13 @@ export class QueueComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.resumeScrollFrame !== undefined || this.playbackService.currentSongIndex < 0) {
       return;
     }
-    const viewport = this.viewPort.elementRef.nativeElement;
-    viewport.classList.add('scroll-paused');
+    const scroller = this.viewPort.scrollable.getElementRef().nativeElement;
+    scroller.classList.add('scroll-paused');
     // Let the browser render with overflow disabled so it stops the active fling.
     this.resumeScrollFrame = requestAnimationFrame(() => {
       this.resumeScrollFrame = requestAnimationFrame(() => {
         this.resumeScrollFrame = undefined;
-        viewport.classList.remove('scroll-paused');
+        scroller.classList.remove('scroll-paused');
         this.scrollToCurrentSong();
       });
     });
@@ -126,17 +135,10 @@ export class QueueComponent implements OnInit, OnDestroy, AfterViewInit {
     const index = this.playbackService.currentSongIndex;
     if (index >= 0) {
       this.selectedIndex = index;
-      const offset = (index + 0.5) * this.rowHeight + this.viewPortPadding - this.viewPort.getViewportSize() / 2;
+      const viewportHeight = this.viewPort.scrollable.measureViewportSize('vertical');
+      const offset = (index + 0.5) * this.rowHeight + this.viewPortPadding - viewportHeight / 2;
       this.viewPort.scrollToOffset(offset);
-      const actualOffset = this.viewPort.measureScrollOffset('top');
-      if (actualOffset < offset) {
-        // CDK renders the destination rows on the next frame, which can increase the scrollable height.
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          if (this.viewPort.measureScrollOffset('top') === actualOffset) {
-            this.viewPort.scrollToOffset(offset);
-          }
-        }));
-      }
+      this.viewPort.checkViewportSize();
     }
     this.checkIfCurrentSongShown();
   }

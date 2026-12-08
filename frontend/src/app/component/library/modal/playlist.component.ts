@@ -1,4 +1,4 @@
-import {Component, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {afterNextRender, Component, inject, Injector, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {
   NgbActiveModal,
@@ -20,7 +20,7 @@ import {NoContentIndicatorComponent} from '../../common/no-content-indicator.com
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {LargeSongComponent} from './common/large-song.component';
-import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
+import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {CdkDrag, CdkDragDrop, CdkDragStart, CdkDropList, moveItemInArray} from '@angular/cdk/drag-drop';
 import {isMobileBrowser} from '../../../utils/mobile.utils';
 import {PlaybackService} from '../../../service/playback.service';
@@ -31,7 +31,7 @@ import {formatDuration} from '../../../utils/format.utils';
 import {UnknownGenrePipe} from '../../../pipe/unknown-genre.pipe';
 
 @Component({
-  imports: [TranslateModule, FormsModule, NoContentIndicatorComponent, ErrorIndicatorComponent, LoadingIndicatorComponent, LargeSongComponent, CdkFixedSizeVirtualScroll, CdkVirtualScrollViewport, CdkDropList, CdkDrag, CdkVirtualForOf, NgbDropdown, NgbDropdownMenu, NgbDropdownToggle, NgbDropdownButtonItem, NgbDropdownItem, UnknownGenrePipe],
+  imports: [TranslateModule, FormsModule, NoContentIndicatorComponent, ErrorIndicatorComponent, LoadingIndicatorComponent, LargeSongComponent, CdkFixedSizeVirtualScroll, CdkVirtualScrollableElement, CdkVirtualScrollViewport, CdkDropList, CdkDrag, CdkVirtualForOf, NgbDropdown, NgbDropdownMenu, NgbDropdownToggle, NgbDropdownButtonItem, NgbDropdownItem, UnknownGenrePipe],
   selector: 'pony-playlist',
   templateUrl: './playlist.component.html',
   styleUrls: ['./playlist.component.scss']
@@ -46,11 +46,13 @@ export class PlaylistComponent implements OnInit, OnDestroy {
   private readonly playbackService = inject(PlaybackService);
   private readonly libraryService = inject(LibraryService);
   private readonly modal = inject(NgbModal);
+  private readonly injector = inject(Injector);
 
   readonly LoadingState = LoadingState;
   readonly PlaylistDto = PlaylistDto;
 
   readonly rowHeight = LargeSongComponent.HEIGHT;
+  readonly viewPortPadding = 16;
 
   playlists!: Playlist[];
   selectedPlaylist: Playlist | undefined;
@@ -163,14 +165,16 @@ export class PlaylistComponent implements OnInit, OnDestroy {
       this.selectedPlaylist = playlist;
       this.selectGenre(undefined);
       this.loadSongs();
-      this.viewPort.scrollToOffset(0);
     }
   }
 
   selectGenre(genre: Genre | undefined) {
     this.selectedGenre = genre;
     this.filterSongs();
-    this.viewPort.scrollToOffset(0);
+    afterNextRender(() => {
+      this.viewPort.scrollToOffset(0);
+      this.viewPort.checkViewportSize();
+    }, {injector: this.injector});
   }
 
   private reloadGenreCounter() {

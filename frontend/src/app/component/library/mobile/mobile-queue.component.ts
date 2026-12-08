@@ -1,4 +1,7 @@
-import {AfterViewInit, Component, DestroyRef, ElementRef, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {
+  afterNextRender, AfterViewInit, ChangeDetectorRef, Component, DestroyRef, ElementRef, inject, Injector, OnDestroy, OnInit,
+  ViewChild
+} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {CdkDrag, CdkDragDrop, CdkDropList} from '@angular/cdk/drag-drop';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
@@ -40,6 +43,8 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   protected readonly overlay = inject(MobileOverlayService);
   protected readonly themeService = inject(ThemeService);
@@ -90,7 +95,10 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.scheduleVisibilityCheck(true);
+    afterNextRender(() => {
+      this.scrollToCurrentSong();
+      this.changeDetectorRef.markForCheck();
+    }, {injector: this.injector});
   }
 
   ngOnDestroy(): void {
@@ -113,21 +121,14 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  protected scheduleVisibilityCheck(center = false): void {
+  protected scheduleVisibilityCheck(): void {
     if (this.scrollFrame !== undefined) {
-      if (!center) {
-        return;
-      }
-      cancelAnimationFrame(this.scrollFrame);
+      return;
     }
     this.scrollFrame = requestAnimationFrame(() => {
       this.scrollFrame = undefined;
       this.viewport.checkViewportSize();
-      if (center) {
-        this.scrollToCurrentSong();
-      } else {
-        this.updateCurrentSongVisibility();
-      }
+      this.updateCurrentSongVisibility();
     });
   }
 
@@ -149,11 +150,11 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private scrollToCurrentSong(): void {
     if (this.currentIndex >= 0) {
-      const offset = this.viewport.measureViewportOffset() + (this.currentIndex + 0.5) * this.rowHeight -
-        this.viewport.getViewportSize() / 2;
+      const offset = this.viewport.measureViewportOffset() +
+        (this.currentIndex + 0.5) * this.rowHeight -
+        this.scroller.nativeElement.clientHeight / 2;
       this.viewport.scrollToOffset(offset);
-      // Retry after CDK updates the total scrollable height.
-      setTimeout(() => this.viewport.scrollToOffset(offset));
+      this.viewport.checkViewportSize();
     }
     this.updateCurrentSongVisibility();
   }

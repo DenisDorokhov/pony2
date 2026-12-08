@@ -6,7 +6,7 @@ import {LoadingState} from '../../../domain/common.model';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {PlaybackHistoryService} from '../../../service/playback-history.service';
-import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
+import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {LargeSongComponent} from './common/large-song.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
 import {LibraryService} from '../../../service/library.service';
@@ -22,6 +22,7 @@ import {formatTimeDifference} from '../../../utils/format.utils';
     ErrorIndicatorComponent,
     LoadingIndicatorComponent,
     CdkFixedSizeVirtualScroll,
+    CdkVirtualScrollableElement,
     CdkVirtualScrollViewport,
     NoContentIndicatorComponent,
     CdkVirtualForOf,
@@ -43,6 +44,7 @@ export class HistoryComponent implements OnInit, OnDestroy {
   readonly LoadingState = LoadingState;
 
   readonly rowHeight = LargeSongComponent.HEIGHT;
+  readonly viewPortPadding = 16;
 
   loadingState: LoadingState = LoadingState.LOADING;
   playbackHistory: PlaybackHistory | undefined;

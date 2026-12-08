@@ -5,27 +5,30 @@
   <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="activeModal.dismiss()"></button>
 </div>
 
-<cdk-virtual-scroll-viewport data-pony-image-loader-scroller [itemSize]="rowHeight">
+<div class="songs-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller>
+  <cdk-virtual-scroll-viewport [itemSize]="rowHeight"
+    [style.min-height.px]="songs.length * rowHeight + 2 * viewPortPadding">
 
-  @if (songs.length) {
-    <div class="table-container">
-      <pony-large-song
-        [index]="i" [song]="song"
-        [isCurrentSong]="song.id === lastPlaybackEvent?.song?.id"
-        [selected]="selectedIndex === i"
-        [removable]="i < likeCount"
-        *cdkVirtualFor="let song of songs; let i = index;"
-        (doubleClick)="switchQueue(i)"
-        (selectionRequested)="selectIndex($event)"
-        (playOrPauseRequested)="onPlaybackClick(i)"
-        (goToSongRequested)="goToSong(song)"
-        (removalRequested)="onRemovalRequested(song)"
-        (switchQueueRequested)="switchQueueTail($event)"
-      />
-    </div>
-  }
+    @if (songs.length) {
+      <div class="table-container" [style.padding.px]="viewPortPadding">
+        <pony-large-song
+          [index]="i" [song]="song"
+          [isCurrentSong]="song.id === lastPlaybackEvent?.song?.id"
+          [selected]="selectedIndex === i"
+          [removable]="i < likeCount"
+          *cdkVirtualFor="let song of songs; let i = index;"
+          (doubleClick)="switchQueue(i)"
+          (selectionRequested)="selectIndex($event)"
+          (playOrPauseRequested)="onPlaybackClick(i)"
+          (goToSongRequested)="goToSong(song)"
+          (removalRequested)="onRemovalRequested(song)"
+          (switchQueueRequested)="switchQueueTail($event)"
+        />
+      </div>
+    }
 
-</cdk-virtual-scroll-viewport>
+  </cdk-virtual-scroll-viewport>
+</div>
 
 <div class="modal-footer">
   <small>

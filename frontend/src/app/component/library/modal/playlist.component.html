@@ -56,45 +56,49 @@
     </div>
   </div>
 
-  <cdk-virtual-scroll-viewport data-pony-image-loader-scroller [itemSize]="rowHeight"
+  @let visibleSongs = selectedGenre ? filteredSongs : (selectedPlaylistSongs?.songs ?? []);
+  <div class="songs-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
     (touchmove)="onTouchmove($event)" (wheel)="onWheel($event)">
+    <cdk-virtual-scroll-viewport [itemSize]="rowHeight"
+      [style.min-height.px]="primaryLoadingState === LoadingState.LOADED ? visibleSongs.length * rowHeight + 2 * viewPortPadding : 0">
 
-    <pony-loading-indicator [hidden]="primaryLoadingState !== LoadingState.LOADING"></pony-loading-indicator>
-    <pony-error-indicator [hidden]="primaryLoadingState !== LoadingState.ERROR"></pony-error-indicator>
+      <pony-loading-indicator [hidden]="primaryLoadingState !== LoadingState.LOADING"></pony-loading-indicator>
+      <pony-error-indicator [hidden]="primaryLoadingState !== LoadingState.ERROR"></pony-error-indicator>
 
-    @if (primaryLoadingState === LoadingState.LOADED && !playlists.length) {
-      <pony-no-content-indicator
-        [message]="'playlist.noPlaylistsLabel' | translate">
-      </pony-no-content-indicator>
-    }
-    @if (primaryLoadingState === LoadingState.LOADED && playlists.length && !(selectedPlaylistSongs?.songs?.length ?? 0)) {
-      <pony-no-content-indicator
-        [message]="'playlist.noSongsLabel' | translate">
-      </pony-no-content-indicator>
-    }
+      @if (primaryLoadingState === LoadingState.LOADED && !playlists.length) {
+        <pony-no-content-indicator
+          [message]="'playlist.noPlaylistsLabel' | translate">
+        </pony-no-content-indicator>
+      }
+      @if (primaryLoadingState === LoadingState.LOADED && playlists.length && !(selectedPlaylistSongs?.songs?.length ?? 0)) {
+        <pony-no-content-indicator
+          [message]="'playlist.noSongsLabel' | translate">
+        </pony-no-content-indicator>
+      }
 
-    <div [hidden]="!(selectedPlaylistSongs?.songs?.length ?? 0) || primaryLoadingState !== LoadingState.LOADED" cdkDropList cdkDropListAutoScrollDisabled
-      [cdkDropListData]="selectedPlaylistSongs?.songs" class="table-container"
-      (cdkDropListDropped)="onDropListDropped($event)">
+      <div [hidden]="!(selectedPlaylistSongs?.songs?.length ?? 0) || primaryLoadingState !== LoadingState.LOADED" cdkDropList cdkDropListAutoScrollDisabled
+        [cdkDropListData]="selectedPlaylistSongs?.songs" class="table-container" [style.padding.px]="viewPortPadding"
+        (cdkDropListDropped)="onDropListDropped($event)">
 
-      <pony-large-song
-        [index]="i" [song]="playlistSong.song"
-        [selected]="selectedIndex === i"
-        [isCurrentSong]="playlistSong.song.id === lastPlaybackEvent?.song?.id"
-        id="playlistSong_{{ i }}" cdkDrag [cdkDragDisabled]="!dragEnabled || selectedGenre || secondaryLoadingState === LoadingState.LOADING"
-        *cdkVirtualFor="let playlistSong of (selectedGenre ? filteredSongs : selectedPlaylistSongs?.songs); let i = index;"
-        (cdkDragStarted)="onDragStarted($event)"
-        (doubleClick)="playSongOnDoubleClick(i)"
-        (selectionRequested)="selectIndex($event)"
-        (playOrPauseRequested)="onPlaybackClick(i)"
-        (goToSongRequested)="goToSong(playlistSong.song)"
-        (removalRequested)="removeSong(i)"
-        (switchQueueRequested)="switchQueue($event)"
-        />
+        <pony-large-song
+          [index]="i" [song]="playlistSong.song"
+          [selected]="selectedIndex === i"
+          [isCurrentSong]="playlistSong.song.id === lastPlaybackEvent?.song?.id"
+          id="playlistSong_{{ i }}" cdkDrag [cdkDragDisabled]="!dragEnabled || selectedGenre || secondaryLoadingState === LoadingState.LOADING"
+          *cdkVirtualFor="let playlistSong of visibleSongs; let i = index;"
+          (cdkDragStarted)="onDragStarted($event)"
+          (doubleClick)="playSongOnDoubleClick(i)"
+          (selectionRequested)="selectIndex($event)"
+          (playOrPauseRequested)="onPlaybackClick(i)"
+          (goToSongRequested)="goToSong(playlistSong.song)"
+          (removalRequested)="removeSong(i)"
+          (switchQueueRequested)="switchQueue($event)"
+          />
 
       </div>
 
     </cdk-virtual-scroll-viewport>
+  </div>
 
     <div class="modal-footer">
       <pony-loading-indicator [hidden]="secondaryLoadingState !== LoadingState.LOADING"></pony-loading-indicator>
