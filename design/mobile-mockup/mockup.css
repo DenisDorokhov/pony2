@@ -160,6 +160,8 @@ body:not([data-platform="android"]) .android-note { display: none; }
 .view:has(+ .bottom), .queue-list { scroll-padding-bottom: var(--content-fade-height); }
 .view > .topbar:has(> .topbar-back) { position: sticky; top: 0; z-index: 2; margin-inline: calc(-1 * var(--view-padding-inline)); margin-bottom: var(--content-fade-height); padding-top: var(--topbar-padding-top); padding-inline: var(--view-padding-inline); background: var(--background); }
 .view > .topbar:has(> .topbar-back)::after { content: ''; position: absolute; inset: 100% 0 auto; height: var(--content-fade-height); background: linear-gradient(to bottom, var(--background), transparent); pointer-events: none; }
+.view:is([data-screen="artist"], [data-screen="album"]) > .topbar:has(> .topbar-back) { background: linear-gradient(to bottom, var(--background), transparent); }
+.view:is([data-screen="artist"], [data-screen="album"]) > .topbar::after { content: none; }
 @starting-style {
   .phone-content > .view.fade.show { opacity: 0; }
 }
@@ -414,6 +416,7 @@ form > .request-state { margin-bottom: 8px; }
 
 .bottom { position: relative; z-index: 2; flex: 0 0 auto; background: var(--nav); padding-bottom: var(--safe-bottom); }
 .bottom::before { content: ''; position: absolute; inset: auto 0 100%; height: var(--content-fade-height); background: linear-gradient(to top, var(--nav), transparent); pointer-events: none; }
+.view:is([data-screen="artist"], [data-screen="album"]) + .bottom::before { content: none; }
 .mini { position: relative; display: flex; align-items: center; gap: 1px; margin: 0 8px; padding: 3px 6px 5px 4px; overflow: hidden; border-radius: 10px; background: var(--mini); }
 .mini .row-main { padding: 2px 4px; gap: 8px; }
 .mini .row-main .art { width: 37px; }
