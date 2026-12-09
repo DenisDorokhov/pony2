@@ -1,5 +1,5 @@
 import {DatePipe} from '@angular/common';
-import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, OnDestroy, OnInit} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
@@ -22,7 +22,7 @@ import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
   styleUrl: './mobile-scanning.component.scss',
   host: {'(scroll)': 'rememberScroll()'},
 })
-export class MobileScanningComponent implements OnInit, OnDestroy {
+export class MobileScanningComponent implements OnInit {
 
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
@@ -49,26 +49,22 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
   protected scanProgressValue: number | null | undefined;
 
   private pageToLoad: PageDto | undefined;
-  private scanJobProgressSubscription: Subscription | undefined;
-  private scanJobEndedSubscription: Subscription | undefined;
-  private discoveryStatusSubscription: Subscription | undefined;
-  private refreshRequestSubscription: Subscription | undefined;
   private scanJobsSubscription: Subscription | undefined;
   private discoveryRunning = false;
   private discoveryEnabled = false;
   private restoredOffset: number | undefined;
 
   ngOnInit(): void {
-    this.discoveryStatusSubscription = this.libraryDiscoveryService.observeDiscoveryStatus().subscribe(discoveryStatus => {
+    this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(discoveryStatus => {
       this.discoveryRunning = !!discoveryStatus?.progress;
       this.discoveryEnabled = discoveryStatus?.discoveryEnabled ?? false;
     });
-    this.scanJobEndedSubscription = this.libraryScanService.observeScanJobEnded().subscribe(scanJob => {
+    this.libraryScanService.observeScanJobEnded().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(scanJob => {
       if (scanJob.status === ScanJobDto.Status.COMPLETE && this.discoveryEnabled) {
         this.router.navigate(['/library/m/settings/discovery']);
       }
     });
-    this.scanJobProgressSubscription = this.libraryScanService.observeScanJobProgress().subscribe({
+    this.libraryScanService.observeScanJobProgress().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: scanJobProgress => {
         this.scanJobProgress = scanJobProgress;
         if (scanJobProgress) {
@@ -84,7 +80,7 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
       },
       error: () => this.scanJobProgressLoadingState = LoadingState.ERROR
     });
-    this.refreshRequestSubscription = this.libraryService.observeRefreshRequest().subscribe(() => {
+    this.libraryService.observeRefreshRequest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.changePage(this.pageToLoad?.pageIndex ?? 0, true);
     });
     this.scanJobsLoadingState = LoadingState.LOADING;
@@ -96,14 +92,6 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
       this.restoredOffset = this.scrollRestoration.restoreOffset() ?? 0;
       this.loadScanJobs(pageIndex);
     });
-  }
-
-  ngOnDestroy(): void {
-    this.scanJobProgressSubscription?.unsubscribe();
-    this.scanJobEndedSubscription?.unsubscribe();
-    this.discoveryStatusSubscription?.unsubscribe();
-    this.refreshRequestSubscription?.unsubscribe();
-    this.scanJobsSubscription?.unsubscribe();
   }
 
   protected get scanProgressPercentage(): number | null | undefined {
@@ -120,7 +108,7 @@ export class MobileScanningComponent implements OnInit, OnDestroy {
   private loadScanJobs(pageIndex = 0, pageSize = 5): void {
     this.pageToLoad = {pageIndex, pageSize, totalPages: this.currentPage?.totalPages ?? 0};
     this.scanJobsSubscription?.unsubscribe();
-    this.scanJobsSubscription = this.libraryScanService.getScanJobs(pageIndex, pageSize).subscribe({
+    this.scanJobsSubscription = this.libraryScanService.getScanJobs(pageIndex, pageSize).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: scanJobPage => {
         this.scanJobs = scanJobPage.scanJobs;
         this.currentPage = this.pageToLoad = scanJobPage;

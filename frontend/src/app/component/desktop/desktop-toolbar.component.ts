@@ -1,4 +1,5 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {DesktopCurrentUserComponent} from './user/desktop-current-user.component';
 import {DesktopLogComponent} from './admin/desktop-log.component';
 import {DesktopScanningComponent} from './admin/scanning/desktop-scanning.component';
@@ -11,7 +12,6 @@ import {TranslateModule} from '@ngx-translate/core';
 import {NgbDropdownModule, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {LibraryScanService} from '../../service/library-scan.service';
 import {LibraryDiscoveryService} from '../../service/library-discovery.service';
-import {Subscription} from 'rxjs';
 import {DesktopFastSearchComponent} from './desktop-fast-search.component';
 import {DesktopQueueComponent} from './desktop-queue.component';
 import {PlaybackMode, PlaybackService} from '../../service/playback.service';
@@ -26,7 +26,7 @@ import Role = UserDto.Role;
   templateUrl: './desktop-toolbar.component.html',
   styleUrls: ['./desktop-toolbar.component.scss']
 })
-export class DesktopToolbarComponent implements OnInit, OnDestroy {
+export class DesktopToolbarComponent implements OnInit {
 
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
@@ -34,6 +34,7 @@ export class DesktopToolbarComponent implements OnInit, OnDestroy {
   private readonly playbackService = inject(PlaybackService);
   private readonly themeService = inject(ThemeService);
   private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
 
   PlaybackMode = PlaybackMode;
 
@@ -46,36 +47,30 @@ export class DesktopToolbarComponent implements OnInit, OnDestroy {
   playbackMode: PlaybackMode;
   currentTheme: Theme;
 
-  private subscriptions: Subscription[] = [];
-
   constructor() {
     this.playbackMode = this.playbackService.mode;
     this.currentTheme = this.themeService.theme;
   }
 
   ngOnInit(): void {
-    this.subscriptions.push(this.libraryScanService.observeScanStatistics().subscribe(scanStatistics => {
+    this.libraryScanService.observeScanStatistics().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(scanStatistics => {
       if (scanStatistics === null && this.authenticationService.currentUser?.role === Role.ADMIN) {
         this.openScanning();
       }
-    }));
-    this.subscriptions.push(this.authenticationService.observeAuthentication().subscribe(user =>
-      this.currentUser = user));
-    this.subscriptions.push(this.playbackService.observeMode().subscribe(mode => this.playbackMode = mode));
-    this.subscriptions.push(this.themeService.observeTheme().subscribe(theme => this.currentTheme = theme));
-    this.subscriptions.push(this.libraryScanService.observeScanJobProgress().subscribe(scanJobProgress => {
+    });
+    this.authenticationService.observeAuthentication().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(user =>
+      this.currentUser = user);
+    this.playbackService.observeMode().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(mode => this.playbackMode = mode);
+    this.themeService.observeTheme().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(theme => this.currentTheme = theme);
+    this.libraryScanService.observeScanJobProgress().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(scanJobProgress => {
       this.scanToDiscoveryTransition = scanJobProgress === null && this.scanRunning && this.discoveryEnabled;
       this.scanRunning = scanJobProgress !== undefined && scanJobProgress !== null;
-    }));
-    this.subscriptions.push(this.libraryDiscoveryService.observeDiscoveryStatus().subscribe(discoveryStatus => {
+    });
+    this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(discoveryStatus => {
       this.discoveryEnabled = discoveryStatus?.discoveryEnabled !== false;
       this.discoveryRunning = !!discoveryStatus?.progress;
       this.scanToDiscoveryTransition = false;
-    }));
-  }
-
-  ngOnDestroy(): void {
-    this.subscriptions.forEach(next => next.unsubscribe());
+    });
   }
 
   startScanJob() {

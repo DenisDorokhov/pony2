@@ -1,5 +1,5 @@
-import {Component, inject, Input, OnDestroy, OnInit} from '@angular/core';
-import {Subscription} from 'rxjs';
+import {Component, DestroyRef, inject, Input, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Artist} from '../../../domain/library.model';
 import {LibraryService} from '../../../service/library.service';
 import {PlaybackService} from '../../../service/playback.service';
@@ -23,13 +23,14 @@ import {DesktopArtworkComponent} from '../desktop-artwork.component';
     '[class.current]': 'playbackState === PlaybackState.LOADING || playbackState === PlaybackState.PLAYING || playbackState === PlaybackState.PAUSED'
   }
 })
-export class DesktopArtistComponent implements OnInit, OnDestroy {
+export class DesktopArtistComponent implements OnInit {
 
   private readonly libraryService = inject(LibraryService);
   private readonly playbackService = inject(PlaybackService);
   private readonly translateService = inject(TranslateService);
   private readonly installationService = inject(InstallationService);
   private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
 
   static readonly HEIGHT = 69;
 
@@ -72,15 +73,14 @@ export class DesktopArtistComponent implements OnInit, OnDestroy {
   selected = false;
   playbackState: PlaybackState | undefined;
 
-  private selectedArtistSubscription: Subscription | undefined;
-  private playbackEventSubscription: Subscription | undefined;
-
   ngOnInit(): void {
-    this.selectedArtistSubscription = this.libraryService.observeSelectedArtist()
+    this.libraryService.observeSelectedArtist()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(artist => {
         this.selected = artist != null && artist.id === this.artist.id;
       });
-    this.playbackEventSubscription = this.playbackService.observePlaybackEvent()
+    this.playbackService.observePlaybackEvent()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(playbackEvent => {
         if (playbackEvent.song && playbackEvent.song.album.artist.id === this.artist.id) {
           this.playbackState = playbackEvent.state;
@@ -88,11 +88,6 @@ export class DesktopArtistComponent implements OnInit, OnDestroy {
           this.playbackState = undefined;
         }
       });
-  }
-
-  ngOnDestroy(): void {
-    this.selectedArtistSubscription?.unsubscribe();
-    this.playbackEventSubscription?.unsubscribe();
   }
 
   select(event?: MouseEvent) {

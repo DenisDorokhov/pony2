@@ -1,16 +1,17 @@
 import {
   AfterViewInit,
   Component,
+  DestroyRef,
   ElementRef,
   inject,
-  OnDestroy,
   OnInit,
   QueryList,
   ViewChild,
   ViewChildren
 } from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule} from '@ngx-translate/core';
-import {debounceTime, fromEvent, mergeMap, of, Subject, Subscription} from 'rxjs';
+import {debounceTime, fromEvent, mergeMap, of, Subject} from 'rxjs';
 import {distinctUntilChanged, map} from 'rxjs/operators';
 import {LibraryService} from '../../service/library.service';
 import {Album, Artist, SearchResult, Song} from '../../domain/library.model';
@@ -42,10 +43,11 @@ class NavigationItem {
   templateUrl: './desktop-fast-search.component.html',
   styleUrls: ['./desktop-fast-search.component.scss']
 })
-export class DesktopFastSearchComponent implements OnInit, AfterViewInit, OnDestroy {
+export class DesktopFastSearchComponent implements OnInit, AfterViewInit {
 
   private readonly libraryService = inject(LibraryService);
   private readonly playlistService = inject(PlaylistService);
+  private readonly destroyRef = inject(DestroyRef);
 
   open = false;
   searchResult: SearchResult | undefined;
@@ -63,21 +65,16 @@ export class DesktopFastSearchComponent implements OnInit, AfterViewInit, OnDest
 
   private lastSearchQuery: string | undefined;
 
-  private subscriptions: Subscription[] = [];
-
-  ngOnDestroy(): void {
-    this.subscriptions.forEach(next => next.unsubscribe());
-  }
-
   ngOnInit(): void {
 
-    this.subscriptions.push(this.inputChangeSubject.pipe(
+    this.inputChangeSubject.pipe(
       map(value => value.trim()),
       debounceTime(200),
       distinctUntilChanged(),
-    ).subscribe(query => this.searchRequestSubject.next(query)));
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(query => this.searchRequestSubject.next(query));
 
-    this.subscriptions.push(this.searchRequestSubject.pipe(
+    this.searchRequestSubject.pipe(
       mergeMap(query => {
         this.lastSearchQuery = query;
         if (query.length > 1) {
@@ -92,7 +89,8 @@ export class DesktopFastSearchComponent implements OnInit, AfterViewInit, OnDest
         } else {
           return undefined;
         }
-      })
+      }),
+      takeUntilDestroyed(this.destroyRef)
     ).subscribe(searchResult => {
       this.updateSearchResult(searchResult);
       this.searchResult?.artists.forEach(artist => {
@@ -114,8 +112,8 @@ export class DesktopFastSearchComponent implements OnInit, AfterViewInit, OnDest
       if (this.navigationItems.length > 0) {
         this.selectNavigationItem(0);
       }
-    }));
-    this.subscriptions.push(this.playlistService.observeLikePlaylist().subscribe(playlist => {
+    });
+    this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(playlist => {
       this.navigationItems.forEach(navigationItem => navigationItem.liked = false);
       playlist?.songs.forEach(song => {
         const navigationItem = this.idToNavigationItem[song.song.id];
@@ -123,9 +121,9 @@ export class DesktopFastSearchComponent implements OnInit, AfterViewInit, OnDest
           navigationItem.liked = true;
         }
       });
-    }));
+    });
 
-    this.subscriptions.push(fromEvent(window.document.body, 'mousedown').subscribe(event => {
+    fromEvent(window.document.body, 'mousedown').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
       let checkElement: Node | null = event.target as Node;
       let clickWithinContainer = false;
       do {
@@ -135,20 +133,20 @@ export class DesktopFastSearchComponent implements OnInit, AfterViewInit, OnDest
       if (!clickWithinContainer) {
         this.close();
       }
-    }));
+    });
 
-    this.subscriptions.push(fromEvent<KeyboardEvent>(window.document.body, 'keydown').subscribe(event => {
+    fromEvent<KeyboardEvent>(window.document.body, 'keydown').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
       if (event.ctrlKey && event.shiftKey && event.code === 'KeyF') {
         this.inputElement.nativeElement.focus();
         event.preventDefault();
       }
-    }));
+    });
   }
 
   ngAfterViewInit(): void {
-    this.subscriptions.push(fromEvent<FocusEvent>(this.inputElement.nativeElement, 'focus').subscribe(() => {
+    fromEvent<FocusEvent>(this.inputElement.nativeElement, 'focus').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       setTimeout(() => this.inputElement.nativeElement.select());
-    }));
+    });
   }
 
   private close() {

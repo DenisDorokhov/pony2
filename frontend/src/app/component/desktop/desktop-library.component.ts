@@ -1,7 +1,7 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Router} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {Subscription} from 'rxjs';
 import {ScanStatisticsDto} from '../../domain/library.dto';
 import {AuthenticationService} from '../../service/authentication.service';
 import {LibraryScanService} from '../../service/library-scan.service';
@@ -20,29 +20,29 @@ import {ThemeService} from '../../service/theme.service';
     templateUrl: './desktop-library.component.html',
     styleUrls: ['./desktop-library.component.scss']
 })
-export class DesktopLibraryComponent implements OnInit, OnDestroy {
+export class DesktopLibraryComponent implements OnInit {
 
   private readonly router = inject(Router);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly translateService = inject(TranslateService);
   private readonly browserNotificationService = inject(BrowserNotificationService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly themeService = inject(ThemeService);
-
-  private loggedOutSubscription: Subscription | undefined;
-  private scanStatisticsSubscription: Subscription | undefined;
 
   scanStatistics: ScanStatisticsDto | undefined | null;
   size: string | undefined;
   duration: string | undefined;
 
   ngOnInit(): void {
-    this.loggedOutSubscription = this.authenticationService.observeLogout()
+    this.authenticationService.observeLogout()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(user => {
         console.info(`User ${user?.email} has been logged out.`);
         this.router.navigate(['/login'], {replaceUrl: true});
       });
-    this.scanStatisticsSubscription = this.libraryScanService.observeScanStatistics()
+    this.libraryScanService.observeScanStatistics()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(scanStatistics => {
         this.scanStatistics = scanStatistics;
         this.size = this.calculateSize();
@@ -50,11 +50,6 @@ export class DesktopLibraryComponent implements OnInit, OnDestroy {
       });
     this.libraryScanService.updateScanStatistics().subscribe();
     this.browserNotificationService.requestPermission().subscribe();
-  }
-
-  ngOnDestroy(): void {
-    this.loggedOutSubscription?.unsubscribe();
-    this.scanStatisticsSubscription?.unsubscribe();
   }
 
   private calculateSize(): string | undefined {

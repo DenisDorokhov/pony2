@@ -1,4 +1,5 @@
-import {Component, inject, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, Input, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule} from '@ngx-translate/core';
 import {CommonModule} from '@angular/common';
 import {AlbumDto, ArtistDto, DiscoveryJobDetailsDto, DiscoveryJobDto, DiscoveryType, GenreDto, LogMessageDto, SongDto} from '../../../../domain/library.dto';
@@ -23,13 +24,14 @@ import {UnknownSongPipe} from '../../../common/unknown-song.pipe';
     templateUrl: './desktop-discovery-job.component.html',
     styleUrls: ['./desktop-discovery-job.component.scss']
 })
-export class DesktopDiscoveryJobComponent implements OnInit, OnDestroy {
+export class DesktopDiscoveryJobComponent implements OnInit {
 
   readonly activeModal = inject(NgbActiveModal);
 
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
 
   DiscoveryJobStatus = DiscoveryJobDto.Status;
   DiscoveryType = DiscoveryType;
@@ -48,18 +50,14 @@ export class DesktopDiscoveryJobComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.refreshSubscription = this.libraryService.observeRefreshRequest()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.loadDiscoveryJob());
     this.loadDiscoveryJob();
   }
 
-  ngOnDestroy(): void {
-    this.discoveryJobSubscription?.unsubscribe();
-    this.refreshSubscription?.unsubscribe();
-  }
-
   private loadDiscoveryJob() {
     this.discoveryJobSubscription?.unsubscribe();
-    this.discoveryJobSubscription = this.libraryDiscoveryService.getDiscoveryJobDetails(this.discoveryJobId).subscribe({
+    this.discoveryJobSubscription = this.libraryDiscoveryService.getDiscoveryJobDetails(this.discoveryJobId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: details => {
         this.discoveryJobDetails = details;
         this.exception = LogMessageDto.extractException(details.discoveryJob.logMessage);

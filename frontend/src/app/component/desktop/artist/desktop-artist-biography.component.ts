@@ -1,7 +1,7 @@
-import {Component, ElementRef, HostListener, inject, Input, NgZone, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, DestroyRef, ElementRef, HostListener, inject, Input, NgZone, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule} from '@ngx-translate/core';
-import {Subscription} from 'rxjs';
 import {Artist, ArtistBiography} from '../../../domain/library.model';
 import {LoadingState} from '../../../domain/common.model';
 import {CountryService} from '../../../service/country.service';
@@ -37,6 +37,7 @@ export class DesktopArtistBiographyComponent implements OnInit, OnDestroy {
   private readonly themeService = inject(ThemeService);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ngZone = inject(NgZone);
+  private readonly destroyRef = inject(DestroyRef);
 
   @Input() artistId!: string;
 
@@ -75,7 +76,6 @@ export class DesktopArtistBiographyComponent implements OnInit, OnDestroy {
   similarArtistsExpanded = false;
   readonly similarArtistPreviewCount = 4;
 
-  private subscriptions: Subscription[] = [];
   private resizeObserver: ResizeObserver | undefined;
   private textResizeObserver: ResizeObserver | undefined;
   private biographyContentElement: ElementRef<HTMLElement> | undefined;
@@ -119,8 +119,8 @@ export class DesktopArtistBiographyComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.subscriptions.push(this.themeService.observeTheme().subscribe(() => this.updateBackground()));
-    this.subscriptions.push(this.libraryService.getArtistBiography(this.artistId).subscribe({
+    this.themeService.observeTheme().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.updateBackground());
+    this.libraryService.getArtistBiography(this.artistId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: biography => {
         this.biography = biography;
         this.countryFlagCode = this.countryService.getFlagCode(biography.artist.discoveryData?.effectiveCountryCode);
@@ -135,7 +135,7 @@ export class DesktopArtistBiographyComponent implements OnInit, OnDestroy {
         this.loadingState = LoadingState.LOADED;
       },
       error: () => this.loadingState = LoadingState.ERROR,
-    }));
+    });
   }
 
   private updateBackground(): void {
@@ -198,7 +198,6 @@ export class DesktopArtistBiographyComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.subscriptions.forEach(subscription => subscription.unsubscribe());
     this.resizeObserver?.disconnect();
     this.textResizeObserver?.disconnect();
   }

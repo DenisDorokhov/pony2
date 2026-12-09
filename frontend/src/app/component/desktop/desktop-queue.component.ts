@@ -3,6 +3,7 @@ import {
   AfterViewInit,
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   inject,
   Injector,
   OnDestroy,
@@ -11,10 +12,11 @@ import {
   ViewChild,
   ViewChildren
 } from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {NgbActiveModal, NgbDropdown} from '@ng-bootstrap/ng-bootstrap';
 import {PlaybackService} from '../../service/playback.service';
-import {fromEvent, Subscription} from 'rxjs';
+import {fromEvent} from 'rxjs';
 import {Song} from '../../domain/library.model';
 import {LibraryService} from '../../service/library.service';
 import {LoadingState} from '../../domain/common.model';
@@ -51,6 +53,7 @@ export class DesktopQueueComponent implements OnInit, OnDestroy, AfterViewInit {
   private readonly translateService = inject(TranslateService);
   private readonly injector = inject(Injector);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly LoadingState = LoadingState;
 
@@ -68,11 +71,9 @@ export class DesktopQueueComponent implements OnInit, OnDestroy, AfterViewInit {
   @ViewChild(CdkVirtualScrollViewport) viewPort!: CdkVirtualScrollViewport;
   @ViewChildren(NgbDropdown) optionsDropDowns!: QueryList<NgbDropdown>;
 
-  private subscriptions: Subscription[] = [];
   private resumeScrollFrame: number | undefined;
 
   ngOnDestroy(): void {
-    this.subscriptions.forEach(subscription => subscription.unsubscribe());
     if (this.resumeScrollFrame !== undefined) {
       cancelAnimationFrame(this.resumeScrollFrame);
     }
@@ -80,7 +81,8 @@ export class DesktopQueueComponent implements OnInit, OnDestroy, AfterViewInit {
 
   ngOnInit(): void {
     this.dragEnabled = !isMobileBrowser();
-    this.subscriptions.push(this.playbackService.observeQueue()
+    this.playbackService.observeQueue()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(queue => {
         this.queue = queue;
         this.duration = formatDuration(queue.reduce((result: number, song: Song) => result + song.duration, 0), this.translateService, 'compact');
@@ -88,21 +90,23 @@ export class DesktopQueueComponent implements OnInit, OnDestroy, AfterViewInit {
           this.viewPort.checkViewportSize();
           this.checkIfCurrentSongShown();
         }
-      }));
-    this.subscriptions.push(this.playbackService.observePlaybackEvent()
-      .subscribe(playbackEvent => this.lastPlaybackEvent = playbackEvent));
-    this.subscriptions.push(this.playbackService.observeCurrentSong()
+      });
+    this.playbackService.observePlaybackEvent()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(playbackEvent => this.lastPlaybackEvent = playbackEvent);
+    this.playbackService.observeCurrentSong()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.currentSongIndex = this.playbackService.currentSongIndex;
         this.checkIfCurrentSongShown();
-      }));
+      });
   }
 
   ngAfterViewInit(): void {
-    this.subscriptions.push(fromEvent(window.document.body, 'wheel').subscribe(() =>
-      this.closeOptionsDropDowns()));
-    this.subscriptions.push(fromEvent(window.document.body, 'touchstart').subscribe(() =>
-      this.closeOptionsDropDowns()));
+    fromEvent(window.document.body, 'wheel').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() =>
+      this.closeOptionsDropDowns());
+    fromEvent(window.document.body, 'touchstart').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() =>
+      this.closeOptionsDropDowns());
     afterNextRender(() => {
       this.scrollToCurrentSong();
       this.changeDetectorRef.markForCheck();

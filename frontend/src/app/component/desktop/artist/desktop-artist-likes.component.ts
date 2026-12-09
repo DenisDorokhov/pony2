@@ -1,9 +1,9 @@
-import {Component, inject, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, Input, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {DesktopLargeSongComponent} from '../song/desktop-large-song.component';
 import {ArtistSongs, Song} from '../../../domain/library.model';
 import {PlaylistService} from '../../../service/playlist.service';
-import {Subscription} from 'rxjs';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {PlaybackService} from '../../../service/playback.service';
@@ -17,7 +17,7 @@ import {NotificationService} from '../../../service/notification.service';
   templateUrl: './desktop-artist-likes.component.html',
   styleUrls: ['./desktop-artist-likes.component.scss']
 })
-export class DesktopArtistLikesComponent implements OnInit, OnDestroy {
+export class DesktopArtistLikesComponent implements OnInit {
 
   readonly activeModal = inject(NgbActiveModal);
 
@@ -26,6 +26,7 @@ export class DesktopArtistLikesComponent implements OnInit, OnDestroy {
   private readonly libraryService = inject(LibraryService);
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly rowHeight = DesktopLargeSongComponent.HEIGHT;
   readonly viewPortPadding = 16;
@@ -38,18 +39,12 @@ export class DesktopArtistLikesComponent implements OnInit, OnDestroy {
   lastPlaybackEvent: PlaybackEvent | undefined;
   selectedIndex = -1;
 
-  private subscriptions: Subscription[] = [];
-
-  ngOnDestroy(): void {
-    this.subscriptions.forEach(next => next.unsubscribe());
-  }
-
   ngOnInit(): void {
     const artistSongs = this.artistSongs.albumSongs.flatMap(albumSongs => albumSongs.songs);
     const topSongs = (this.artistSongs.artist.discoveryData?.topSongIds ?? [])
       .map(songId => artistSongs.find(song => song.id === songId))
       .filter((song): song is Song => song !== undefined);
-    this.subscriptions.push(this.playlistService.observeLikePlaylist().subscribe(likePlaylist => {
+    this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(likePlaylist => {
       const likedSongs = [...likePlaylist ? likePlaylist.songs : []]
         .sort((song1, song2) => song1.creationDate.getTime() - song2.creationDate.getTime())
         .map(next => next.song)
@@ -57,9 +52,10 @@ export class DesktopArtistLikesComponent implements OnInit, OnDestroy {
       const likedSongIds = new Set(likedSongs.map(song => song.id));
       this.likeCount = likedSongs.length;
       this.songs = [...likedSongs, ...topSongs.filter(song => !likedSongIds.has(song.id))];
-    }));
-    this.subscriptions.push(this.playbackService.observePlaybackEvent()
-      .subscribe(playbackEvent => this.lastPlaybackEvent = playbackEvent));
+    });
+    this.playbackService.observePlaybackEvent()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(playbackEvent => this.lastPlaybackEvent = playbackEvent);
   }
 
   switchQueue(index: number) {

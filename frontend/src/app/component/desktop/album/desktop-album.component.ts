@@ -1,13 +1,14 @@
 import {
   Component,
+  DestroyRef,
   EventEmitter,
   inject,
   Input,
   OnChanges,
-  OnDestroy,
   OnInit,
   Output
 } from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {AlbumSongs, Playlist, Song} from '../../../domain/library.model';
 import {DesktopSongListComponent} from '../song/desktop-song-list.component';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
@@ -16,7 +17,6 @@ import {DesktopMenuIconComponent} from '../common/desktop-menu-icon.component';
 import {LibraryService} from '../../../service/library.service';
 import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
 import {DesktopAlbumDiscoveryTasksComponent} from '../admin/discovery/desktop-album-discovery-tasks.component';
-import {Subscription} from 'rxjs';
 import {UnknownAlbumPipe} from '../../common/unknown-album.pipe';
 import {DesktopArtworkComponent} from '../desktop-artwork.component';
 import {
@@ -74,7 +74,7 @@ function nullSafeNormalizedEquals(value1: string | undefined, value2: string | u
   templateUrl: './desktop-album.component.html',
   styleUrls: ['./desktop-album.component.scss']
 })
-export class DesktopAlbumComponent implements OnInit, OnDestroy, OnChanges {
+export class DesktopAlbumComponent implements OnInit, OnChanges {
 
   private readonly libraryService = inject(LibraryService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
@@ -85,6 +85,7 @@ export class DesktopAlbumComponent implements OnInit, OnDestroy, OnChanges {
   private readonly notificationService = inject(NotificationService);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
 
   @Input() albumSongs!: AlbumSongs;
 
@@ -98,16 +99,11 @@ export class DesktopAlbumComponent implements OnInit, OnDestroy, OnChanges {
   discoveryEnabled = true;
   topPlaylists: Playlist[] = [];
 
-  private subscriptions: Subscription[] = [];
-
-  ngOnDestroy(): void {
-    this.subscriptions.forEach(subscription => subscription.unsubscribe());
-  }
-
   ngOnInit(): void {
-    this.subscriptions.push(this.libraryDiscoveryService.observeDiscoveryStatus().subscribe(discoveryStatus =>
-      this.discoveryEnabled = discoveryStatus?.discoveryEnabled !== false));
-    this.subscriptions.push(this.libraryService.observeScrollToAlbumRequest()
+    this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(discoveryStatus =>
+      this.discoveryEnabled = discoveryStatus?.discoveryEnabled !== false);
+    this.libraryService.observeScrollToAlbumRequest()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(album => {
         if (album.id === this.albumSongs.album.id) {
           const song = this.discs[0].songs[0];
@@ -115,9 +111,10 @@ export class DesktopAlbumComponent implements OnInit, OnDestroy, OnChanges {
           this.libraryService.requestScrollToSong(song);
           this.libraryService.finishScrollToAlbum();
         }
-      }));
-    this.subscriptions.push(this.playlistService.observePlaylists()
-      .subscribe(() => this.topPlaylists = this.playlistService.getTopPlaylists(PlaylistDto.Type.NORMAL)));
+      });
+    this.playlistService.observePlaylists()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.topPlaylists = this.playlistService.getTopPlaylists(PlaylistDto.Type.NORMAL));
   }
 
   ngOnChanges() {

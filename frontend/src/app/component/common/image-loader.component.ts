@@ -1,4 +1,5 @@
-import {AfterViewInit, Component, ElementRef, inject, Input, NgZone, OnDestroy, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, DestroyRef, ElementRef, inject, Input, NgZone, OnDestroy, ViewChild} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Observable, Subscription} from 'rxjs';
 import {filter} from 'rxjs/operators';
 import {TranslateModule} from '@ngx-translate/core';
@@ -20,6 +21,7 @@ enum ImageLoaderComponentState {
 export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
 
   private readonly ngZone = inject(NgZone);
+  private readonly destroyRef = inject(DestroyRef);
 
   private static LOADED_URLS = new Set<string>();
 
@@ -102,7 +104,8 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
           }
           eventsCount++;
           return this.isIntersecting;
-        })
+        }),
+        takeUntilDestroyed(this.destroyRef)
       ).subscribe(() => {
         if (this.state === ImageLoaderComponentState.PENDING) {
           this.startLoading();
@@ -146,7 +149,6 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearTimeout(this.intersectionRetryTimeout);
-    this.intersectionSubscription?.unsubscribe();
   }
 
   onLoaded() {

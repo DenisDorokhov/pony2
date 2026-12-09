@@ -1,4 +1,4 @@
-import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, OnDestroy, OnInit} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
@@ -26,7 +26,7 @@ import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
     styleUrl: './mobile-discovery.component.scss',
     host: {'(scroll)': 'rememberScroll()'},
 })
-export class MobileDiscoveryComponent implements OnInit, OnDestroy {
+export class MobileDiscoveryComponent implements OnInit {
 
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
@@ -52,13 +52,11 @@ export class MobileDiscoveryComponent implements OnInit, OnDestroy {
   emptyDiscoveryJobRowCount = 5;
   discoveryProgressValue: number | null | undefined;
 
-  private discoveryStatusSubscription: Subscription | undefined;
-  private refreshRequestSubscription: Subscription | undefined;
   private discoveryJobsSubscription: Subscription | undefined;
   private restoredOffset: number | undefined;
 
   ngOnInit(): void {
-    this.discoveryStatusSubscription = this.libraryDiscoveryService.observeDiscoveryStatus().subscribe({
+    this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: discoveryStatus => {
         this.discoveryStatus = discoveryStatus;
         const value = discoveryStatus?.progress?.discoveryProgress?.value;
@@ -75,7 +73,7 @@ export class MobileDiscoveryComponent implements OnInit, OnDestroy {
       },
       error: () => this.discoveryStatusLoadingState = LoadingState.ERROR
     });
-    this.refreshRequestSubscription = this.libraryService.observeRefreshRequest().subscribe(() => {
+    this.libraryService.observeRefreshRequest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.changePage(this.pageToLoad?.pageIndex ?? 0, true);
     });
     this.discoveryJobsLoadingState = LoadingState.LOADING;
@@ -89,12 +87,6 @@ export class MobileDiscoveryComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    this.discoveryStatusSubscription?.unsubscribe();
-    this.refreshRequestSubscription?.unsubscribe();
-    this.discoveryJobsSubscription?.unsubscribe();
-  }
-
   protected rememberScroll(): void {
     this.scrollRestoration.saveOffset(this.scroller.scrollTop);
   }
@@ -102,7 +94,7 @@ export class MobileDiscoveryComponent implements OnInit, OnDestroy {
   private loadDiscoveryJobs(pageIndex = 0, pageSize = 5) {
     this.pageToLoad = {pageIndex, pageSize, totalPages: this.currentPage?.totalPages ?? 0};
     this.discoveryJobsSubscription?.unsubscribe();
-    this.discoveryJobsSubscription = this.libraryDiscoveryService.getDiscoveryJobs(pageIndex, pageSize).subscribe({
+    this.discoveryJobsSubscription = this.libraryDiscoveryService.getDiscoveryJobs(pageIndex, pageSize).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: discoveryJobPage => {
         this.discoveryJobs = discoveryJobPage.discoveryJobs;
         this.currentPage = this.pageToLoad = discoveryJobPage;

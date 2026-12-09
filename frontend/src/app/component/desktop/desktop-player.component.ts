@@ -1,6 +1,7 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {fromEvent, Subscription} from 'rxjs';
+import {fromEvent} from 'rxjs';
 import {CuePlaybackState, PlaybackService} from '../../service/playback.service';
 import {Playlist, Song} from '../../domain/library.model';
 import {LibraryService} from '../../service/library.service';
@@ -24,7 +25,7 @@ import {DesktopMenuIconComponent} from './common/desktop-menu-icon.component';
   templateUrl: './desktop-player.component.html',
   styleUrls: ['./desktop-player.component.scss']
 })
-export class DesktopPlayerComponent implements OnInit, OnDestroy {
+export class DesktopPlayerComponent implements OnInit {
 
   private static readonly KEYBOARD_SHORTCUT_IGNORED_ELEMENTS = new Set([
     'INPUT', 'LABEL', 'SELECT', 'TEXTAREA', 'BUTTON', 'FIELDSET', 'LEGEND', 'DATALIST', 'OUTPUT', 'OPTION', 'OPTGROUP',
@@ -37,6 +38,7 @@ export class DesktopPlayerComponent implements OnInit, OnDestroy {
   private readonly playlistService = inject(PlaylistService);
   private readonly notificationService = inject(NotificationService);
   private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
 
   song: Song | undefined;
   songTitle: string | undefined;
@@ -58,31 +60,34 @@ export class DesktopPlayerComponent implements OnInit, OnDestroy {
   isLikedSong = false;
   topPlaylists: Playlist[] = [];
 
-  private subscriptions: Subscription[] = [];
-
   get isTopTrack(): boolean {
     return !!this.song && this.libraryService.isTopTrack(this.song);
   }
 
   ngOnInit(): void {
-    this.subscriptions.push(this.playbackService.observeCurrentSong()
-      .subscribe(song => this.handleSongSwitch(song)));
-    this.subscriptions.push(this.playbackService.observePlaybackEvent()
-      .subscribe(playbackEvent => this.handlePlaybackEvent(playbackEvent)));
-    this.subscriptions.push(this.playbackService.observeCuePlaybackState()
-      .subscribe(cuePlaybackState => this.handleCuePlaybackState(cuePlaybackState)));
-    this.subscriptions.push(this.playbackService.observeQueue()
+    this.playbackService.observeCurrentSong()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(song => this.handleSongSwitch(song));
+    this.playbackService.observePlaybackEvent()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(playbackEvent => this.handlePlaybackEvent(playbackEvent));
+    this.playbackService.observeCuePlaybackState()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(cuePlaybackState => this.handleCuePlaybackState(cuePlaybackState));
+    this.playbackService.observeQueue()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(queue => {
         this.queue = queue;
         this.hasPreviousSong = this.playbackService.hasPreviousSong() || this.queue.length > 0;
         this.hasNextSong = this.playbackService.hasNextSong();
-      }));
-    this.subscriptions.push(this.playbackService.observeMode()
+      });
+    this.playbackService.observeMode()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.hasPreviousSong = this.playbackService.hasPreviousSong() || this.queue.length > 0;
         this.hasNextSong = this.playbackService.hasNextSong();
-      }));
-    this.subscriptions.push(fromEvent<KeyboardEvent>(window.document.body, 'keydown').subscribe(event => {
+      });
+    fromEvent<KeyboardEvent>(window.document.body, 'keydown').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
       if (!this.shouldHandleKeyboardShortcut()) {
         return;
       }
@@ -102,19 +107,17 @@ export class DesktopPlayerComponent implements OnInit, OnDestroy {
       } else if (event.key === 'Escape' && !this.hasOpenKeyboardDismissibleOverlay()) {
         this.playbackService.clearCueAndLoop();
       }
-    }));
-    this.subscriptions.push(this.playlistService.observeLikePlaylist()
-      .subscribe(() => this.refreshLikeState()));
-    this.subscriptions.push(this.playlistService.observePlaylists()
-      .subscribe(() => this.topPlaylists = this.playlistService.getTopPlaylists(PlaylistDto.Type.NORMAL)));
+    });
+    this.playlistService.observeLikePlaylist()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshLikeState());
+    this.playlistService.observePlaylists()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.topPlaylists = this.playlistService.getTopPlaylists(PlaylistDto.Type.NORMAL));
   }
 
   private refreshLikeState() {
     this.isLikedSong = !this.song || this.playlistService.isLikedSong(this.song.id);
-  }
-
-  ngOnDestroy(): void {
-    this.subscriptions.forEach(next => next.unsubscribe());
   }
 
   switchToPreviousSong() {

@@ -1,4 +1,5 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule} from '@ngx-translate/core';
 import {CommonModule} from '@angular/common';
 import {DiscoveryJobDetailsDto, DiscoveryJobDto, DiscoveryType, LogMessageDto, SongDto} from '../../../../domain/library.dto';
@@ -22,11 +23,12 @@ import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
     templateUrl: './mobile-discovery-job.component.html',
     styleUrl: './mobile-discovery-job.component.scss'
 })
-export class MobileDiscoveryJobComponent implements OnInit, OnDestroy {
+export class MobileDiscoveryJobComponent implements OnInit {
 
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   DiscoveryJobStatus = DiscoveryJobDto.Status;
   DiscoveryType = DiscoveryType;
@@ -44,18 +46,14 @@ export class MobileDiscoveryJobComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.refreshSubscription = this.libraryService.observeRefreshRequest()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.loadDiscoveryJob());
     this.loadDiscoveryJob();
   }
 
-  ngOnDestroy(): void {
-    this.discoveryJobSubscription?.unsubscribe();
-    this.refreshSubscription?.unsubscribe();
-  }
-
   private loadDiscoveryJob() {
     this.discoveryJobSubscription?.unsubscribe();
-    this.discoveryJobSubscription = this.libraryDiscoveryService.getDiscoveryJobDetails(this.discoveryJobId).subscribe({
+    this.discoveryJobSubscription = this.libraryDiscoveryService.getDiscoveryJobDetails(this.discoveryJobId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: details => {
         this.discoveryJobDetails = details;
         this.exception = LogMessageDto.extractException(details.discoveryJob.logMessage);

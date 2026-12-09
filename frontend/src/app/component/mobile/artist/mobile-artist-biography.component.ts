@@ -1,7 +1,8 @@
 import {
-  Component, ElementRef, EventEmitter, HostListener, inject, Input, NgZone, OnChanges, OnDestroy,
+  Component, DestroyRef, ElementRef, EventEmitter, HostListener, inject, Input, NgZone, OnChanges, OnDestroy,
   Output, SimpleChanges, ViewChild
 } from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
@@ -39,6 +40,7 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   private readonly countryService = inject(CountryService);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ngZone = inject(NgZone);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly overlays = inject(MobileOverlayService);
 
   @Input({required: true}) artistId!: string;
@@ -107,7 +109,7 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
     this.biographyCanExpand = false;
     this.biographyExpanded = false;
     this.similarArtistsExpanded = false;
-    this.biographySubscription = this.libraryService.getArtistBiography(this.artistId).subscribe({
+    this.biographySubscription = this.libraryService.getArtistBiography(this.artistId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: biography => {
         this.biography = biography;
         this.countryFlagCode = this.countryService.getFlagCode(biography.artist.discoveryData?.effectiveCountryCode);
@@ -126,7 +128,6 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.biographySubscription?.unsubscribe();
     this.imageResizeObserver?.disconnect();
     this.textResizeObserver?.disconnect();
   }

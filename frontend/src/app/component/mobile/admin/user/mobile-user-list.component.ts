@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, OnDestroy, OnInit} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
@@ -21,7 +21,7 @@ import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
   styleUrl: './mobile-user-list.component.scss',
   host: {'(scroll)': 'rememberScroll()'},
 })
-export class MobileUserListComponent implements OnInit, OnDestroy {
+export class MobileUserListComponent implements OnInit {
 
   protected readonly authenticationService = inject(AuthenticationService);
   private readonly userService = inject(UserService);
@@ -59,10 +59,6 @@ export class MobileUserListComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    this.pageSubscription?.unsubscribe();
-  }
-
   protected rememberScroll(): void {
     this.scrollRestoration.saveOffset(this.scroller.scrollTop);
   }
@@ -70,7 +66,7 @@ export class MobileUserListComponent implements OnInit, OnDestroy {
   private loadPage(pageIndex: number, scrollOffset = 0): void {
     this.loadingState = LoadingState.LOADING;
     this.pageSubscription?.unsubscribe();
-    this.pageSubscription = this.userService.getAllUsers(pageIndex, 5).subscribe({
+    this.pageSubscription = this.userService.getAllUsers(pageIndex, 5).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: userPage => {
         if (pageIndex > 0 && pageIndex >= userPage.totalPages) {
           this.changePage(Math.max(0, userPage.totalPages - 1), true);

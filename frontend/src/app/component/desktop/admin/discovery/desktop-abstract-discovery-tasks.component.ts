@@ -1,4 +1,5 @@
-import {Directive, ElementRef, inject, OnDestroy, OnInit, Type, ViewChild} from '@angular/core';
+import {Directive, DestroyRef, ElementRef, inject, OnInit, Type, ViewChild} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {CommonModule} from '@angular/common';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {NgbActiveModal, NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle, NgbModal} from '@ng-bootstrap/ng-bootstrap';
@@ -71,7 +72,7 @@ export const DESKTOP_DISCOVERY_TASKS_IMPORTS = [
 ];
 
 @Directive()
-export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit, OnDestroy {
+export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit {
 
   readonly activeModal = inject(NgbActiveModal);
 
@@ -80,6 +81,7 @@ export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit, 
 
   private readonly libraryService = inject(LibraryService);
   private readonly translateService = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly LoadingState = LoadingState;
   readonly TaskStatus = DiscoveryTaskDto.Status;
@@ -104,28 +106,17 @@ export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit, 
   private pageToLoad: PageDto | undefined;
   private resetScrollOnLoad = false;
   private tasksSubscription: Subscription | undefined;
-  private refreshSubscription: Subscription | undefined;
-  private statusSubscription: Subscription | undefined;
-  private startSubscription: Subscription | undefined;
   private durationSubscription: Subscription | undefined;
 
   ngOnInit(): void {
-    this.statusSubscription = this.libraryDiscoveryService.observeDiscoveryStatus().subscribe(discoveryStatus => {
+    this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(discoveryStatus => {
       this.discoveryEnabled = discoveryStatus?.discoveryEnabled !== false;
       this.discoveryRunning = !!discoveryStatus?.progress;
     });
-    this.refreshSubscription = this.libraryService.observeRefreshRequest().subscribe(() => {
+    this.libraryService.observeRefreshRequest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.loadPage(this.pageToLoad?.pageIndex ?? 0, this.pageToLoad?.pageSize ?? 30, false);
     });
     this.loadPage();
-  }
-
-  ngOnDestroy(): void {
-    this.tasksSubscription?.unsubscribe();
-    this.refreshSubscription?.unsubscribe();
-    this.statusSubscription?.unsubscribe();
-    this.startSubscription?.unsubscribe();
-    this.durationSubscription?.unsubscribe();
   }
 
   protected abstract loadTasks(pageIndex: number, pageSize: number): Observable<DiscoveryTaskPageDto>;
@@ -137,7 +128,7 @@ export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit, 
       this.loadingState = LoadingState.LOADING;
     }
     this.tasksSubscription?.unsubscribe();
-    this.tasksSubscription = this.loadTasks(pageIndex, pageSize).subscribe({
+    this.tasksSubscription = this.loadTasks(pageIndex, pageSize).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.discoveryTasks = page.discoveryTasks.map(task => new DiscoveryTaskRow(task, this.translateService));
         this.scheduleDurationUpdate();
@@ -160,7 +151,7 @@ export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit, 
       .map(task => ({task, initialDuration: task.duration}));
     if (startedTasks.length > 0) {
       const receivedAt = performance.now();
-      this.durationSubscription = interval(1000).subscribe(() => {
+      this.durationSubscription = interval(1000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
         const elapsedSeconds = Math.floor((performance.now() - receivedAt) / 1000);
         for (const {task, initialDuration} of startedTasks) {
           if (initialDuration !== undefined) {
@@ -183,8 +174,9 @@ export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit, 
       return;
     }
     this.startingDiscovery = true;
-    this.startSubscription = defer(() => this.startDiscoveryJob()).pipe(
-      finalize(() => this.startingDiscovery = false)
+    defer(() => this.startDiscoveryJob()).pipe(
+      finalize(() => this.startingDiscovery = false),
+      takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       error: () => undefined
     });

@@ -1,4 +1,5 @@
-import {Component, ElementRef, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, DestroyRef, ElementRef, inject, OnInit, ViewChild} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Subscription} from 'rxjs';
 import {Artist, ArtistSongs, Genre, PlaylistSongs, Song} from '../../../domain/library.model';
 import {AlbumSortingOrder, LibraryService} from '../../../service/library.service';
@@ -36,7 +37,7 @@ import {DesktopArtistEditComponent} from '../admin/desktop-artist-edit.component
   templateUrl: './desktop-album-list.component.html',
   styleUrls: ['./desktop-album-list.component.scss']
 })
-export class DesktopAlbumListComponent implements OnInit, OnDestroy {
+export class DesktopAlbumListComponent implements OnInit {
 
   private readonly libraryService = inject(LibraryService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
@@ -46,6 +47,7 @@ export class DesktopAlbumListComponent implements OnInit, OnDestroy {
   private readonly translateService = inject(TranslateService);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
 
   LoadingState = LoadingState;
   AlbumSortingOrder = AlbumSortingOrder;
@@ -68,18 +70,19 @@ export class DesktopAlbumListComponent implements OnInit, OnDestroy {
 
   private likePlaylist: PlaylistSongs | undefined;
   private artistSongsSubscription: Subscription | undefined;
-  private subscriptions: Subscription[] = [];
 
   ngOnInit(): void {
-    this.subscriptions.push(this.libraryDiscoveryService.observeDiscoveryStatus().subscribe(discoveryStatus =>
-      this.discoveryEnabled = discoveryStatus?.discoveryEnabled !== false));
-    this.subscriptions.push(this.libraryService.observeRefreshRequest()
+    this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(discoveryStatus =>
+      this.discoveryEnabled = discoveryStatus?.discoveryEnabled !== false);
+    this.libraryService.observeRefreshRequest()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         if (this.libraryService.selectedArtist) {
           this.loadArtistSongs(this.libraryService.selectedArtist, true);
         }
-      }));
-    this.subscriptions.push(this.libraryService.observeSelectedArtist()
+      });
+    this.libraryService.observeSelectedArtist()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(artist => {
         if (artist) {
           if (this.artistSongs) {
@@ -87,14 +90,16 @@ export class DesktopAlbumListComponent implements OnInit, OnDestroy {
           }
           this.loadArtistSongs(artist);
         }
-      }));
-    this.subscriptions.push(this.libraryService.observeArtists()
+      });
+    this.libraryService.observeArtists()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(artists => {
         if (artists.length == 0) {
           this.loadingState = LoadingState.EMPTY;
         }
-      }));
-    this.subscriptions.push(this.libraryService.observeSongPlaybackRequest()
+      });
+    this.libraryService.observeSongPlaybackRequest()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(song => {
         if (this.artistSongs) {
           const songs = this.collectArtistSongs();
@@ -107,19 +112,19 @@ export class DesktopAlbumListComponent implements OnInit, OnDestroy {
           }
           this.playbackService.switchQueue(songs, index);
         }
-      }));
-    this.subscriptions.push(this.playlistService.observeLikePlaylist().subscribe(likePlaylist => {
+      });
+    this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(likePlaylist => {
       this.likePlaylist = likePlaylist;
       this.countLikes();
-    }));
-    this.subscriptions.push(this.libraryService.observeAlbumSortingOrder().subscribe(sortingOrder => {
+    });
+    this.libraryService.observeAlbumSortingOrder().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(sortingOrder => {
       const oldSortingOrder = this.sortingOrder;
       this.sortingOrder = sortingOrder;
       if (oldSortingOrder) {
         // Avoid scrolling to top on initial observation.
         this.scrollerElement.nativeElement.scrollTop = 0;
       }
-    }));
+    });
   }
 
   private collectArtistSongs(): Song[] {
@@ -138,11 +143,6 @@ export class DesktopAlbumListComponent implements OnInit, OnDestroy {
     this.likedAndTopTrackCount = new Set([...likedSongs, ...topSongs].map(song => song.id)).size;
   }
 
-  ngOnDestroy(): void {
-    this.artistSongsSubscription?.unsubscribe();
-    this.subscriptions.forEach(next => next.unsubscribe());
-  }
-
   trackByIndex(index: number) {
     return index;
   }
@@ -155,6 +155,7 @@ export class DesktopAlbumListComponent implements OnInit, OnDestroy {
       this.artistSongsSubscription.unsubscribe();
     }
     this.artistSongsSubscription = this.libraryService.getArtistSongs(artist.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: artistSongs => {
           this.albumCount = 0;

@@ -1,4 +1,4 @@
-import {afterNextRender, Component, DestroyRef, effect, ElementRef, inject, Injector, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, effect, ElementRef, inject, Injector, OnInit, signal, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, ParamMap, Router} from '@angular/router';
 import {
@@ -55,7 +55,7 @@ import {MobileBackHeaderComponent} from '../mobile-back-header.component';
   templateUrl: './mobile-log.component.html',
   styleUrl: './mobile-log.component.scss'
 })
-export class MobileLogComponent implements OnInit, OnDestroy {
+export class MobileLogComponent implements OnInit {
 
   private readonly logService = inject(LogService);
   private readonly route = inject(ActivatedRoute);
@@ -131,17 +131,13 @@ export class MobileLogComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    this.pageSubscription?.unsubscribe();
-  }
-
   private loadPage(pageIndex: number, pageSize = 30, scrollOffset = 0): void {
     this.pageLoaded.set(false);
     this.pageSubscription?.unsubscribe();
     this.pageSubscription = this.logService.getLog(
       this.minLevel,
       pageIndex, pageSize
-    ).subscribe({
+    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.logs = page.logMessages.map(next => new LogWithException(next));
         this.page = page;

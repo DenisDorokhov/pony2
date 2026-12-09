@@ -1,4 +1,5 @@
-import {Component, inject, OnDestroy, OnInit, signal} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {CommonModule, Location} from '@angular/common';
 import {TranslateModule} from '@ngx-translate/core';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
@@ -21,11 +22,12 @@ import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
   templateUrl: './mobile-discovery-task.component.html',
   styleUrl: './mobile-discovery-task.component.scss'
 })
-export class MobileDiscoveryTaskComponent implements OnInit, OnDestroy {
+export class MobileDiscoveryTaskComponent implements OnInit {
 
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly location = inject(Location);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly backState = this.readBackState();
 
@@ -43,13 +45,9 @@ export class MobileDiscoveryTaskComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.refreshSubscription = this.libraryService.observeRefreshRequest()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.loadTask());
     this.loadTask();
-  }
-
-  ngOnDestroy(): void {
-    this.taskSubscription?.unsubscribe();
-    this.refreshSubscription?.unsubscribe();
   }
 
   private readBackState(): {taskListOffset: number} | undefined {
@@ -59,7 +57,7 @@ export class MobileDiscoveryTaskComponent implements OnInit, OnDestroy {
 
   private loadTask() {
     this.taskSubscription?.unsubscribe();
-    this.taskSubscription = this.libraryDiscoveryService.getDiscoveryTask(this.discoveryTaskId).subscribe({
+    this.taskSubscription = this.libraryDiscoveryService.getDiscoveryTask(this.discoveryTaskId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: task => {
         this.discoveryTask.set(task);
         this.loadingState = LoadingState.LOADED;

@@ -1,4 +1,5 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule} from '@ngx-translate/core';
 import {LoadingIndicatorComponent} from '../../../common/loading-indicator.component';
@@ -24,13 +25,14 @@ import {DesktopAllDiscoveryTasksComponent} from './desktop-all-discovery-tasks.c
     templateUrl: './desktop-discovery.component.html',
     styleUrls: ['./desktop-discovery.component.scss']
 })
-export class DesktopDiscoveryComponent implements OnInit, OnDestroy {
+export class DesktopDiscoveryComponent implements OnInit {
 
   readonly activeModal = inject(NgbActiveModal);
 
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
 
   LoadingState = LoadingState;
   Step = DiscoveryProgressDto.Step;
@@ -47,12 +49,10 @@ export class DesktopDiscoveryComponent implements OnInit, OnDestroy {
   emptyDiscoveryJobRowCount = 5;
   discoveryProgressValue: number | null | undefined;
 
-  private discoveryStatusSubscription: Subscription | undefined;
-  private refreshRequestSubscription: Subscription | undefined;
   private discoveryJobsSubscription: Subscription | undefined;
 
   ngOnInit(): void {
-    this.discoveryStatusSubscription = this.libraryDiscoveryService.observeDiscoveryStatus().subscribe({
+    this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: discoveryStatus => {
         this.discoveryStatus = discoveryStatus;
         const value = discoveryStatus?.progress?.discoveryProgress?.value;
@@ -69,7 +69,7 @@ export class DesktopDiscoveryComponent implements OnInit, OnDestroy {
       },
       error: () => this.discoveryStatusLoadingState = LoadingState.ERROR
     });
-    this.refreshRequestSubscription = this.libraryService.observeRefreshRequest().subscribe(() => {
+    this.libraryService.observeRefreshRequest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.loadDiscoveryJobs(this.pageToLoad?.pageIndex ?? 0, this.pageToLoad?.pageSize ?? 5);
     });
     this.libraryDiscoveryService.updateAndScheduleDiscoveryStatusUpdate();
@@ -77,16 +77,10 @@ export class DesktopDiscoveryComponent implements OnInit, OnDestroy {
     this.loadDiscoveryJobs();
   }
 
-  ngOnDestroy(): void {
-    this.discoveryStatusSubscription?.unsubscribe();
-    this.refreshRequestSubscription?.unsubscribe();
-    this.discoveryJobsSubscription?.unsubscribe();
-  }
-
   private loadDiscoveryJobs(pageIndex = 0, pageSize = 5) {
     this.pageToLoad = {pageIndex, pageSize, totalPages: this.currentPage?.totalPages ?? 0};
     this.discoveryJobsSubscription?.unsubscribe();
-    this.discoveryJobsSubscription = this.libraryDiscoveryService.getDiscoveryJobs(pageIndex, pageSize).subscribe({
+    this.discoveryJobsSubscription = this.libraryDiscoveryService.getDiscoveryJobs(pageIndex, pageSize).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: discoveryJobPage => {
         this.discoveryJobs = discoveryJobPage.discoveryJobs;
         this.currentPage = this.pageToLoad = discoveryJobPage;

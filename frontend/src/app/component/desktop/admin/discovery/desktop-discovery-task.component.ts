@@ -1,4 +1,5 @@
-import {Component, inject, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, Input, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {CommonModule} from '@angular/common';
 import {TranslateModule} from '@ngx-translate/core';
 import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
@@ -27,13 +28,14 @@ const JSON_DETAILS_MAX_LENGTH = 20_000;
   templateUrl: './desktop-discovery-task.component.html',
   styleUrls: ['./desktop-discovery-task.component.scss']
 })
-export class DesktopDiscoveryTaskComponent implements OnInit, OnDestroy {
+export class DesktopDiscoveryTaskComponent implements OnInit {
 
   readonly activeModal = inject(NgbActiveModal);
 
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly LoadingState = LoadingState;
   readonly TaskStatus = DiscoveryTaskDto.Status;
@@ -60,18 +62,14 @@ export class DesktopDiscoveryTaskComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.refreshSubscription = this.libraryService.observeRefreshRequest()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.loadTask());
     this.loadTask();
   }
 
-  ngOnDestroy(): void {
-    this.taskSubscription?.unsubscribe();
-    this.refreshSubscription?.unsubscribe();
-  }
-
   private loadTask() {
     this.taskSubscription?.unsubscribe();
-    this.taskSubscription = this.libraryDiscoveryService.getDiscoveryTask(this.discoveryTaskId).subscribe({
+    this.taskSubscription = this.libraryDiscoveryService.getDiscoveryTask(this.discoveryTaskId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: task => {
         this.discoveryTask = task;
         this.resultPreview = this.createJsonPreview(task.result);

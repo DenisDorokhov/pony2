@@ -1,4 +1,5 @@
-import {afterNextRender, Component, inject, Injector, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, inject, Injector, OnInit, ViewChild} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {
   NgbActiveModal,
@@ -10,7 +11,6 @@ import {
   NgbModal
 } from '@ng-bootstrap/ng-bootstrap';
 import {PlaylistService} from '../../../service/playlist.service';
-import {Subscription} from 'rxjs';
 import {Genre, Playlist, PlaylistSong, PlaylistSongs, Song} from '../../../domain/library.model';
 import {DesktopPlaylistEditComponent} from './desktop-playlist-edit.component';
 import {FormsModule} from '@angular/forms';
@@ -36,7 +36,7 @@ import {UnknownGenrePipe} from '../../common/unknown-genre.pipe';
   templateUrl: './desktop-playlist.component.html',
   styleUrls: ['./desktop-playlist.component.scss']
 })
-export class DesktopPlaylistComponent implements OnInit, OnDestroy {
+export class DesktopPlaylistComponent implements OnInit {
 
   readonly activeModal = inject(NgbActiveModal);
 
@@ -47,6 +47,7 @@ export class DesktopPlaylistComponent implements OnInit, OnDestroy {
   private readonly libraryService = inject(LibraryService);
   private readonly modal = inject(NgbModal);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly LoadingState = LoadingState;
   readonly PlaylistDto = PlaylistDto;
@@ -70,15 +71,9 @@ export class DesktopPlaylistComponent implements OnInit, OnDestroy {
 
   @ViewChild(CdkVirtualScrollViewport) viewPort!: CdkVirtualScrollViewport;
 
-  private subscriptions: Subscription[] = [];
-
-  ngOnDestroy(): void {
-    this.subscriptions.forEach(subscription => subscription.unsubscribe());
-  }
-
   ngOnInit(): void {
     this.dragEnabled = !isMobileBrowser();
-    this.subscriptions.push(this.playlistService.observePlaylists().subscribe(playlists => {
+    this.playlistService.observePlaylists().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(playlists => {
       this.playlists = playlists;
       const oldSelectedPlaylist = this.selectedPlaylist;
       const foundPlaylists = this.playlistService.getTopPlaylists()
@@ -89,13 +84,14 @@ export class DesktopPlaylistComponent implements OnInit, OnDestroy {
         this.selectedPlaylist = foundPlaylists[0];
       }
       this.loadSongs(!this.selectedPlaylist || this.selectedPlaylist.id !== oldSelectedPlaylist?.id);
-    }));
-    this.subscriptions.push(this.playbackService.observePlaybackEvent()
-      .subscribe(playbackEvent => this.lastPlaybackEvent = playbackEvent));
-    this.subscriptions.push(this.libraryService.observeGenres().subscribe(genres => {
+    });
+    this.playbackService.observePlaybackEvent()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(playbackEvent => this.lastPlaybackEvent = playbackEvent);
+    this.libraryService.observeGenres().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(genres => {
       this.genres = genres;
       this.selectedGenre = this.genres.filter(genre => genre.id === this.selectedGenre?.id)[0];
-    }));
+    });
   }
 
   private loadSongs(primaryLoading = true) {

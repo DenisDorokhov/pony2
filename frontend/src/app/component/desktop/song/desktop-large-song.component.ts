@@ -1,4 +1,5 @@
-import {Component, EventEmitter, inject, Input, OnDestroy, OnInit, Output} from '@angular/core';
+import {Component, DestroyRef, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../common/unknown-song.pipe';
@@ -16,7 +17,6 @@ import {
   NgbModal
 } from '@ng-bootstrap/ng-bootstrap';
 import {PlaylistService} from '../../../service/playlist.service';
-import {Subscription} from 'rxjs';
 import {NotificationService} from '../../../service/notification.service';
 import {PlaybackService} from '../../../service/playback.service';
 import {PlaylistDto} from '../../../domain/library.dto';
@@ -46,7 +46,7 @@ import {DesktopSelectableButtonDirective} from '../common/desktop-selectable-but
   templateUrl: './desktop-large-song.component.html',
   styleUrls: ['./desktop-large-song.component.scss']
 })
-export class DesktopLargeSongComponent implements OnInit, OnDestroy {
+export class DesktopLargeSongComponent implements OnInit {
 
   private readonly playlistService = inject(PlaylistService);
   private readonly notificationService = inject(NotificationService);
@@ -54,6 +54,7 @@ export class DesktopLargeSongComponent implements OnInit, OnDestroy {
   private readonly playbackService = inject(PlaybackService);
   private readonly libraryService = inject(LibraryService);
   private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
 
   static readonly HEIGHT = 76;
 
@@ -104,19 +105,17 @@ export class DesktopLargeSongComponent implements OnInit, OnDestroy {
   topPlaylists: Playlist[] = [];
 
   private _song!: Song;
-  private subscriptions: Subscription[] = [];
 
   ngOnInit(): void {
-    this.subscriptions.push(this.playbackService.observePlaybackEvent()
-      .subscribe(playbackEvent => this.playbackState = playbackEvent.state));
-    this.subscriptions.push(this.playlistService.observeLikePlaylist()
-      .subscribe(() => this.refreshLikeState()));
-    this.subscriptions.push(this.playlistService.observePlaylists()
-      .subscribe(() => this.topPlaylists = this.playlistService.getTopPlaylists(PlaylistDto.Type.NORMAL)));
-  }
-
-  ngOnDestroy(): void {
-    this.subscriptions.forEach(next => next.unsubscribe());
+    this.playbackService.observePlaybackEvent()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(playbackEvent => this.playbackState = playbackEvent.state);
+    this.playlistService.observeLikePlaylist()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshLikeState());
+    this.playlistService.observePlaylists()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.topPlaylists = this.playlistService.getTopPlaylists(PlaylistDto.Type.NORMAL));
   }
 
   private refreshLikeState() {

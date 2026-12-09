@@ -1,4 +1,5 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {NgbActiveModal, NgbDropdownModule} from '@ng-bootstrap/ng-bootstrap';
 import {PlaybackHistory, PlaybackHistorySong, Song} from '../../domain/library.model';
@@ -12,7 +13,6 @@ import {NoContentIndicatorComponent} from '../common/no-content-indicator.compon
 import {LibraryService} from '../../service/library.service';
 import {PlaybackEvent} from '../../service/audio-player.service';
 import {PlaybackService} from '../../service/playback.service';
-import {Subscription} from 'rxjs';
 import {formatTimeDifference} from '../../utils/format.utils';
 
 @Component({
@@ -32,7 +32,7 @@ import {formatTimeDifference} from '../../utils/format.utils';
   templateUrl: './desktop-history.component.html',
   styleUrls: ['./desktop-history.component.scss']
 })
-export class DesktopHistoryComponent implements OnInit, OnDestroy {
+export class DesktopHistoryComponent implements OnInit {
 
   readonly activeModal = inject(NgbActiveModal);
 
@@ -40,6 +40,7 @@ export class DesktopHistoryComponent implements OnInit, OnDestroy {
   private readonly libraryService = inject(LibraryService);
   private readonly playbackService = inject(PlaybackService);
   private readonly translateService = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly LoadingState = LoadingState;
 
@@ -51,12 +52,6 @@ export class DesktopHistoryComponent implements OnInit, OnDestroy {
   selectedIndex = -1;
   lastPlaybackEvent: PlaybackEvent | undefined;
 
-  private subscriptions: Subscription[] = [];
-
-  ngOnDestroy(): void {
-    this.subscriptions.forEach(subscription => subscription.unsubscribe());
-  }
-
   ngOnInit(): void {
     this.playbackHistoryService.getHistory().subscribe({
       next: playbackHistory => {
@@ -65,8 +60,9 @@ export class DesktopHistoryComponent implements OnInit, OnDestroy {
       },
       error: () => this.loadingState = LoadingState.ERROR
     });
-    this.subscriptions.push(this.playbackService.observePlaybackEvent()
-      .subscribe(playbackEvent => this.lastPlaybackEvent = playbackEvent));
+    this.playbackService.observePlaybackEvent()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(playbackEvent => this.lastPlaybackEvent = playbackEvent);
   }
 
   onSongDoubleClick(index: number) {

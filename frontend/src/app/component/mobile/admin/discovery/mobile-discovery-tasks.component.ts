@@ -1,4 +1,4 @@
-import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, input, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, input, OnInit, ViewChild} from '@angular/core';
 import {CommonModule, Location} from '@angular/common';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
@@ -78,7 +78,7 @@ export type DiscoveryTaskLoader = (result: DiscoveryTaskResultFilter | undefined
   templateUrl: './mobile-discovery-tasks.component.html',
   styleUrl: './mobile-discovery-tasks.component.scss',
 })
-export class MobileDiscoveryTasksComponent implements OnInit, OnDestroy {
+export class MobileDiscoveryTasksComponent implements OnInit {
 
   readonly loadTasks = input.required<DiscoveryTaskLoader>();
   readonly startDiscoveryJob = input.required<() => Observable<DiscoveryStatusDto>>();
@@ -116,19 +116,16 @@ export class MobileDiscoveryTasksComponent implements OnInit, OnDestroy {
   private resetScrollOnLoad = false;
   private restoredOffset: number | undefined;
   private tasksSubscription: Subscription | undefined;
-  private refreshSubscription: Subscription | undefined;
-  private statusSubscription: Subscription | undefined;
-  private startSubscription: Subscription | undefined;
   private durationSubscription: Subscription | undefined;
 
   ngOnInit(): void {
     const state = this.location.getState() as {taskListOffset?: number} | null;
     let initialOffset = state?.taskListOffset;
-    this.statusSubscription = this.libraryDiscoveryService.observeDiscoveryStatus().subscribe(discoveryStatus => {
+    this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(discoveryStatus => {
       this.discoveryEnabled = discoveryStatus?.discoveryEnabled;
       this.discoveryRunning = !!discoveryStatus?.progress;
     });
-    this.refreshSubscription = this.libraryService.observeRefreshRequest().subscribe(() => {
+    this.libraryService.observeRefreshRequest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.loadPage(this.pageToLoad?.pageIndex ?? 0, this.pageToLoad?.pageSize ?? 30, false);
     });
     this.route.queryParamMap.pipe(
@@ -150,14 +147,6 @@ export class MobileDiscoveryTasksComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    this.tasksSubscription?.unsubscribe();
-    this.refreshSubscription?.unsubscribe();
-    this.statusSubscription?.unsubscribe();
-    this.startSubscription?.unsubscribe();
-    this.durationSubscription?.unsubscribe();
-  }
-
   private loadPage(pageIndex = 0, pageSize = 30, resetScroll = true) {
     this.pageToLoad = {pageIndex, pageSize, totalPages: this.page?.totalPages ?? 0};
     this.resetScrollOnLoad = this.resetScrollOnLoad || resetScroll;
@@ -166,7 +155,7 @@ export class MobileDiscoveryTasksComponent implements OnInit, OnDestroy {
     }
     this.tasksSubscription?.unsubscribe();
     const loadTasks = this.loadTasks();
-    this.tasksSubscription = loadTasks(this.taskResult, this.taskType, pageIndex, pageSize).subscribe({
+    this.tasksSubscription = loadTasks(this.taskResult, this.taskType, pageIndex, pageSize).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.discoveryTasks = page.discoveryTasks.map(task => new DiscoveryTaskRow(task, this.translateService));
         this.scheduleDurationUpdate();
@@ -193,7 +182,7 @@ export class MobileDiscoveryTasksComponent implements OnInit, OnDestroy {
       .map(task => ({task, initialDuration: task.duration}));
     if (startedTasks.length > 0) {
       const receivedAt = performance.now();
-      this.durationSubscription = interval(1000).subscribe(() => {
+      this.durationSubscription = interval(1000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
         const elapsedSeconds = Math.floor((performance.now() - receivedAt) / 1000);
         for (const {task, initialDuration} of startedTasks) {
           if (initialDuration !== undefined) {
@@ -214,8 +203,9 @@ export class MobileDiscoveryTasksComponent implements OnInit, OnDestroy {
       return;
     }
     this.startingDiscovery = true;
-    this.startSubscription = defer(this.startDiscoveryJob()).pipe(
-      finalize(() => this.startingDiscovery = false)
+    defer(this.startDiscoveryJob()).pipe(
+      finalize(() => this.startingDiscovery = false),
+      takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       error: () => undefined
     });

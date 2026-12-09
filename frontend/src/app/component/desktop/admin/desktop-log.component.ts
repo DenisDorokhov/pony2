@@ -1,4 +1,5 @@
-import {Component, ElementRef, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, DestroyRef, ElementRef, inject, OnInit, ViewChild} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {
   NgbActiveModal,
   NgbDropdown,
@@ -45,11 +46,12 @@ class LogWithException implements LogMessageDto {
     templateUrl: './desktop-log.component.html',
     styleUrls: ['./desktop-log.component.scss']
 })
-export class DesktopLogComponent implements OnInit, OnDestroy {
+export class DesktopLogComponent implements OnInit {
 
   readonly activeModal = inject(NgbActiveModal);
 
   private readonly logService = inject(LogService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly LoadingState = LoadingState;
   readonly Level = LogMessageDto.Level;
@@ -70,16 +72,12 @@ export class DesktopLogComponent implements OnInit, OnDestroy {
     this.loadPage();
   }
 
-  ngOnDestroy(): void {
-    this.pageSubscription?.unsubscribe();
-  }
-
   private loadPage(pageIndex = 0, pageSize = 30) {
     this.pageSubscription?.unsubscribe();
     this.pageSubscription = this.logService.getLog(
       this.minLevel,
       pageIndex, pageSize
-    ).subscribe({
+    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.logs = page.logMessages.map(next => new LogWithException(next));
         this.page = page;

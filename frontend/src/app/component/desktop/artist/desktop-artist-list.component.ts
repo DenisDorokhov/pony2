@@ -2,17 +2,18 @@ import {
   afterNextRender,
   AfterViewInit,
   Component,
+  DestroyRef,
   ElementRef,
   inject,
   Injector,
-  OnDestroy,
   OnInit,
   QueryList,
   ViewChild,
   ViewChildren
 } from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationEnd, Router} from '@angular/router';
-import {filter, fromEvent, Subscription} from 'rxjs';
+import {filter, fromEvent} from 'rxjs';
 import {Artist, Genre} from '../../../domain/library.model';
 import {ArtistSortingOrder, LibraryService} from '../../../service/library.service';
 import {CountryService} from '../../../service/country.service';
@@ -64,7 +65,7 @@ export class NavigationItem {
   templateUrl: './desktop-artist-list.component.html',
   styleUrls: ['./desktop-artist-list.component.scss']
 })
-export class DesktopArtistListComponent implements OnInit, AfterViewInit, OnDestroy {
+export class DesktopArtistListComponent implements OnInit, AfterViewInit {
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -73,6 +74,7 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit, OnDest
   private readonly translateService = inject(TranslateService);
   private readonly installationService = inject(InstallationService);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly LoadingState = LoadingState;
   readonly ArtistSortingOrder = ArtistSortingOrder;
@@ -97,22 +99,20 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit, OnDest
   @ViewChild(NgbDropdown) filterDropdown!: NgbDropdown;
   @ViewChildren('navigationItemElement') navigationItemElements!: QueryList<ElementRef>;
 
-  private subscriptions: Subscription[] = [];
-
   constructor() {
     this.navigationItems = [this.allArtistsNavigationItem(), this.updatedArtistsNavigationItem()];
     this.selectedNavigationItem = this.navigationItems[0];
   }
 
   ngOnInit(): void {
-    this.subscriptions.push(this.libraryService.observeGenres().subscribe(genres => {
+    this.libraryService.observeGenres().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(genres => {
       // Move the unknown genre to the end of the list.
       this.genres = [...genres].sort((left, right) => Number(left.name == null) - Number(right.name == null));
       const oldSelectedNavigationItem = this.selectedNavigationItem;
       this.reloadNavigationItems();
       this.filterArtists(oldSelectedNavigationItem.id !== this.selectedNavigationItem.id);
-    }));
-    this.subscriptions.push(this.libraryService.observeArtists().subscribe(artists => {
+    });
+    this.libraryService.observeArtists().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(artists => {
       this.artists = artists;
       this.reloadGenreCounter();
       this.reloadCountryCounter();
@@ -126,21 +126,21 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit, OnDest
         this.libraryService.deselectSong();
       }
       this.selectArtistFromRoute(this.routeArtist);
-    }));
-    this.subscriptions.push(this.libraryService.observeSelectedArtist().subscribe(artist => {
+    });
+    this.libraryService.observeSelectedArtist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(artist => {
       const routeArtist = this.routeArtist;
       if (artist && routeArtist && artist.id !== routeArtist.id) {
         this.router.navigate(['/library/d/artist', artist.id]);
       }
-    }));
-    this.subscriptions.push(this.router.events.pipe(filter(event => event instanceof NavigationEnd))
+    });
+    this.router.events.pipe(filter(event => event instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         const routeArtist = this.routeArtist;
         if (!routeArtist || !Artist.equals(routeArtist, this.libraryService.selectedArtist)) {
           this.selectArtistFromRoute(routeArtist);
         }
-      }));
-    this.subscriptions.push(this.libraryService.observeArtistSortingOrder().subscribe(sortingOrder => {
+      });
+    this.libraryService.observeArtistSortingOrder().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(sortingOrder => {
       const oldSortingOrder = this.sortingOrder;
       this.sortingOrder = sortingOrder;
       // Avoid scrolling to top on initial observation.
@@ -151,40 +151,40 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit, OnDest
           this.scrollToSelectedArtist();
         }
       }
-    }));
-    this.subscriptions.push(this.libraryService.observeFilterByGenreRequest().subscribe(genre => {
+    });
+    this.libraryService.observeFilterByGenreRequest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(genre => {
       const navigationItems = this.navigationItems.filter(navigationItem => navigationItem.id === genre!.id);
       if (navigationItems.length > 0) {
         this.executeNavigationItem(navigationItems[0]);
       }
-    }));
-    this.subscriptions.push(this.libraryService.observeFilterByCountryRequest().subscribe(countryCode => {
+    });
+    this.libraryService.observeFilterByCountryRequest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(countryCode => {
       this.filterGenre = '';
       this.reloadNavigationItems();
       const navigationItem = this.navigationItems.find(item => item.countryCode === countryCode);
       if (navigationItem) {
         this.executeNavigationItem(navigationItem);
       }
-    }));
-    this.subscriptions.push(this.libraryService.observeScrollToArtistRequest().subscribe(artist => {
+    });
+    this.libraryService.observeScrollToArtistRequest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(artist => {
       this.scrollToArtist(artist);
       this.libraryService.finishScrollToArtist();
-    }));
-    this.subscriptions.push(this.libraryService.observeScrollToAlbumRequest().subscribe(album => {
+    });
+    this.libraryService.observeScrollToAlbumRequest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(album => {
       this.scrollToArtist(album.artist);
-    }));
-    this.subscriptions.push(this.libraryService.observeScrollToSongRequest().subscribe(request => {
+    });
+    this.libraryService.observeScrollToSongRequest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(request => {
       if (request.scrollToArtist) {
         this.scrollToArtist(request.song.album.artist);
       }
-    }));
-    this.subscriptions.push(fromEvent<KeyboardEvent>(window.document.body, 'keydown').subscribe(event => {
+    });
+    fromEvent<KeyboardEvent>(window.document.body, 'keydown').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
       if (event.ctrlKey && event.shiftKey && event.code === 'KeyG') {
         this.filterDropdown.open();
         this.filterInputElement.nativeElement.focus();
         event.preventDefault();
       }
-    }));
+    });
   }
 
   private get routeArtist(): Artist | undefined {
@@ -215,13 +215,9 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit, OnDest
   }
 
   ngAfterViewInit(): void {
-    this.subscriptions.push(fromEvent<FocusEvent>(this.filterInputElement.nativeElement, 'focus').subscribe(() => {
+    fromEvent<FocusEvent>(this.filterInputElement.nativeElement, 'focus').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       setTimeout(() => this.filterInputElement.nativeElement.select());
-    }));
-  }
-
-  ngOnDestroy(): void {
-    this.subscriptions.forEach(subscription => subscription.unsubscribe());
+    });
   }
 
   trackByArtist(_: number, artist: Artist) {
