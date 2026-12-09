@@ -1,7 +1,6 @@
 import {Component, inject} from '@angular/core';
-import {ActivatedRoute, Router} from '@angular/router';
+import {ActivatedRoute} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
-import {tap} from 'rxjs';
 import {LibraryDiscoveryService} from '../../../../service/library-discovery.service';
 import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
 import {DiscoveryTaskLoader, MobileDiscoveryTasksComponent} from './mobile-discovery-tasks.component';
@@ -16,7 +15,6 @@ import {DiscoveryTaskLoader, MobileDiscoveryTasksComponent} from './mobile-disco
 export class MobileAlbumDiscoveryTasksComponent {
 
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-  private readonly router = inject(Router);
 
   protected readonly albumId = inject(ActivatedRoute).snapshot.paramMap.get('albumId')!;
 
@@ -24,7 +22,5 @@ export class MobileAlbumDiscoveryTasksComponent {
     this.libraryDiscoveryService.getAlbumDiscoveryTasks(this.albumId, result, type, pageIndex, pageSize);
 
   protected readonly startDiscoveryJob = () =>
-    this.libraryDiscoveryService.startAlbumDiscoveryJob(this.albumId).pipe(
-      tap(() => this.router.navigate(['/library/m/settings/discovery'])),
-    );
+    this.libraryDiscoveryService.startAlbumDiscoveryJob(this.albumId);
 }

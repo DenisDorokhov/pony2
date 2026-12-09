@@ -207,6 +207,7 @@ export class MobileDiscoveryTasksComponent implements OnInit {
       finalize(() => this.startingDiscovery = false),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
+      next: () => this.router.navigate(['/library/m/settings/discovery']),
       error: () => undefined
     });
   }

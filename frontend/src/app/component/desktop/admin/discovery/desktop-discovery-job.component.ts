@@ -4,7 +4,7 @@ import {TranslateModule} from '@ngx-translate/core';
 import {CommonModule} from '@angular/common';
 import {AlbumDto, ArtistDto, DiscoveryJobDetailsDto, DiscoveryJobDto, DiscoveryType, GenreDto, LogMessageDto, SongDto} from '../../../../domain/library.dto';
 import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
-import {Subscription} from 'rxjs';
+import {Subscription, switchMap} from 'rxjs';
 import {LibraryDiscoveryService} from '../../../../service/library-discovery.service';
 import {LoadingState} from '../../../../domain/common.model';
 import {LoadingIndicatorComponent} from '../../../common/loading-indicator.component';
@@ -119,5 +119,9 @@ export class DesktopDiscoveryJobComponent implements OnInit {
   showTasks() {
     const modalRef = this.modal.open(DesktopJobDiscoveryTasksComponent, {size: 'xl'});
     (modalRef.componentInstance as DesktopJobDiscoveryTasksComponent).jobId = this.discoveryJobId;
+    modalRef.closed.pipe(
+      switchMap(() => modalRef.hidden),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.activeModal.close());
   }
 }

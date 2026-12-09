@@ -4,7 +4,7 @@ import {CommonModule} from '@angular/common';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {NgbActiveModal, NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {defer, interval, Observable, Subscription} from 'rxjs';
-import {finalize} from 'rxjs/operators';
+import {finalize, switchMap} from 'rxjs/operators';
 import {AlbumDto, ArtistDto, DiscoveryStatusDto, DiscoveryTaskDto, DiscoveryTaskPageDto, DiscoveryTaskResultFilter, DiscoveryTaskSummaryDto, DiscoveryTaskType, GenreDto, SongDto} from '../../../../domain/library.dto';
 import {Album, Artist} from '../../../../domain/library.model';
 import {PageDto} from '../../../../domain/common.dto';
@@ -178,11 +178,16 @@ export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit {
       finalize(() => this.startingDiscovery = false),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
+      next: () => this.onDiscoveryStarted(),
       error: () => undefined
     });
   }
 
   protected abstract startDiscoveryJob(): Observable<DiscoveryStatusDto>;
+
+  protected onDiscoveryStarted(): void {
+    this.activeModal.close();
+  }
 
   applyResultFilter(result?: DiscoveryTaskResultFilter) {
     this.taskResult = result;
@@ -230,7 +235,11 @@ export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit {
 
   showAllTasks() {
     if (this.allTasksComponent) {
-      this.modal.open(this.allTasksComponent, {size: 'xl'});
+      const modalRef = this.modal.open(this.allTasksComponent, {size: 'xl'});
+      modalRef.closed.pipe(
+        switchMap(() => modalRef.hidden),
+        takeUntilDestroyed(this.destroyRef)
+      ).subscribe(() => this.onDiscoveryStarted());
     }
   }
 

@@ -1,5 +1,5 @@
 import {Component, Input} from '@angular/core';
-import {Observable, tap} from 'rxjs';
+import {Observable} from 'rxjs';
 import {DiscoveryStatusDto, DiscoveryTaskPageDto} from '../../../../domain/library.dto';
 import {DesktopAbstractDiscoveryTasksComponent, DESKTOP_DISCOVERY_TASKS_IMPORTS} from './desktop-abstract-discovery-tasks.component';
 import {DesktopAllDiscoveryTasksComponent} from './desktop-all-discovery-tasks.component';
@@ -28,8 +28,10 @@ export class DesktopAlbumDiscoveryTasksComponent extends DesktopAbstractDiscover
   }
 
   protected override startDiscoveryJob(): Observable<DiscoveryStatusDto> {
-    return this.libraryDiscoveryService.startAlbumDiscoveryJob(this.albumId).pipe(
-      tap(() => this.modal.open(DesktopDiscoveryComponent, {size: 'xl'}))
-    );
+    return this.libraryDiscoveryService.startAlbumDiscoveryJob(this.albumId);
+  }
+
+  protected override onDiscoveryStarted(): void {
+    this.modal.open(DesktopDiscoveryComponent, {size: 'xl'});
   }
 }
