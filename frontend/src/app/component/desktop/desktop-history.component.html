@@ -1,0 +1,46 @@
+<div class="modal-header">
+  <h4 class="modal-title"><i class="bi bi-clock-history"></i>{{ 'history.header' | translate }}</h4>
+  <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="activeModal.dismiss()"></button>
+</div>
+
+<div class="songs-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller>
+  <cdk-virtual-scroll-viewport [itemSize]="rowHeight"
+    [style.min-height.px]="(playbackHistory?.songs?.length ?? 0) * rowHeight + 2 * viewPortPadding">
+
+    @if (playbackHistory?.songs?.length === 0) {
+      <pony-no-content-indicator
+        [message]="'history.noHistoryLabel' | translate">
+      </pony-no-content-indicator>
+    }
+
+    @if (playbackHistory?.songs?.length ?? 0) {
+      <div class="table-container" [style.padding.px]="viewPortPadding">
+        <pony-desktop-large-song
+          [index]="i" [overrideIndex]="formatTimeDifference(playbackHistorySong)" [song]="playbackHistorySong.song"
+          [isCurrentSong]="playbackHistorySong.song.id === lastPlaybackEvent?.song?.id"
+          [selected]="selectedIndex === i"
+          *cdkVirtualFor="let playbackHistorySong of playbackHistory!.songs; let i = index;"
+          (doubleClick)="onSongDoubleClick(i)"
+          (selectionRequested)="selectIndex($event)"
+          (playOrPauseRequested)="onPlaybackClick(i)"
+          (goToSongRequested)="goToSong(playbackHistorySong.song)"
+          (switchQueueRequested)="switchQueueTail($event)"
+        />
+      </div>
+    }
+
+  </cdk-virtual-scroll-viewport>
+</div>
+
+<div class="modal-footer">
+  <pony-loading-indicator [hidden]="loadingState !== LoadingState.LOADING"></pony-loading-indicator>
+  <pony-error-indicator [hidden]="loadingState !== LoadingState.ERROR"></pony-error-indicator>
+  <small [hidden]="!playbackHistory">
+    {{
+      'history.statisticsLabel' | translate:{
+        count: playbackHistory?.songs?.length,
+        totalCount: playbackHistory?.statistics?.totalCount
+      }
+    }}
+  </small>
+</div>

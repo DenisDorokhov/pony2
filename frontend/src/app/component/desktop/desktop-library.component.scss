@@ -1,0 +1,108 @@
+.library-root {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow-x: auto;
+
+  .library-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    min-width: 1024px;
+    min-height: 250px;
+
+    .header {
+      position: absolute;
+      top: 0;
+      left: 20px;
+      right: 20px;
+      height: 94px;
+
+      .logo-container {
+        position: absolute;
+        top: 20px;
+        left: 0;
+        width: 312px;
+        bottom: 0;
+
+        img {
+          width: 312px;
+          height: 74px;
+        }
+      }
+
+      .player {
+        position: absolute;
+        top: 20px;
+        left: 324px;
+        right: 324px;
+        bottom: 0;
+        min-width: 336px;
+      }
+
+      @media (width <= 1472px) {
+        .player {
+          right: 252px;
+        }
+      }
+
+      .toolbar {
+        position: absolute;
+        top: 20px;
+        right: 0;
+        width: 242px;
+      }
+    }
+
+    .content {
+      position: absolute;
+      top: 106px;
+      left: 20px;
+      right: 20px;
+      bottom: 20px;
+
+      pony-desktop-artist-list {
+        position: absolute;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 312px;
+      }
+
+      pony-desktop-album-list {
+        position: absolute;
+        top: 0;
+        left: 322px;
+        right: 0;
+        bottom: 0;
+      }
+    }
+
+    .footer {
+      position: absolute;
+      bottom: 4px;
+      height: 20px;
+      left: 20px;
+      right: 20px;
+      text-align: right;
+      color: var(--color-footer-text);
+
+      small {
+        font-size: 80%;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: underline;
+      }
+    }
+
+    a {
+      color: var(--color-link)
+    }
+  }
+}

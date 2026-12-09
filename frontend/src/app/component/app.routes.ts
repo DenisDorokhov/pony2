@@ -17,7 +17,7 @@ export const routes: Routes = [
   {
     path: 'server',
     canMatch: [isAndroid],
-    loadComponent: () => import('./native/server-connection.component').then(module => module.ServerConnectionComponent),
+    loadComponent: () => import('./native/native-server-connection.component').then(module => module.NativeServerConnectionComponent),
   },
   {path: 'install', component: InstallationComponent, canMatch: [isAndroid() ? NativeServerGuard : NotInstalledGuard]},
   {path: 'library', pathMatch: 'full', redirectTo: libraryPath},
@@ -29,7 +29,7 @@ export const routes: Routes = [
   {
     path: 'library/d',
     canMatch: [() => !isAndroid(), InstalledGuard, AuthenticatedGuard],
-    loadComponent: () => import('./desktop/library.component').then(module => module.LibraryComponent),
+    loadComponent: () => import('./desktop/desktop-library.component').then(module => module.DesktopLibraryComponent),
     children: [{path: 'artist/:artistId', children: []}],
   },
   {

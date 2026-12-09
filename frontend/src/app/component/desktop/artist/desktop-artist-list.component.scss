@@ -1,0 +1,137 @@
+.panel {
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 1px;
+
+  border-radius: 6px;
+  border: 0;
+  // Keep the scroll viewport size independent of border pixel snapping.
+  outline: 1px solid var(--color-panel-border);
+  overflow: hidden;
+
+  pony-loading-indicator, pony-error-indicator {
+    margin-top: 1em;
+    display: block;
+  }
+
+  pony-no-content-indicator {
+    display: block;
+  }
+
+  .header {
+
+    background-color: var(--color-panel-header-background);
+    border-bottom: 1px solid var(--color-panel-border);
+    height: 41px;
+    display: flex;
+
+    button.genre {
+      line-height: 38px;
+      flex-grow: 1;
+      border: 0;
+      padding-left: 56px;
+      width: 261px;
+      font-weight: 500;
+      font-size: 20px;
+      background-color: var(--color-panel-header-background);
+      color: var(--bs-heading-color);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    ul.genre-list {
+      width: 250px;
+      text-align: center;
+      padding: 0;
+      margin-left: 24px !important;
+
+      .search-genre {
+        padding: 6px;
+        border-bottom: solid 1px var(--color-panel-border);
+
+        input {
+          width: 100%;
+          margin: 0;
+          padding-right: 32px;
+        }
+
+        .search-icon {
+          position: absolute;
+          top: 13px;
+          right: 18px;
+          pointer-events: none;
+          transform: scaleX(-1);
+        }
+
+        .clear-button {
+          pointer-events: auto;
+          cursor: pointer;
+          position: absolute;
+          top: 13px;
+          right: 18px;
+          width: 16px;
+          height: 16px;
+        }
+      }
+
+      .genre-scroller {
+        max-height: 221px;
+        overflow-y: auto;
+
+        button {
+          width: 100%;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          overflow: hidden;
+        }
+      }
+
+      .reset-container {
+        padding: 4px 6px 6px 6px;
+        border-top: solid 1px var(--color-panel-border);
+
+        a {
+          cursor: pointer;
+        }
+      }
+    }
+
+    .sort-container {
+      align-self: center;
+
+      button.sort {
+        border: 1px solid var(--color-panel-border);
+        margin-left: 2px;
+        margin-right: 5px;
+      }
+    }
+  }
+
+  .list-container {
+
+    position: absolute;
+    top: 41px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow-x: hidden;
+    overflow-y: scroll;
+
+    .list-group {
+      height: 100%;
+      margin: 0;
+      // Prevent long names from widening the virtual scroll wrapper.
+      contain: inline-size;
+
+      // Hide the preceding separator when the next row has a colored background.
+      pony-desktop-artist:has(+ pony-desktop-artist:is(:hover, .selected, .current))::after {
+        opacity: 0;
+      }
+    }
+  }
+}

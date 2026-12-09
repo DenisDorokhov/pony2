@@ -1,0 +1,144 @@
+import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {DesktopCurrentUserComponent} from './user/desktop-current-user.component';
+import {DesktopLogComponent} from './admin/desktop-log.component';
+import {DesktopScanningComponent} from './admin/scanning/desktop-scanning.component';
+import {DesktopDiscoveryComponent} from './admin/discovery/desktop-discovery.component';
+import {DesktopSettingsComponent} from './admin/desktop-settings.component';
+import {DesktopUserListComponent} from './admin/user/desktop-user-list.component';
+import {UserDto} from '../../domain/user.dto';
+import {AuthenticationService} from '../../service/authentication.service';
+import {TranslateModule} from '@ngx-translate/core';
+import {NgbDropdownModule, NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {LibraryScanService} from '../../service/library-scan.service';
+import {LibraryDiscoveryService} from '../../service/library-discovery.service';
+import {Subscription} from 'rxjs';
+import {DesktopFastSearchComponent} from './desktop-fast-search.component';
+import {DesktopQueueComponent} from './desktop-queue.component';
+import {PlaybackMode, PlaybackService} from '../../service/playback.service';
+import {DesktopHistoryComponent} from './desktop-history.component';
+import {DesktopPlaylistComponent} from './playlist/desktop-playlist.component';
+import {Theme, ThemeService} from '../../service/theme.service';
+import Role = UserDto.Role;
+
+@Component({
+  imports: [TranslateModule, NgbDropdownModule, DesktopFastSearchComponent],
+  selector: 'pony-desktop-toolbar',
+  templateUrl: './desktop-toolbar.component.html',
+  styleUrls: ['./desktop-toolbar.component.scss']
+})
+export class DesktopToolbarComponent implements OnInit, OnDestroy {
+
+  private readonly libraryScanService = inject(LibraryScanService);
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly playbackService = inject(PlaybackService);
+  private readonly themeService = inject(ThemeService);
+  private readonly modal = inject(NgbModal);
+
+  PlaybackMode = PlaybackMode;
+
+  currentUser: UserDto | undefined;
+
+  scanRunning = false;
+  discoveryEnabled = true;
+  discoveryRunning = false;
+  scanToDiscoveryTransition = false;
+  playbackMode: PlaybackMode;
+  currentTheme: Theme;
+
+  private subscriptions: Subscription[] = [];
+
+  constructor() {
+    this.playbackMode = this.playbackService.mode;
+    this.currentTheme = this.themeService.theme;
+  }
+
+  ngOnInit(): void {
+    this.subscriptions.push(this.libraryScanService.observeScanStatistics().subscribe(scanStatistics => {
+      if (scanStatistics === null && this.authenticationService.currentUser?.role === Role.ADMIN) {
+        this.openScanning();
+      }
+    }));
+    this.subscriptions.push(this.authenticationService.observeAuthentication().subscribe(user =>
+      this.currentUser = user));
+    this.subscriptions.push(this.playbackService.observeMode().subscribe(mode => this.playbackMode = mode));
+    this.subscriptions.push(this.themeService.observeTheme().subscribe(theme => this.currentTheme = theme));
+    this.subscriptions.push(this.libraryScanService.observeScanJobProgress().subscribe(scanJobProgress => {
+      this.scanToDiscoveryTransition = scanJobProgress === null && this.scanRunning && this.discoveryEnabled;
+      this.scanRunning = scanJobProgress !== undefined && scanJobProgress !== null;
+    }));
+    this.subscriptions.push(this.libraryDiscoveryService.observeDiscoveryStatus().subscribe(discoveryStatus => {
+      this.discoveryEnabled = discoveryStatus?.discoveryEnabled !== false;
+      this.discoveryRunning = !!discoveryStatus?.progress;
+      this.scanToDiscoveryTransition = false;
+    }));
+  }
+
+  ngOnDestroy(): void {
+    this.subscriptions.forEach(next => next.unsubscribe());
+  }
+
+  startScanJob() {
+    if (this.scanRunning) {
+      this.openScanning();
+    } else if (this.discoveryRunning) {
+      this.openDiscovery();
+    } else {
+      this.libraryScanService.startScanJob().subscribe({
+        next: () => this.openScanning()
+      });
+    }
+  }
+
+  openProfile() {
+    this.modal.open(DesktopCurrentUserComponent).closed.subscribe(user => {
+      if (user) {
+        this.authenticationService.authenticate().subscribe();
+      }
+    });
+  }
+
+  signOut() {
+    this.authenticationService.logout().subscribe();
+  }
+
+  openSettings() {
+    this.modal.open(DesktopSettingsComponent, {size: 'lg'});
+  }
+
+  openScanning() {
+    this.modal.open(DesktopScanningComponent, {size: 'xl'});
+  }
+
+  openDiscovery() {
+    this.modal.open(DesktopDiscoveryComponent, {size: 'xl'});
+  }
+
+  openLog() {
+    this.modal.open(DesktopLogComponent, {size: 'xl'});
+  }
+
+  openUsers() {
+    this.modal.open(DesktopUserListComponent, {size: 'xl'});
+  }
+
+  openQueue() {
+    this.modal.open(DesktopQueueComponent, {size: 'lg'});
+  }
+
+  setPlaybackMode(mode: PlaybackMode) {
+    this.playbackService.mode = mode;
+  }
+
+  openPlaylists() {
+    this.modal.open(DesktopPlaylistComponent, {size: 'lg'});
+  }
+
+  openHistory() {
+    this.modal.open(DesktopHistoryComponent, {size: 'lg'});
+  }
+
+  toggleTheme() {
+    this.themeService.toggleTheme();
+  }
+}

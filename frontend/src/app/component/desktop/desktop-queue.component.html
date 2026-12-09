@@ -1,0 +1,54 @@
+<div class="modal-header">
+  <h4 class="modal-title"><i class="bi bi-list-ol"></i>{{ 'queue.header' | translate }}</h4>
+  <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="activeModal.dismiss()"></button>
+</div>
+<div class="songs-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
+  (touchmove)="onTouchmove($event)" (scroll)="onScroll()"
+  (wheel)="onWheel($event)">
+  <cdk-virtual-scroll-viewport [itemSize]="rowHeight"
+    [style.min-height.px]="queue.length * rowHeight + 2 * viewPortPadding">
+
+    @if (!queue.length) {
+      <pony-no-content-indicator
+        [message]="'queue.emptyQueueLabel' | translate">
+      </pony-no-content-indicator>
+    }
+
+    @if (queue.length) {
+      <div cdkDropList cdkDropListAutoScrollDisabled
+        [cdkDropListData]="queue" class="table-container" [style.padding.px]="viewPortPadding"
+        (cdkDropListDropped)="onDropListDropped($event)">
+        <pony-desktop-large-song
+          tabindex="-1"
+          [index]="i" [song]="song"
+          [selected]="selectedIndex === i" [isCurrentSong]="currentSongIndex === i"
+          id="queueSong_{{ i }}" cdkDrag [cdkDragDisabled]="!dragEnabled"
+          *cdkVirtualFor="let song of queue; let i = index;"
+          (cdkDragStarted)="onDragStarted($event)"
+          (doubleClick)="playSongOnDoubleClick(i)"
+          (keydown)="onSongKeyDown($event, i)"
+          (selectionRequested)="selectIndex($event)"
+          (playOrPauseRequested)="onPlaybackClick(i)"
+          (goToSongRequested)="goToSong(song)"
+          (removalRequested)="removeSong(i)"
+          (switchQueueRequested)="switchQueue($event)"
+        />
+      </div>
+    }
+
+  </cdk-virtual-scroll-viewport>
+</div>
+  <div class="modal-footer" [hidden]="queue.length < 1">
+    @if (queue.length > 0 && !currentSongShown) {
+      <span class="scroll-to-current-song">
+        <button (click)="showCurrentSong()" type="button" class="btn btn-outline-dark btn-sm">
+          {{ 'queue.scrollToCurrentSongButton' | translate }}
+        </button>
+      </span>
+    }
+    <small>
+      {{
+      'queue.sizeLabel' | translate:{ songCount: queue.length, duration }
+      }}
+    </small>
+  </div>
