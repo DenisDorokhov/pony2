@@ -41,7 +41,7 @@
 
   @if (detailsLog; as log) {
     <ng-template [ponyMobilePanel]="detailsPanelName(log)" (panelOpened)="rememberDetails(log)" let-panel>
-      <div class="offcanvas-header">
+      <div class="offcanvas-header border-bottom">
         <h2 class="offcanvas-title h5">{{ 'log.detailsButton' | translate }}</h2>
         <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
       </div>
