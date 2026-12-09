@@ -1,0 +1,33 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.offcanvas-body {
+  padding-top: 0;
+  padding-bottom: max(var(--bs-offcanvas-padding-y), env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+
+.form-control {
+  font-size: 16px;
+}
+
+.playlist-dates {
+  overflow-wrap: anywhere;
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.btn {
+  min-height: 44px;
+}
+
+.offcanvas-header .btn-close {
+  padding: 14px;
+}

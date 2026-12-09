@@ -1,0 +1,262 @@
+import {Component, ElementRef, inject, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Subscription} from 'rxjs';
+import {Artist, ArtistSongs, Genre, PlaylistSongs, Song} from '../../../domain/library.model';
+import {AlbumSortingOrder, LibraryService} from '../../../service/library.service';
+import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
+import {CountryService} from '../../../service/country.service';
+import {ArtistDiscoveryTasksComponent} from '../admin/discovery/artist-discovery-tasks.component';
+import {PlaybackMode, PlaybackService} from '../../../service/playback.service';
+import {LoadingState} from '../../../domain/common.model';
+import {UserDto} from '../../../domain/user.dto';
+import {AuthenticationService} from '../../../service/authentication.service';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
+import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
+import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
+import {MenuIconComponent} from '../common/menu-icon.component';
+import {AlbumComponent} from './album.component';
+import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
+import {PlaylistService} from '../../../service/playlist.service';
+import {
+  NgbDropdown,
+  NgbDropdownButtonItem,
+  NgbDropdownItem,
+  NgbDropdownMenu,
+  NgbDropdownToggle,
+  NgbModal
+} from '@ng-bootstrap/ng-bootstrap';
+import {ArtistLikesComponent} from '../artist/artist-likes.component';
+import {ArtistBiographyComponent} from '../artist/artist-biography.component';
+import {UnknownGenrePipe} from '../../common/unknown-genre.pipe';
+import {ArtistEditComponent} from '../admin/artist-edit.component';
+
+@Component({
+  imports: [TranslateModule, LoadingIndicatorComponent, ErrorIndicatorComponent, NoContentIndicatorComponent, MenuIconComponent, AlbumComponent, UnknownArtistPipe, UnknownGenrePipe, NgbDropdown, NgbDropdownButtonItem, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle],
+  selector: 'pony-album-list',
+  templateUrl: './album-list.component.html',
+  styleUrls: ['./album-list.component.scss']
+})
+export class AlbumListComponent implements OnInit, OnDestroy {
+
+  private readonly libraryService = inject(LibraryService);
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly countryService = inject(CountryService);
+  private readonly playbackService = inject(PlaybackService);
+  private readonly playlistService = inject(PlaylistService);
+  private readonly translateService = inject(TranslateService);
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly modal = inject(NgbModal);
+
+  LoadingState = LoadingState;
+  AlbumSortingOrder = AlbumSortingOrder;
+
+  loadingState = LoadingState.LOADING;
+  discoveryEnabled = true;
+  artistSongs!: ArtistSongs;
+  genreNames: string[] = [];
+  genreNamesAsString = '';
+  countryFlagCode: string | undefined;
+  countryName: string | undefined;
+  sortingOrder: AlbumSortingOrder | undefined = undefined;
+
+  albumCount = 0;
+  songCount = 0;
+  likeCount = 0;
+  likedAndTopTrackCount = 0;
+
+  @ViewChild('scrollerElement') scrollerElement!: ElementRef;
+
+  private likePlaylist: PlaylistSongs | undefined;
+  private artistSongsSubscription: Subscription | undefined;
+  private subscriptions: Subscription[] = [];
+
+  ngOnInit(): void {
+    this.subscriptions.push(this.libraryDiscoveryService.observeDiscoveryStatus().subscribe(discoveryStatus =>
+      this.discoveryEnabled = discoveryStatus?.discoveryEnabled !== false));
+    this.subscriptions.push(this.libraryService.observeRefreshRequest()
+      .subscribe(() => {
+        if (this.libraryService.selectedArtist) {
+          this.loadArtistSongs(this.libraryService.selectedArtist, true);
+        }
+      }));
+    this.subscriptions.push(this.libraryService.observeSelectedArtist()
+      .subscribe(artist => {
+        if (artist) {
+          if (this.artistSongs) {
+            this.libraryService.deselectSong();
+          }
+          this.loadArtistSongs(artist);
+        }
+      }));
+    this.subscriptions.push(this.libraryService.observeArtists()
+      .subscribe(artists => {
+        if (artists.length == 0) {
+          this.loadingState = LoadingState.EMPTY;
+        }
+      }));
+    this.subscriptions.push(this.libraryService.observeSongPlaybackRequest()
+      .subscribe(song => {
+        if (this.artistSongs) {
+          const songs = this.collectArtistSongs();
+          let index = 0;
+          if (song) {
+            const targetIndex = songs.findIndex(nextSong => nextSong.id === song.id);
+            if (targetIndex >= 0) {
+              index = targetIndex;
+            }
+          }
+          this.playbackService.switchQueue(songs, index);
+        }
+      }));
+    this.subscriptions.push(this.playlistService.observeLikePlaylist().subscribe(likePlaylist => {
+      this.likePlaylist = likePlaylist;
+      this.countLikes();
+    }));
+    this.subscriptions.push(this.libraryService.observeAlbumSortingOrder().subscribe(sortingOrder => {
+      const oldSortingOrder = this.sortingOrder;
+      this.sortingOrder = sortingOrder;
+      if (oldSortingOrder) {
+        // Avoid scrolling to top on initial observation.
+        this.scrollerElement.nativeElement.scrollTop = 0;
+      }
+    }));
+  }
+
+  private collectArtistSongs(): Song[] {
+    const songs: Song[] = [];
+    this.artistSongs.albumSongs.forEach(albumSongs =>
+      albumSongs.songs.forEach(albumSong => songs.push(albumSong)));
+    return songs;
+  }
+
+  private countLikes() {
+    const likedSongs = this.likePlaylist?.songs
+      .map(next => next.song)
+      .filter(song => song.album.artist.id === this.artistSongs?.artist.id) ?? [];
+    const topSongs = this.artistSongs ? this.collectArtistSongs().filter(song => song.isTopTrack) : [];
+    this.likeCount = likedSongs.length;
+    this.likedAndTopTrackCount = new Set([...likedSongs, ...topSongs].map(song => song.id)).size;
+  }
+
+  ngOnDestroy(): void {
+    this.artistSongsSubscription?.unsubscribe();
+    this.subscriptions.forEach(next => next.unsubscribe());
+  }
+
+  trackByIndex(index: number) {
+    return index;
+  }
+
+  private loadArtistSongs(artist: Artist, refreshing = false) {
+    if (!refreshing) {
+      this.loadingState = LoadingState.LOADING;
+    }
+    if (this.artistSongsSubscription) {
+      this.artistSongsSubscription.unsubscribe();
+    }
+    this.artistSongsSubscription = this.libraryService.getArtistSongs(artist.id)
+      .subscribe({
+        next: artistSongs => {
+          this.albumCount = 0;
+          this.songCount = 0;
+          this.artistSongs = artistSongs;
+          this.countryFlagCode = this.countryService.getFlagCode(artistSongs.artist.discoveryData?.effectiveCountryCode);
+          this.countryName = this.countryService.getName(this.countryFlagCode);
+          this.genreNames = this.artistSongs.artist.genres.map(genre => {
+            if (genre.name) {
+              return genre.name;
+            }
+            return this.translateService.instant('library.genre.unknownLabel');
+          });
+          this.genreNamesAsString = this.genreNames.join(' · ');
+          this.artistSongs.albumSongs.forEach(album => {
+            this.albumCount++;
+            album.songs.sort(Song.compare);
+            album.songs.forEach(() => this.songCount++);
+          });
+          this.countLikes();
+          if (
+            !refreshing &&
+            this.playbackService.currentSong?.album.artist.id === artistSongs.artist.id &&
+            !this.libraryService.scrollToSongRequested
+          ) {
+            this.libraryService.selectSong(this.playbackService.currentSong!);
+            this.libraryService.requestScrollToSong(this.playbackService.currentSong!, false);
+          }
+          this.loadingState = LoadingState.LOADED;
+        },
+        error: () => {
+          if (!refreshing) {
+            this.loadingState = LoadingState.ERROR;
+          }
+        }
+      });
+  }
+
+  switchQueue(song: Song) {
+    const songs = this.collectArtistSongs();
+    const index = songs.findIndex(nextSong => nextSong.id === song.id);
+    this.playbackService.switchListQueueTail(songs, index);
+  }
+
+  protected get isAdmin(): boolean {
+    return this.authenticationService.currentUser?.role === UserDto.Role.ADMIN;
+  }
+
+  protected startArtistShuffle() {
+    this.playRandomArtistSongAndSwitchMode(PlaybackMode.SHUFFLE);
+  }
+
+  protected startArtistRadio() {
+    this.playRandomArtistSongAndSwitchMode(PlaybackMode.RADIO);
+  }
+
+  private playRandomArtistSongAndSwitchMode(mode: PlaybackMode) {
+    const songs = this.collectArtistSongs();
+    if (songs.length === 0) {
+      return;
+    }
+    const index = Math.floor(Math.random() * songs.length);
+    this.playbackService.mode = PlaybackMode.NORMAL;
+    this.playbackService.switchQueue(songs, index);
+    this.playbackService.mode = mode;
+  }
+
+  protected openArtistDiscoveryTasks() {
+    const modalRef = this.modal.open(ArtistDiscoveryTasksComponent, {size: 'xl'});
+    (modalRef.componentInstance as ArtistDiscoveryTasksComponent).artistId = this.artistSongs.artist.id;
+  }
+
+  protected editArtist() {
+    const modalRef = this.modal.open(ArtistEditComponent, {scrollable: true});
+    (modalRef.componentInstance as ArtistEditComponent).artist = this.artistSongs.artist;
+  }
+
+  openArtistBiography() {
+    const modalRef = this.modal.open(ArtistBiographyComponent, {size: 'lg', scrollable: true, centered: true});
+    (modalRef.componentInstance as ArtistBiographyComponent).artistId = this.artistSongs.artist.id;
+  }
+
+  openArtistLikes() {
+    const modalRef = this.modal.open(ArtistLikesComponent, {size: 'lg'});
+    const userComponent: ArtistLikesComponent = modalRef.componentInstance;
+    userComponent.artistSongs = this.artistSongs;
+  }
+
+  protected onCountryClick(countryCode: string) {
+    this.libraryService.requestFilterByCountry(countryCode);
+  }
+
+  protected onGenreClick(genre: Genre, event?: MouseEvent) {
+    if (event?.altKey) {
+      event.preventDefault();
+      return;
+    }
+    this.libraryService.requestFilterByGenre(genre);
+  }
+
+  protected setSortingOrder(sortingOrder: AlbumSortingOrder) {
+    this.libraryService.updateAlbumSortingOrder(sortingOrder);
+    this.libraryService.sortArtistSongs(this.artistSongs);
+  }
+}

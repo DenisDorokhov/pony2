@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import {provideRouter} from '@angular/router';
 
-import {routes} from './app.routes';
+import {routes} from './component/app.routes';
 import {InitializerService} from './service/initializer.service';
 import {HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
 import {CookieModule} from 'ngx-cookie';

@@ -1,0 +1,16 @@
+<div class="offcanvas-header gap-2">
+  <h2 class="offcanvas-title h5 d-flex align-items-center gap-2">
+    <i class="bi bi-key-fill"></i>{{ 'openSubsonicApiKey.header' | translate }}
+  </h2>
+  <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
+          (click)="activeOffcanvas.dismiss()"></button>
+</div>
+<div class="offcanvas-body">
+  <textarea class="form-control font-monospace" rows="3" [value]="apiKey()" readonly></textarea>
+  <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+    <button type="button" class="btn btn-light" (click)="activeOffcanvas.dismiss()">{{ 'shared.closeButton' | translate }}</button>
+    @if (canCopy) {
+      <button type="button" class="btn btn-primary" (click)="copyToClipboard()">{{ 'openSubsonicApiKey.copyToClipboardButton' | translate }}</button>
+    }
+  </div>
+</div>

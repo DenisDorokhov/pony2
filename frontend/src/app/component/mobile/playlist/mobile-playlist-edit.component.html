@@ -1,0 +1,37 @@
+<div class="offcanvas-header gap-2">
+  <h2 class="offcanvas-title h5">{{ (playlist() ? 'playlistEdit.editHeader' : 'playlistEdit.createHeader') | translate }}</h2>
+  <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
+          (click)="activeOffcanvas.dismiss()"></button>
+</div>
+<div class="offcanvas-body">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <fieldset [disabled]="loadingState === LoadingState.LOADING">
+      <pony-error-container #nameContainer [error]="error" field="name">
+        <label for="mobile-playlist-name" class="form-label small text-body-secondary">{{ 'playlistEdit.nameLabel' | translate }}</label>
+        <input id="mobile-playlist-name" type="text" class="form-control" formControlName="name"
+               [class.is-invalid]="nameContainer.hasErrors">
+      </pony-error-container>
+    </fieldset>
+
+    @if (playlist(); as currentPlaylist) {
+      <dl class="playlist-dates mt-3 mb-0">
+        <dt class="form-label small fw-normal text-body-secondary">{{ 'shared.creationDateLabel' | translate }}</dt>
+        <dd>{{ currentPlaylist.creationDate | date:('shared.dateTimeFormat' | translate) }}</dd>
+        @if (currentPlaylist.updateDate) {
+          <dt class="form-label small fw-normal text-body-secondary mt-3">{{ 'shared.updateDateLabel' | translate }}</dt>
+          <dd>{{ currentPlaylist.updateDate | date:('shared.dateTimeFormat' | translate) }}</dd>
+        }
+      </dl>
+    }
+
+    <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mt-3">
+      @if (loadingState === LoadingState.LOADING) {
+        <pony-loading-indicator class="small me-auto" />
+      } @else if (loadingState === LoadingState.ERROR) {
+        <pony-error-indicator class="small me-auto" />
+      }
+      <button type="button" class="btn btn-light" (click)="activeOffcanvas.dismiss()">{{ 'shared.cancelButton' | translate }}</button>
+      <button type="submit" class="btn btn-primary" [disabled]="loadingState === LoadingState.LOADING">{{ 'shared.saveButton' | translate }}</button>
+    </div>
+  </form>
+</div>

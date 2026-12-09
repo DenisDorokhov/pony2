@@ -1,0 +1,143 @@
+<pony-mobile-song-list [entries]="filteredSongs" [reorderable]="!selectedGenre && loadingState === LoadingState.LOADED"
+                       [removable]="playlistSongs?.playlist?.type === PlaylistType.NORMAL" [saving]="saving"
+                       (songRemoved)="removeSong($event)" (songMoved)="moveSong($event.from, $event.to)"
+                       (scrolled)="rememberScroll($event)">
+  <header class="playlist-topbar d-flex align-items-center justify-content-between gap-2">
+    <a class="btn back-link" routerLink="/library/m/playlists">
+      <i class="bi bi-chevron-left"></i>
+      <span>{{ 'mobile.playlist' | translate }}</span>
+    </a>
+    @if (saving) {
+      <pony-loading-indicator class="small" />
+    } @else if (saveFailed) {
+      <pony-error-indicator class="small" />
+    }
+  </header>
+
+  @switch (loadingState) {
+    @case (LoadingState.LOADING) {
+      <pony-loading-indicator />
+    }
+    @case (LoadingState.ERROR) {
+      <pony-error-indicator />
+    }
+    @case (LoadingState.LOADED) {
+      @if (playlistSongs) {
+        <div class="playlist-heading d-flex align-items-center gap-3 mb-3">
+          @if (playlistSongs.playlist.type === PlaylistType.LIKE) {
+            <span class="playlist-icon favorite-icon"><i class="bi bi-star-fill"></i></span>
+          } @else {
+            <span class="playlist-icon"><i class="bi bi-music-note-list"></i></span>
+          }
+          <div class="playlist-info">
+            <h2 class="mb-1">
+              @if (playlistSongs.playlist.type === PlaylistType.LIKE) {
+                {{ 'mobile.favorites' | translate }}
+              } @else {
+                {{ playlistSongs.playlist.name }}
+              }
+            </h2>
+            @if (playlistSongs.songs.length) {
+              <p class="small text-body-secondary mb-0">
+                {{ 'playlist.sizeLabel' | translate:{songCount: playlistSongs.songs.length, duration} }}
+              </p>
+            }
+          </div>
+        </div>
+
+        <div class="playlist-controls d-flex align-items-center gap-1 mb-3">
+          <button type="button" class="btn btn-light genre-button text-truncate me-auto" [class.active]="selectedGenre"
+                  (click)="overlays.show('playlist-genres')">
+            @if (selectedGenre) {
+              {{ selectedGenre.name | ponyUnknownGenre }}
+            } @else {
+              {{ 'playlist.allGenresLabel' | translate }}
+            }
+          </button>
+          @if (playlistSongs.playlist.type === PlaylistType.NORMAL) {
+            <button type="button" class="btn btn-light playlist-control" [title]="'mobile.playlistActions' | translate"
+                    [disabled]="saving" (click)="overlays.show('playlist-actions')">
+              <i class="bi bi-three-dots-vertical"></i>
+            </button>
+          }
+          <button type="button" class="btn btn-light playlist-control play-button" [title]="'mobile.play' | translate"
+                  [disabled]="!filteredSongs.length" (click)="playPlaylist()">
+            <i class="bi bi-play-fill"></i>
+          </button>
+        </div>
+
+        @if (!playlistSongs.songs.length) {
+          <pony-no-content-indicator [message]="'playlist.noSongsLabel' | translate" />
+        } @else if (!filteredSongs.length) {
+          <pony-no-content-indicator [message]="'mobile.noMatchingSongs' | translate" />
+        }
+      }
+    }
+  }
+</pony-mobile-song-list>
+
+@if (overlays.has('playlist-genres') && playlistSongs) {
+  <ng-template ponyMobilePanel="playlist-genres" let-panel>
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title h5">{{ 'mobile.genres' | translate }}</h2>
+      <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
+              (click)="panel.dismiss()"></button>
+    </div>
+    <div class="offcanvas-body playlist-sheet">
+      <div class="list-group">
+        <button type="button" class="list-group-item list-group-item-action playlist-option d-flex align-items-center gap-2 border-0 rounded-2"
+                (click)="selectGenre(); panel.close()">
+          <i class="bi bi-filter"></i>{{ 'playlist.allGenresLabel' | translate }} ({{ playlistSongs.songs.length }})
+          @if (!selectedGenre) {
+            <i class="bi bi-check-lg ms-auto"></i>
+          }
+        </button>
+        @for (genre of genres; track genre.id) {
+          @if (genreCounter[genre.id]) {
+            <button type="button" class="list-group-item list-group-item-action playlist-option d-flex align-items-center gap-2 border-0 rounded-2"
+                    (click)="selectGenre(genre); panel.close()">
+              <i class="bi bi-filter"></i>
+              <span class="text-truncate">{{ genre.name | ponyUnknownGenre }} ({{ genreCounter[genre.id] }})</span>
+              @if (selectedGenre?.id === genre.id) {
+                <i class="bi bi-check-lg ms-auto"></i>
+              }
+            </button>
+          }
+        }
+      </div>
+    </div>
+  </ng-template>
+}
+
+@if (overlays.has('playlist-actions') && playlistSongs?.playlist?.type === PlaylistType.NORMAL) {
+  <ng-template ponyMobilePanel="playlist-actions" let-panel>
+    <div class="offcanvas-header gap-2">
+      <h2 class="offcanvas-title h5 text-truncate">{{ playlistSongs?.playlist?.name }}</h2>
+      <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
+              (click)="panel.dismiss()"></button>
+    </div>
+    <div class="offcanvas-body playlist-sheet">
+      <div class="list-group">
+        <button type="button" class="list-group-item list-group-item-action playlist-option border-0 rounded-2"
+                [disabled]="saving" (click)="overlays.replace('edit-playlist')">
+          <i class="bi bi-pencil me-2"></i>{{ 'mobile.editPlaylist' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action playlist-option text-danger border-0 rounded-2"
+                [disabled]="saving" (click)="deletePlaylist($event)">
+          <i class="bi bi-trash me-2"></i>{{ 'playlist.deleteButton' | translate }}
+        </button>
+      </div>
+      @if (saving) {
+        <pony-loading-indicator />
+      } @else if (saveFailed) {
+        <pony-error-indicator />
+      }
+    </div>
+  </ng-template>
+}
+
+@if (overlays.has('edit-playlist') && playlistSongs?.playlist?.type === PlaylistType.NORMAL) {
+  <ng-template ponyMobilePanel="edit-playlist" (panelClosed)="applyRenamedPlaylist($event)">
+    <pony-mobile-playlist-edit [playlist]="playlistSongs?.playlist" />
+  </ng-template>
+}

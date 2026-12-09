@@ -1,0 +1,71 @@
+<pony-mobile-back-header [label]="'library.toolbar.profileButton' | translate" backLink="/library/m/settings">
+  <button type="button" class="btn btn-light profile-api-key" (click)="generateOpenSubsonicApiKey()">
+    <i class="bi bi-key-fill"></i>{{ 'currentUser.openSonicApiKey' | translate }}
+  </button>
+</pony-mobile-back-header>
+
+<div class="profile-page">
+  <div class="profile-body">
+
+    <div class="blocking-overlay" [hidden]="loadingState !== LoadingState.LOADING && loadingState !== LoadingState.ERROR"></div>
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate
+          [attr.inert]="loadingState !== LoadingState.LOADED ? '' : null">
+
+      <div class="mb-3">
+        <pony-error-container #nameContainer class="form-group" [error]="error" [field]="'name'">
+          <label for="name" class="form-label">{{ 'currentUser.nameLabel' | translate }}</label>
+          <input id="name" formControlName="name" type="text" class="form-control"
+                 [class.is-invalid]="nameContainer.hasErrors">
+        </pony-error-container>
+      </div>
+
+      <div class="mb-3">
+        <pony-error-container #emailContainer class="form-group" [error]="error" [field]="'email'">
+          <label for="email" class="form-label">{{ 'currentUser.emailLabel' | translate }}</label>
+          <input id="email" formControlName="email" type="text" class="form-control" autocomplete="one-time-code"
+                 [class.is-invalid]="emailContainer.hasErrors">
+        </pony-error-container>
+      </div>
+
+      <div class="mb-3">
+        <pony-error-container #oldPasswordContainer class="form-group" [error]="error" [field]="'oldPassword'">
+          <label for="oldPassword" class="form-label">{{ 'currentUser.oldPasswordLabel' | translate }}</label>
+          <input id="oldPassword" formControlName="oldPassword" type="password" class="form-control" autocomplete="one-time-code"
+                 [class.is-invalid]="oldPasswordContainer.hasErrors">
+        </pony-error-container>
+      </div>
+
+      <div class="mb-3">
+        <pony-error-container #newPasswordContainer class="form-group" [error]="error" [field]="'newPassword'">
+          <label for="newPassword" class="form-label">{{ 'currentUser.newPasswordLabel' | translate }}</label>
+          <input id="newPassword" formControlName="newPassword" type="password" class="form-control" autocomplete="one-time-code"
+                 [placeholder]="'currentUser.newPasswordPlaceholder' | translate" [class.is-invalid]="newPasswordContainer.hasErrors">
+        </pony-error-container>
+      </div>
+
+      <div class="mb-3">
+        <pony-error-container #repeatNewPasswordContainer class="form-group" [error]="error" [field]="'repeatNewPassword'">
+          <label for="repeatNewPassword" class="form-label">{{ 'currentUser.repeatNewPasswordLabel' | translate }}</label>
+          <input id="repeatNewPassword" formControlName="repeatNewPassword" type="password" class="form-control" autocomplete="one-time-code"
+                 [class.is-invalid]="repeatNewPasswordContainer.hasErrors">
+        </pony-error-container>
+      </div>
+
+      <input type="submit" hidden />
+
+    </form>
+  </div>
+  <div class="profile-footer">
+    <pony-loading-indicator [hidden]="loadingState !== LoadingState.LOADING"></pony-loading-indicator>
+    <pony-error-indicator [hidden]="loadingState !== LoadingState.ERROR"></pony-error-indicator>
+    <button type="button" class="btn btn-primary" (click)="save()"
+            [disabled]="loadingState === LoadingState.LOADING || !user">{{ 'shared.saveButton' | translate }}</button>
+  </div>
+</div>
+
+@if (apiKey && overlays.has('api-key')) {
+  <ng-template ponyMobilePanel="api-key">
+    <pony-mobile-open-subsonic-api-key [apiKey]="apiKey" />
+  </ng-template>
+}
