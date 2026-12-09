@@ -238,19 +238,35 @@ $dropdown-min-width: 100px;
 }
 
 @media (hover: none) {
-  :where(body:has(pony-mobile-library)) {
+  // Override Bootstrap hover variables, including variants set in component styles.
+  .btn:not(:focus-visible, .btn-check:focus-visible + *) {
+    --bs-btn-hover-color: var(--bs-btn-color) !important;
+    --bs-btn-hover-bg: var(--bs-btn-bg) !important;
+    --bs-btn-hover-border-color: var(--bs-btn-border-color) !important;
+  }
 
-    // Keep the resting border unless the Bootstrap button variant specifies its own.
-    :where(.btn) {
-      --bs-btn-active-border-color: var(--bs-btn-border-color);
-      --bs-btn-disabled-border-color: var(--bs-btn-border-color);
-    }
+  .btn-close:not(:focus-visible) {
+    --bs-btn-close-hover-opacity: var(--bs-btn-close-opacity);
+  }
 
-    // A tap should not leave a row highlighted.
-    .list-group-item.list-group-item-action:not(:focus-visible) {
-      --bs-list-group-action-hover-color: var(--bs-list-group-color);
-      --bs-list-group-action-hover-bg: var(--bs-list-group-bg);
-    }
+  .nav-link:not(:focus-visible) {
+    --bs-nav-link-hover-color: var(--bs-nav-link-color) !important;
+  }
+
+  .dropdown-item:not(:focus-visible) {
+    --bs-dropdown-link-hover-color: var(--bs-dropdown-link-color);
+    --bs-dropdown-link-hover-bg: transparent;
+  }
+
+  .list-group-item.list-group-item-action:not(:focus-visible) {
+    --bs-list-group-action-hover-color: var(--bs-list-group-color);
+    --bs-list-group-action-hover-bg: var(--bs-list-group-bg);
+  }
+
+  // Keep the resting border unless the Bootstrap button variant specifies its own.
+  :where(body:has(pony-mobile-library) .btn) {
+    --bs-btn-active-border-color: var(--bs-btn-border-color);
+    --bs-btn-disabled-border-color: var(--bs-btn-border-color);
   }
 }
 

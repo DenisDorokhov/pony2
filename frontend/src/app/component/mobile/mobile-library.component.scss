@@ -41,14 +41,6 @@ pony-mobile-artists, pony-mobile-playlists, pony-mobile-history {
     animation: spin 2s linear infinite;
     transform-origin: 50% 50.7%;
   }
-
-  @media (hover: none) {
-    &:not(:focus-visible) {
-      --bs-btn-hover-color: var(--bs-btn-color);
-      --bs-btn-hover-bg: var(--bs-btn-bg);
-      --bs-btn-hover-border-color: var(--bs-btn-border-color);
-    }
-  }
 }
 
 @keyframes spin {
@@ -100,12 +92,6 @@ pony-mobile-artists, pony-mobile-playlists, pony-mobile-history {
       border-radius: 1px;
       background-color: var(--color-link);
       content: '';
-    }
-
-    @media (hover: none) {
-      &:not(.active, :focus-visible) {
-        --bs-btn-hover-color: var(--bs-btn-color);
-      }
     }
   }
 }

@@ -34,11 +34,3 @@
   justify-self: start;
   overflow-wrap: anywhere;
 }
-
-@media (hover: none) {
-  .btn:not(:focus-visible) {
-    --bs-btn-hover-color: var(--bs-btn-color);
-    --bs-btn-hover-bg: var(--bs-btn-bg);
-    --bs-btn-hover-border-color: var(--bs-btn-border-color);
-  }
-}
