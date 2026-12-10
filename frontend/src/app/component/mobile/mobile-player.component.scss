@@ -7,7 +7,7 @@
   padding: 7px 8px 9px 4px;
   overflow: hidden;
   border-radius: 10px;
-  background: var(--bs-tertiary-bg);
+  background: color-mix(in srgb, var(--bs-tertiary-bg) 90%, var(--mini-player-artwork-color, var(--bs-tertiary-bg)));
 }
 
 .mini-player-song {
@@ -79,7 +79,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  background: var(--bs-body-bg);
+  background: color-mix(in srgb, var(--bs-body-bg) 80%, var(--player-artwork-color, var(--bs-body-bg)));
   --player-horizontal-padding: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
 
   > .offcanvas-header {

@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, DestroyRef, ElementRef, inject, Input, NgZone, OnDestroy, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, DestroyRef, ElementRef, EventEmitter, inject, Input, NgZone, OnDestroy, Output, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Observable, Subscription} from 'rxjs';
 import {filter} from 'rxjs/operators';
@@ -73,6 +73,9 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
 
   @Input()
   fit = false;
+
+  @Output() imageLoad = new EventEmitter<HTMLImageElement>();
+  @Output() imageError = new EventEmitter<void>();
 
   ngAfterViewInit(): void {
     this.scroller = this.findScroller();
@@ -151,13 +154,15 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
     clearTimeout(this.intersectionRetryTimeout);
   }
 
-  onLoaded() {
+  onLoaded(image: HTMLImageElement) {
     this.state = ImageLoaderComponentState.LOADED;
     ImageLoaderComponent.LOADED_URLS.add(this._url!);
+    this.imageLoad.emit(image);
   }
 
   onError() {
     this.state = ImageLoaderComponentState.ERROR;
+    this.imageError.emit();
   }
 
   onAnimationEnd() {

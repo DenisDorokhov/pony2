@@ -43,7 +43,7 @@
              [style.width.px]="crop?.width" [style.height.px]="crop?.height">
           <img #image [src]="biography.imageUrl" alt="" decoding="async"
                [style.top.px]="crop ? -crop.top : null"
-               (load)="onImageLoaded()" (error)="onImageError()">
+               (load)="onImageLoaded(image)" (error)="onImageError()">
         </div>
       }
       @if (paragraphs.length) {

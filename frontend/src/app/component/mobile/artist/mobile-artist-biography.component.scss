@@ -1,4 +1,5 @@
 :host {
+  --biography-background: color-mix(in srgb, var(--bs-body-bg) 80%, var(--biography-image-color, var(--bs-body-bg)));
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -12,7 +13,7 @@
   display: flex;
   margin: 0 calc(-1 * var(--side-padding)) var(--content-fade-height);
   padding: var(--mobile-top-padding) var(--side-padding) 4px;
-  background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
+  background: linear-gradient(to bottom, var(--biography-background), transparent);
 }
 
 .back-link {
@@ -27,13 +28,15 @@
 }
 
 .biography-scroll {
+  --biography-bottom-padding: calc(var(--content-fade-height) + env(safe-area-inset-bottom, 0px));
   flex: 1;
   overflow-y: auto;
-  margin-top: calc(-1 * var(--mobile-top-padding));
+  margin-block: calc(-1 * var(--mobile-top-padding)) calc(-1 * env(safe-area-inset-bottom, 0px));
   margin-inline: calc(-1 * var(--side-padding));
-  padding: 0 var(--side-padding) var(--content-fade-height);
-  scroll-padding-block: calc(var(--mobile-top-padding) + 48px) var(--content-fade-height);
+  padding: 0 var(--side-padding) var(--biography-bottom-padding);
+  scroll-padding-block: calc(var(--mobile-top-padding) + 48px) var(--biography-bottom-padding);
   scrollbar-gutter: stable;
+  background-color: var(--biography-background);
 
   h1 {
     overflow-wrap: anywhere;
@@ -90,7 +93,7 @@
       position: absolute;
       inset: auto 0 0;
       height: 3.5em;
-      background: linear-gradient(to bottom, transparent, var(--bs-body-bg));
+      background: linear-gradient(to bottom, transparent, var(--biography-background));
       pointer-events: none;
       content: '';
     }

@@ -1,8 +1,9 @@
 @if (song; as currentSong) {
-  <div class="mini-player">
+  <div class="mini-player" [style.--mini-player-artwork-color]="miniArtworkColor">
     <button type="button" class="btn mini-player-song"
             (click)="overlays.show('player')">
-      <pony-image-loader class="mini-artwork" [url]="currentSong.album.smallArtworkUrl"/>
+      <pony-image-loader class="mini-artwork" [url]="currentSong.album.smallArtworkUrl"
+                         (imageLoad)="miniArtworkColor = colorFromArtwork($event)" (imageError)="miniArtworkColor = undefined" />
       <span class="mini-song-info">
         <strong class="d-block text-truncate">{{ currentSong.name | ponyUnknownSong }}</strong>
         <span class="d-block text-truncate text-body-secondary">{{ currentSong.displayArtistName | ponyUnknownArtist }}</span>
@@ -20,7 +21,8 @@
 @if (overlays.has('player')) {
   <ng-template ponyMobilePanel="player" let-panel (panelOpened)="cancelSeekPreview()"
                [panelOptions]="{panelClass: 'h-100 border-0 mobile-player-panel', backdrop: false, keyboard: false}">
-    <div #nowPlaying class="now-playing" (keydown.escape)="closePlayerOnEscape($event, panel)">
+    <div #nowPlaying class="now-playing" [style.--player-artwork-color]="artworkColor"
+         (keydown.escape)="closePlayerOnEscape($event, panel)">
       <header class="offcanvas-header">
         <button type="button" class="btn now-playing-back" ngbAutofocus (click)="panel.close()">
           <i class="bi bi-chevron-down"></i>
@@ -41,7 +43,8 @@
           <a class="now-playing-artwork" [href]="albumHref"
              (click)="overlays.followLink($event, albumRoute, {info: currentSong})">
             <span class="visually-hidden">{{ 'largeSong.goToSongButton' | translate }}</span>
-            <pony-image-loader [url]="currentSong.album.largeArtworkUrl" />
+            <pony-image-loader [url]="currentSong.album.largeArtworkUrl"
+                               (imageLoad)="artworkColor = colorFromArtwork($event)" (imageError)="artworkColor = undefined" />
           </a>
 
           <div class="now-playing-controls">

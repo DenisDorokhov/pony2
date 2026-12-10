@@ -16,6 +16,7 @@ import {
   ARTIST_BIOGRAPHY_LINKS, ArtistBiographyImageCrop, ArtistBiographyTextPart, cropArtistBiographyImage,
   formatArtistBiographyText
 } from '../../../utils/artist-biography.utils';
+import {dominantImageColor} from '../../../utils/image-color.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
@@ -31,6 +32,7 @@ import {NoContentIndicatorComponent} from '../../common/no-content-indicator.com
   styleUrls: ['./mobile-artist-biography.component.scss'],
   host: {
     '(keydown.escape)': 'closeRequested.emit()',
+    '[style.--biography-image-color]': 'imageColor',
   },
 })
 export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
@@ -77,6 +79,7 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   protected links: {url: string; label: string; icon: string}[] = [];
   protected crop: ArtistBiographyImageCrop | undefined;
   protected imageFailed = false;
+  protected imageColor: string | undefined;
   protected biographyCanExpand = false;
   protected biographyExpanded = false;
   protected similarArtistsExpanded = false;
@@ -105,6 +108,7 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
     this.biography = undefined;
     this.crop = undefined;
     this.imageFailed = false;
+    this.imageColor = undefined;
     this.biographyCanExpand = false;
     this.biographyExpanded = false;
     this.similarArtistsExpanded = false;
@@ -131,7 +135,9 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
     this.textResizeObserver?.disconnect();
   }
 
-  protected onImageLoaded(): void {
+  protected onImageLoaded(image: HTMLImageElement): void {
+    const color = dominantImageColor(image);
+    this.imageColor = color ? `rgb(${color.join(',')})` : undefined;
     this.updateCrop();
     this.imageResizeObserver?.disconnect();
     this.imageResizeObserver = new ResizeObserver(() => this.ngZone.run(() => this.updateCrop()));
@@ -161,6 +167,7 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
 
   protected onImageError(): void {
     this.imageFailed = true;
+    this.imageColor = undefined;
     this.imageResizeObserver?.disconnect();
   }
 

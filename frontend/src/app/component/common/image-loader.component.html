@@ -7,11 +7,11 @@
   }
   @if (state === State.LOADING || state === State.LOADED) {
     <!--suppress AngularNgOptimizedImage -->
-    <img alt="" class="loaded"
+    <img #image alt="" class="loaded"
       [src]="url"
       [class.fade-in]="animate && state === State.LOADED"
       [class.animated]="!animate"
-      (load)="onLoaded()" (error)="onError()" (animationend)="onAnimationEnd()">
+      (load)="onLoaded(image)" (error)="onError()" (animationend)="onAnimationEnd()">
   }
   <div class="new" [hidden]="!showNewIndicator">{{ 'shared.newLabel' | translate }}</div>
 </div>

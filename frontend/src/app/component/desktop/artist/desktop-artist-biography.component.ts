@@ -16,11 +16,11 @@ import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {
   ArtistBiographyImageCrop,
   ArtistBiographyTextPart,
-  artistBiographyImageColor,
   ARTIST_BIOGRAPHY_LINKS,
   cropArtistBiographyImage,
   formatArtistBiographyText
 } from '../../../utils/artist-biography.utils';
+import {dominantImageColor} from '../../../utils/image-color.utils';
 
 @Component({
   imports: [TranslateModule, UnknownArtistPipe, UnknownGenrePipe, LoadingIndicatorComponent, ErrorIndicatorComponent, NoContentIndicatorComponent, ImageLoaderComponent],
@@ -151,7 +151,7 @@ export class DesktopArtistBiographyComponent implements OnInit, OnDestroy {
   }
 
   onImageLoaded(image: HTMLImageElement): void {
-    this.imageColor = artistBiographyImageColor(image);
+    this.imageColor = dominantImageColor(image);
     this.updateBackground();
     this.updateCrop();
     this.imageLoaded = true;

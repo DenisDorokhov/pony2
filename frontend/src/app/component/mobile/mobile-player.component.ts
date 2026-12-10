@@ -15,6 +15,7 @@ import {NotificationService} from '../../service/notification.service';
 import {PageTitleService} from '../../service/page-title.service';
 import {PlaybackMode, PlaybackService} from '../../service/playback.service';
 import {PlaylistService} from '../../service/playlist.service';
+import {dominantImageColor} from '../../utils/image-color.utils';
 import {ErrorIndicatorComponent} from '../common/error-indicator.component';
 import {ImageLoaderComponent} from '../common/image-loader.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
@@ -49,6 +50,8 @@ export class MobilePlayerComponent implements OnInit {
   protected readonly PlaybackMode = PlaybackMode;
   protected playbackMode = this.playbackService.mode;
   protected song: Song | undefined;
+  protected artworkColor: string | undefined;
+  protected miniArtworkColor: string | undefined;
   protected selectedSong: Song | undefined;
   protected progress = 0;
   protected isLikedSong = false;
@@ -87,6 +90,10 @@ export class MobilePlayerComponent implements OnInit {
       if (song?.id !== this.song?.id) {
         this.cancelSeekPreview();
       }
+      if (song?.album.artworkId !== this.song?.album.artworkId) {
+        this.artworkColor = undefined;
+        this.miniArtworkColor = undefined;
+      }
       this.song = song;
       this.pageTitleService.song = song;
       this.refreshLikeState();
@@ -105,6 +112,11 @@ export class MobilePlayerComponent implements OnInit {
     if (event.target instanceof Element && event.target.closest('ngb-offcanvas-panel')?.classList.contains('mobile-player-panel')) {
       panel.close();
     }
+  }
+
+  protected colorFromArtwork(image: HTMLImageElement): string | undefined {
+    const color = dominantImageColor(image);
+    return color ? `rgb(${color.join(',')})` : undefined;
   }
 
   private handlePlaybackEvent(event: PlaybackEvent): void {
