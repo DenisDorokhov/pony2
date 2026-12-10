@@ -9,7 +9,7 @@
         <span class="d-block text-truncate text-body-secondary">{{ currentSong.displayArtistName | ponyUnknownArtist }}</span>
       </span>
     </button>
-    <button type="button" class="btn btn-light icon-button mini-control" [disabled]="isLoading" (click)="playOrPause()">
+    <button type="button" class="btn btn-light border-0 icon-button mini-control" [disabled]="isLoading" (click)="playOrPause()">
       <ng-container [ngTemplateOutlet]="playIcon"/>
     </button>
     <div class="progress mini-progress">
@@ -28,11 +28,6 @@
           <i class="bi bi-chevron-down"></i>
           <span id="mobile-player-title">{{ 'mobile.nowPlaying' | translate }}</span>
         </button>
-        @if (song; as currentSong) {
-          <button ponyMobileMenuButton class="now-playing-menu"
-                  [title]="'mobile.songActions' | translate:{name: (currentSong.name | ponyUnknownSong)}"
-                  (click)="showSongActions(currentSong)"></button>
-        }
       </header>
 
       <div class="offcanvas-body">
@@ -110,7 +105,6 @@
               }
             }
           </button>
-
           <button type="button" class="btn btn-light icon-button" [disabled]="!hasPreviousSong" (click)="switchToPreviousSong()">
             <i class="bi bi-skip-backward-fill"></i>
           </button>
@@ -121,9 +115,11 @@
           <button type="button" class="btn btn-light icon-button" [disabled]="!hasNextSong" (click)="switchToNextSong()">
             <i class="bi bi-skip-forward-fill"></i>
           </button>
-          <a class="btn btn-light icon-button" href="/library/m/queue" (click)="overlays.followLink($event, ['/library/m/queue'])">
-            <i class="bi bi-list-ol"></i>
-          </a>
+          @if (song; as currentSong) {
+            <button ponyMobileMenuButton class="now-playing-menu"
+                    [title]="'mobile.songActions' | translate:{name: (currentSong.name | ponyUnknownSong)}"
+                    (click)="showSongActions(currentSong)"></button>
+          }
         </div>
       </div>
 
