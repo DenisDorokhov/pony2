@@ -40,10 +40,10 @@
     <ng-container [ngTemplateOutlet]="librarySections" />
   </pony-mobile-history>
 
-  <pony-mobile-search class="mobile-content fade show" [active]="section === 'search'" [class.d-none]="section !== 'search'" />
+  <pony-mobile-search class="mobile-content" [active]="section === 'search'" [class.d-none]="section !== 'search'" />
 
   @if (hasRoutedPage) {
-    <section class="mobile-content routed-page fade show">
+    <section class="mobile-content routed-page">
       <router-outlet />
     </section>
   }

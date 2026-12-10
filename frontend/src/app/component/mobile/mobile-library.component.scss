@@ -52,12 +52,6 @@ pony-mobile-artists, pony-mobile-playlists, pony-mobile-history {
 .mobile-content {
   flex: 1;
   min-height: 0;
-
-  &.fade {
-    @starting-style {
-      opacity: 0;
-    }
-  }
 }
 
 .routed-page {

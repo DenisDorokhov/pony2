@@ -1,9 +1,9 @@
 @if (albumId) {
-  <pony-mobile-album [albumSongs]="albumSongs" [loadingState]="loadingState" [scrollSongId]="scrollSongId"
+  <pony-mobile-album [albumSongs]="albumSongs" [initialAlbum]="initialAlbum" [loadingState]="loadingState" [scrollSongId]="scrollSongId"
                      [navigationId]="navigationId" (playRequested)="playArtist($event)"
                      (switchQueueRequested)="switchQueue($event)" />
 } @else {
-  <pony-mobile-artist [artistSongs]="artistSongs" [loadingState]="loadingState" [sort]="sort"
+  <pony-mobile-artist [artistSongs]="artistSongs" [initialArtist]="initialArtist" [loadingState]="loadingState" [sort]="sort"
                       [likeCount]="likeCount" [likedAndTopSongs]="likedAndTopSongs"
                       [(artistScrollOffset)]="artistScrollOffset" (sortChange)="changeSort($event)"
                       (playRequested)="playArtist()" (shuffleRequested)="startArtistShuffle()"

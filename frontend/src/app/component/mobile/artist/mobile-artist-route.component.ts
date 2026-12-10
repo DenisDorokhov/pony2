@@ -3,7 +3,7 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationEnd, NavigationSkipped, NavigationSkippedCode, Router} from '@angular/router';
 import {catchError, EMPTY, filter, map, merge, Observable, switchMap} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
-import {AlbumSongs, ArtistSongs, PlaylistSongs, Song} from '../../../domain/library.model';
+import {Album, AlbumSongs, Artist, ArtistSongs, PlaylistSongs, Song} from '../../../domain/library.model';
 import {AlbumSortingOrder, LibraryService} from '../../../service/library.service';
 import {PlaybackMode, PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
@@ -28,6 +28,8 @@ export class MobileArtistRouteComponent implements OnInit {
 
   protected artistSongs: ArtistSongs | undefined;
   protected albumSongs: AlbumSongs | undefined;
+  protected initialArtist: Artist | undefined;
+  protected initialAlbum: Album | undefined;
   protected albumId: string | null = null;
   protected scrollSongId: string | null = null;
   protected navigationId = 0;
@@ -87,8 +89,13 @@ export class MobileArtistRouteComponent implements OnInit {
     const albumId = params.get('albumId');
     if (!refresh) {
       const navigation = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation();
-      const song = navigation?.extras.info;
-      this.requestedSongId = song instanceof Song ? song.id : undefined;
+      const info = navigation?.extras.info;
+      const song = info instanceof Song ? info : undefined;
+      const artist = info instanceof Artist ? info : undefined;
+      const album = info instanceof Album ? info : song?.album;
+      this.initialArtist = artistId ? (artist?.id === artistId ? artist : this.libraryService.findCachedArtist(artistId)) : undefined;
+      this.initialAlbum = album?.id === albumId ? album : undefined;
+      this.requestedSongId = song?.id;
       this.navigationId = navigation?.id ?? 0;
       this.albumId = albumId;
       this.updateAlbumSongs();

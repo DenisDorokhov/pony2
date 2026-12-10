@@ -40,6 +40,8 @@ export default {
     title: 'Pony · Music Streamer',
     library: 'Library',
     system: 'System',
+    artist: 'Artist',
+    album: 'Album',
     editArtist: 'Edit Artist',
     editAlbum: 'Edit Album',
     discoveryProcessing: 'processing...',

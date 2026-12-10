@@ -77,7 +77,7 @@
           <div class="similar-artists-grid">
             @for (artist of visibleSimilarArtists; track artist.id) {
               <a class="btn similar-artist" [href]="'/library/m/artist/' + artist.id"
-                 (click)="overlays.followLink($event, ['/library/m/artist', artist.id])">
+                 (click)="overlays.followLink($event, ['/library/m/artist', artist.id], {info: artist})">
                 <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.largeArtworkUrl"
                                    [rounded]="true" />
                 <span>{{ artist.name | ponyUnknownArtist }}</span>

@@ -1,9 +1,7 @@
-<pony-mobile-back-header [label]="'userList.header' | translate" backLink=".."
+<pony-mobile-back-header [label]="titleKey | translate" backLink=".."
                          queryParamsHandling="preserve" [navigationState]="backState" />
 
 @if (form; as form) {
-  <h2 class="h5 mb-3">{{ (user ? 'user.editHeader' : 'user.createHeader') | translate }}</h2>
-
   <form [formGroup]="form" (ngSubmit)="save()" novalidate
         [attr.inert]="loadingState !== LoadingState.LOADED ? '' : null">
 

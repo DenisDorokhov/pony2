@@ -1,15 +1,17 @@
 <div #scroller class="album-scroll" data-pony-image-loader-scroller (scroll)="rememberScroll(scroller)">
   <header class="album-topbar">
-    <a class="btn back-link" [routerLink]="albumSongs ? ['/library/m/artist', albumSongs.album.artist.id] : '/library/m'">
+    @let album = albumSongs?.album ?? initialAlbum;
+    <a class="btn back-link" [routerLink]="album ? ['/library/m/artist', album.artist.id] : '/library/m'"
+       [info]="album?.artist">
       <i class="bi bi-chevron-left"></i>
       <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
-      @if (albumSongs) {
-        <span class="text-truncate">{{ albumSongs.album.name | ponyUnknownAlbum }}</span>
-        @if (albumSongs.album.year) {
-          <span class="flex-shrink-0 text-nowrap">({{ albumSongs.album.year }})</span>
+      @if (album) {
+        <span class="text-truncate">{{ album.name | ponyUnknownAlbum }}</span>
+        @if (album.year) {
+          <span class="flex-shrink-0 text-nowrap">({{ album.year }})</span>
         }
       } @else {
-        <span class="text-truncate">{{ 'library.album.unknownLabel' | translate }}</span>
+        <span class="text-truncate">{{ 'mobile.album' | translate }}</span>
       }
     </a>
   </header>
@@ -53,7 +55,7 @@
     </div>
 
     <div class="album-controls">
-      <a class="btn artist-link" [routerLink]="['/library/m/artist', albumSongs.album.artist.id]">
+      <a class="btn artist-link" [routerLink]="['/library/m/artist', albumSongs.album.artist.id]" [info]="albumSongs.album.artist">
         <pony-image-loader [url]="albumSongs.album.artist.discoveryData?.avatarExternalImageUrl || albumSongs.album.artist.smallArtworkUrl"
                            [rounded]="!!albumSongs.album.artist.discoveryData?.avatarExternalImageUrl" />
         <span class="text-truncate">{{ albumSongs.album.artist.name | ponyUnknownArtist }}</span>

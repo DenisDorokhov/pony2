@@ -36,6 +36,7 @@ export class MobileUserComponent implements OnInit {
 
   protected readonly LoadingState = LoadingState;
   protected readonly UserDto = UserDto;
+  protected titleKey = 'user.createHeader';
   protected backState: {userListOffset: number} | undefined;
   protected loadingState = LoadingState.LOADING;
   protected user: UserDto | undefined;
@@ -51,6 +52,7 @@ export class MobileUserComponent implements OnInit {
         this.form = undefined;
         this.error = undefined;
         const userId = params.get('userId');
+        this.titleKey = userId ? 'user.editHeader' : 'user.createHeader';
         const request: Observable<UserDto | undefined> = userId ? this.userService.getUserById(userId) : of(undefined);
         return request.pipe(
           catchError(() => {

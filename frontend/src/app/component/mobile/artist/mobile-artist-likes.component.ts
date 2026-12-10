@@ -27,7 +27,7 @@ import {MobilePlaylistAddSongComponent} from '../playlist/mobile-playlist-add-so
   selector: 'pony-mobile-artist-likes',
   templateUrl: './mobile-artist-likes.component.html',
   styleUrls: ['./mobile-artist-likes.component.scss'],
-  host: {class: 'fade show', '(keydown.escape)': 'closeOnEscape($event)'},
+  host: {'(keydown.escape)': 'closeOnEscape($event)'},
 })
 export class MobileArtistLikesComponent implements OnInit {
 

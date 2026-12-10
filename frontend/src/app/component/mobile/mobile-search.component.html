@@ -42,7 +42,7 @@
           <div class="list-group">
             @for (artist of searchResult.artists; track artist.id) {
               <a class="search-row list-group-item list-group-item-action border-0"
-                 [routerLink]="['/library/m/artist', artist.id]">
+                 [routerLink]="['/library/m/artist', artist.id]" [info]="artist">
                 <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
                                    [rounded]="!!artist.discoveryData?.avatarExternalImageUrl" />
                 <strong class="search-label text-truncate">{{ artist.name | ponyUnknownArtist }}</strong>
@@ -82,7 +82,7 @@
           <div class="list-group">
             @for (album of searchResult.albums; track album.id) {
               <a class="search-row list-group-item list-group-item-action border-0"
-                 [routerLink]="['/library/m/album', album.id]">
+                 [routerLink]="['/library/m/album', album.id]" [info]="album">
                 <pony-image-loader [url]="album.smallArtworkUrl" />
                 <span class="search-label">
                   <strong class="d-block text-truncate">{{ album.name | ponyUnknownAlbum }}</strong>

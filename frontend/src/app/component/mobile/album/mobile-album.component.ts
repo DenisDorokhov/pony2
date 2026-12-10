@@ -8,7 +8,7 @@ import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {finalize} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {AlbumDiscoveryDataDto} from '../../../domain/library.dto';
-import {AlbumSongs, Song} from '../../../domain/library.model';
+import {Album, AlbumSongs, Song} from '../../../domain/library.model';
 import {UnknownAlbumPipe} from '../../common/unknown-album.pipe';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../common/unknown-song.pipe';
@@ -46,7 +46,6 @@ interface AlbumDisc {
   selector: 'pony-mobile-album',
   templateUrl: './mobile-album.component.html',
   styleUrl: './mobile-album.component.scss',
-  host: {class: 'fade show'},
 })
 export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
 
@@ -72,6 +71,7 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   private scrollRestore: AfterRenderRef | undefined;
 
   @Input({required: true}) albumSongs: AlbumSongs | undefined;
+  @Input() initialAlbum: Album | undefined;
   @Input() loadingState = LoadingState.LOADING;
   @Input() scrollSongId: string | null = null;
   @Input() navigationId = 0;

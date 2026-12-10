@@ -594,9 +594,10 @@ function artistLikesStatistics({ favoriteCount, topTrackCount }, name) {
 }
 
 function artistScreen(state, id) {
-  const status = requestState(state);
-  if (status) return `${topbar('Artists')}${status}`;
   const artist = artists[id];
+  const header = topbar(artist?.name ?? 'Artist');
+  const status = requestState(state);
+  if (status) return `${header}${status}`;
   const albumIds = sortedAlbums(artist, state.albumSort);
   const songs = albumIds.flatMap(albumTracks);
   const likes = artistLikes(state, id);
@@ -634,7 +635,7 @@ function artistScreen(state, id) {
       </span>${current ? catalogPlaybackIndicator(state) : ''}</span>
     </button></li>`;
   }).join('');
-  return `${topbar(artist.name)}<div class="detail-head artist-head d-flex align-items-center gap-3">${artwork}<div class="artist-info"><div class="catalog-heading"><h2>${escapeText(artist.name)}</h2>${newBadge(newArtists.has(id))}</div>${metadata}</div></div>
+  return `${header}<div class="detail-head artist-head d-flex align-items-center gap-3">${artwork}<div class="artist-info"><div class="catalog-heading"><h2>${escapeText(artist.name)}</h2>${newBadge(newArtists.has(id))}</div>${metadata}</div></div>
     <div class="detail-actions">${about}${likesButton}${sortButton}<span class="spacer"></span>${iconButton('three-dots-vertical', 'Artist actions', `sheet:artist:${id}`)}${inlinePlay(state, songs[0], `artist-play:${id}`)}</div>
     ${albumTiles ? `<ul class="album-grid mt-3">${albumTiles}</ul>` : '<p class="quiet">No albums yet.</p>'}`;
 }
@@ -652,9 +653,10 @@ function sortedAlbums(artist, order) {
 }
 
 function albumScreen(state, id) {
-  const status = requestState(state);
-  if (status) return `${topbar('Unknown Album')}${status}`;
   const album = albums[id];
+  const header = topbar(album?.name ?? 'Album', '', 'back', album?.year);
+  const status = requestState(state);
+  if (status) return `${header}${status}`;
   const artist = artists[album.artist];
   const ids = albumTracks(id);
   const songs = ids.map(index => tracks[index]);
@@ -670,7 +672,7 @@ function albumScreen(state, id) {
     const heading = discs.length > 1 ? `<h4 class="h6 mt-3 mb-2">Disc ${disc}</h4>` : '';
     return heading + songs.filter(song => (song.disc ?? 1) === disc).map((track, index) => trackRow(state, track.id, index, 'album')).join('');
   }).join('');
-  return `${topbar(album.name, '', 'back', album.year)}<div class="album-header">
+  return `${header}<div class="album-header">
     <div class="detail-head album-head">${artwork}<div class="album-info"><h2>${escapeText(album.name)}</h2><p class="sub">${metadata}</p></div></div>
     <div class="detail-actions"><button class="btn btn-link minor artist-link px-0" type="button" data-action="go:artist:${album.artist}">${artistArt(album.artist)}<span class="text-truncate">${escapeText(artist.name)}</span></button><span class="spacer"></span>${iconButton('three-dots-vertical', 'Album actions', `sheet:album:${id}`)}${inlinePlay(state, songs[0]?.id, `album-play:${id}`)}</div>
   </div>${section('Songs', songRows || '<p class="quiet">No songs yet.</p>')}`;
@@ -1007,7 +1009,7 @@ function editorScreen(state, screen, id) {
   if (screen === 'user-edit') {
     const user = id === 'admin' ? { name: state.profileName, email: state.profileEmail, role: 'Admin' } : state.users[id];
     const creating = id === 'new';
-    return `${topbar('Users')}<h2 class="h5">${creating ? 'Create User' : 'Edit User'}</h2><form data-form="user:${id}">
+    return `${topbar(creating ? 'Create User' : 'Edit User')}<form data-form="user:${id}">
       ${field('Name', 'text', 'name', user?.name ?? '', { required: true })}${field('Email', 'email', 'email', user?.email ?? '', { required: true })}
       ${id === 'admin' ? '' : selectField('Role', 'role', ['User', 'Admin'], user?.role ?? 'User')}
       ${field(creating ? 'Password' : 'New password', 'password', 'password', '', { required: creating, placeholder: creating ? '' : keepPassword })}
@@ -1988,8 +1990,6 @@ function createPhone(panel, regularState) {
       formSubmit.disabled = state.previewState === 'loading';
       formSubmit.insertAdjacentHTML('beforebegin', requestState(state));
     }
-    view.classList.toggle('fade', screenChanged);
-    view.classList.toggle('show', screenChanged);
     surface.replaceChildren(view);
     if (surface === base) {
       const biographyArtist = view.dataset.screen === 'bio' ? artists[Number(state.route.split(':')[1])] : undefined;

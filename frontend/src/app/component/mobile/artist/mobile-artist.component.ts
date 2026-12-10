@@ -42,7 +42,6 @@ import {MobilePanelDirective} from '../mobile-panel.directive';
   selector: 'pony-mobile-artist',
   templateUrl: './mobile-artist.component.html',
   styleUrl: './mobile-artist.component.scss',
-  host: {class: 'fade show'},
 })
 export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
 
@@ -67,6 +66,7 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   private albumLinks!: QueryList<ElementRef<HTMLAnchorElement>>;
 
   @Input() artistSongs: ArtistSongs | undefined;
+  @Input() initialArtist: Artist | undefined;
   @Input() loadingState = LoadingState.LOADING;
   @Input() sort = AlbumSortingOrder.YEAR_DESCENDING;
   @Input() likeCount = 0;

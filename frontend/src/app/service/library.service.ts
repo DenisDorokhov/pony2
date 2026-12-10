@@ -199,6 +199,10 @@ export class LibraryService {
     return this.artistsSubject.asObservable();
   }
 
+  findCachedArtist(artistId: string): Artist | undefined {
+    return this.artistsById.get(artistId);
+  }
+
   isTopTrack(song: Song): boolean {
     const artist = this.artistsById.get(song.album.artist.id);
     if (artist) {
