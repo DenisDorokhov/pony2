@@ -2,8 +2,8 @@
                        [removable]="playlistSongs?.playlist?.type === PlaylistType.NORMAL" [saving]="saving"
                        (songRemoved)="removeSong($event)" (songMoved)="moveSong($event.from, $event.to)"
                        (scrolled)="rememberScroll($event)">
-  <header class="playlist-topbar d-flex align-items-center justify-content-between gap-2">
-    <a class="btn back-link" routerLink="/library/m/playlists">
+  <header class="playlist-topbar d-flex align-items-center gap-2">
+    <a class="btn back-link me-auto" routerLink="/library/m/playlists">
       <i class="bi bi-chevron-left"></i>
       <span>{{ 'mobile.playlist' | translate }}</span>
     </a>
@@ -11,6 +11,10 @@
       <pony-loading-indicator class="small" />
     } @else if (saveFailed) {
       <pony-error-indicator class="small" />
+    }
+    @if (loadingState === LoadingState.LOADED && playlistSongs && playlistSongs.playlist.type === PlaylistType.NORMAL) {
+      <button ponyMobileMenuButton [title]="'mobile.playlistActions' | translate" [disabled]="saving"
+              (click)="overlays.show('playlist-actions')"></button>
     }
   </header>
 
@@ -34,7 +38,10 @@
               @if (playlistSongs.playlist.type === PlaylistType.LIKE) {
                 {{ 'mobile.favorites' | translate }}
               } @else {
-                {{ playlistSongs.playlist.name }}
+                <button type="button" class="btn border-0 p-0 playlist-name" [title]="'playlistEdit.editHeader' | translate"
+                        [disabled]="saving" (click)="overlays.show('edit-playlist')">
+                  {{ playlistSongs.playlist.name }}
+                </button>
               }
             </h2>
             @if (playlistSongs.songs.length) {
@@ -54,12 +61,6 @@
               {{ 'playlist.allGenresLabel' | translate }}
             }
           </button>
-          @if (playlistSongs.playlist.type === PlaylistType.NORMAL) {
-            <button type="button" class="btn btn-light playlist-control" [title]="'mobile.playlistActions' | translate"
-                    [disabled]="saving" (click)="overlays.show('playlist-actions')">
-              <i class="bi bi-three-dots-vertical"></i>
-            </button>
-          }
           <button type="button" class="btn btn-light playlist-control play-button" [title]="'mobile.play' | translate"
                   [disabled]="!filteredSongs.length" (click)="playPlaylist()">
             <i class="bi bi-play-fill"></i>

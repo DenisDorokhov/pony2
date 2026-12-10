@@ -51,6 +51,15 @@ pony-mobile-song-list {
   }
 }
 
+.playlist-name {
+  --bs-btn-hover-color: var(--bs-emphasis-color);
+  --bs-btn-active-color: var(--bs-emphasis-color);
+  --bs-btn-focus-shadow-rgb: var(--bs-secondary-color-rgb);
+  font: inherit;
+  text-align: start;
+  vertical-align: baseline;
+}
+
 .genre-button {
   min-width: 0;
   min-height: 44px;

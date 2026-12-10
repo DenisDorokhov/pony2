@@ -81,11 +81,16 @@
   min-height: 0;
   background: color-mix(in srgb, var(--bs-body-bg) 80%, var(--player-artwork-color, var(--bs-body-bg)));
   --player-horizontal-padding: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --player-header-icon-padding: 8px;
 
   > .offcanvas-header {
     flex: 0 0 auto;
     justify-content: space-between;
     padding: calc(12px + env(safe-area-inset-top, 0px)) var(--player-horizontal-padding) 6px;
+
+    .now-playing-menu {
+      --mobile-menu-icon-inset: calc(var(--player-header-icon-padding) - 5px);
+    }
   }
 
   > .offcanvas-body {
@@ -117,7 +122,7 @@
   align-items: center;
   gap: 14px;
   min-height: 44px;
-  padding-inline: 8px;
+  padding-inline: var(--player-header-icon-padding);
   color: var(--bs-body-color);
   font-weight: bold;
 

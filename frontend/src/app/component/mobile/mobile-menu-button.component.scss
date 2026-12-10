@@ -1,0 +1,24 @@
+:host {
+  --bs-btn-hover-color: var(--bs-emphasis-color);
+  --bs-btn-hover-bg: transparent;
+  --bs-btn-active-color: var(--bs-emphasis-color);
+  --bs-btn-active-bg: transparent;
+  --bs-btn-disabled-color: var(--bs-secondary-color);
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-focus-shadow-rgb: var(--bs-secondary-color-rgb);
+  display: grid;
+  flex: none;
+  place-items: center end;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bi {
+  // Align the visible dots with the opposite chevron, accounting for the glyph's side bearing.
+  margin-inline-end: var(--mobile-menu-icon-inset, -2px);
+  pointer-events: none;
+}

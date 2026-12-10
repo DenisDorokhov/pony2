@@ -29,10 +29,9 @@
           <span id="mobile-player-title">{{ 'mobile.nowPlaying' | translate }}</span>
         </button>
         @if (song; as currentSong) {
-          <button type="button" class="btn btn-light icon-button" [title]="'mobile.songActions' | translate:{name: (currentSong.name | ponyUnknownSong)}"
-                  (click)="showSongActions(currentSong)">
-            <i class="bi bi-three-dots-vertical"></i>
-          </button>
+          <button ponyMobileMenuButton class="now-playing-menu"
+                  [title]="'mobile.songActions' | translate:{name: (currentSong.name | ponyUnknownSong)}"
+                  (click)="showSongActions(currentSong)"></button>
         }
       </header>
 

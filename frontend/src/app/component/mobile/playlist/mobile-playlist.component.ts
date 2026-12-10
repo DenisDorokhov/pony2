@@ -18,13 +18,14 @@ import {formatDuration} from '../../../utils/format.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
+import {MobileMenuButtonComponent} from '../mobile-menu-button.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
 import {MobileSongListComponent} from '../mobile-song-list.component';
 import {MobilePlaylistEditComponent} from './mobile-playlist-edit.component';
 
 @Component({
   imports: [
-    ErrorIndicatorComponent, LoadingIndicatorComponent, MobilePanelDirective, MobilePlaylistEditComponent,
+    ErrorIndicatorComponent, LoadingIndicatorComponent, MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistEditComponent,
     MobileSongListComponent, NoContentIndicatorComponent, RouterLink, TranslateModule, UnknownGenrePipe,
   ],
   selector: 'pony-mobile-playlist',

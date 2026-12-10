@@ -31,12 +31,13 @@ import {NoContentIndicatorComponent} from '../../common/no-content-indicator.com
 import {MobileArtistBiographyComponent} from './mobile-artist-biography.component';
 import {MobileArtistLikesComponent} from './mobile-artist-likes.component';
 import {MobileArtworkComponent} from '../mobile-artwork.component';
+import {MobileMenuButtonComponent} from '../mobile-menu-button.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
 
 @Component({
   imports: [
     ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent,
-    MobileArtistBiographyComponent, MobileArtistLikesComponent, MobileArtworkComponent, MobilePanelDirective,
+    MobileArtistBiographyComponent, MobileArtistLikesComponent, MobileArtworkComponent, MobileMenuButtonComponent, MobilePanelDirective,
     NoContentIndicatorComponent, RouterLink, TranslateModule, UnknownAlbumPipe, UnknownArtistPipe, UnknownGenrePipe
   ],
   selector: 'pony-mobile-artist',

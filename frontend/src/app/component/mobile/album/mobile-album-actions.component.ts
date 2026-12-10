@@ -10,11 +10,12 @@ import {LibraryService} from '../../../service/library.service';
 import {MobileOverlayService} from '../../../service/mobile-overlay.service';
 import {PlaybackService} from '../../../service/playback.service';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
+import {MobileMenuButtonComponent} from '../mobile-menu-button.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from '../playlist/mobile-playlist-add-song.component';
 
 @Component({
-  imports: [ImageLoaderComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, TranslateModule, UnknownAlbumPipe],
+  imports: [ImageLoaderComponent, MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, TranslateModule, UnknownAlbumPipe],
   selector: 'pony-mobile-album-actions',
   templateUrl: './mobile-album-actions.component.html',
   styleUrl: './mobile-album-actions.component.scss',

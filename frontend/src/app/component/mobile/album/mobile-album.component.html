@@ -14,6 +14,10 @@
         <span class="text-truncate">{{ 'mobile.album' | translate }}</span>
       }
     </a>
+    @if (loadingState === LoadingState.LOADED && albumSongs) {
+      <pony-mobile-album-actions class="ms-auto" [albumSongs]="albumSongs"
+                                 (switchQueueRequested)="switchQueueRequested.emit($event)" />
+    }
   </header>
 
   @if (loadingState === LoadingState.LOADING) {
@@ -60,7 +64,6 @@
                            [rounded]="!!albumSongs.album.artist.discoveryData?.avatarExternalImageUrl" />
         <span class="text-truncate">{{ albumSongs.album.artist.name | ponyUnknownArtist }}</span>
       </a>
-      <pony-mobile-album-actions [albumSongs]="albumSongs" (switchQueueRequested)="switchQueueRequested.emit($event)" />
       <button type="button" class="btn btn-light album-play" [disabled]="!albumSongs.songs.length"
               [title]="'mobile.play' | translate"
               (click)="playAlbum(albumSongs)">
