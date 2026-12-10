@@ -41,7 +41,7 @@
       @if (biography.imageUrl && !imageFailed) {
         <div class="biography-image mx-auto mb-3" [class.pending]="!crop"
              [style.width.px]="crop?.width" [style.height.px]="crop?.height">
-          <img #image [src]="biography.imageUrl" [alt]="biography.artist.name | ponyUnknownArtist" decoding="async"
+          <img #image [src]="biography.imageUrl" alt="" decoding="async"
                [style.top.px]="crop ? -crop.top : null"
                (load)="onImageLoaded()" (error)="onImageError()">
         </div>

@@ -2,7 +2,7 @@
   @if (isLibrarySection && !hasRoutedPage) {
     <header class="library-logo d-flex align-items-center">
       <h1 class="h6 mb-0">
-        <img class="d-block" [src]="themeService.logoSrc" [alt]="'mobile.title' | translate" width="185" height="44">
+        <img class="d-block" [src]="themeService.logoSrc" alt="" width="185" height="44">
       </h1>
       @if (isAdmin && (discoveryEnabled || !discoveryRunning)) {
         <button type="button" class="btn btn-light ms-auto refresh-library"

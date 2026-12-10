@@ -119,7 +119,7 @@ const discoveryTasks = [
 const icon = name => `<i class="icon bi-${name}" aria-hidden="true"></i>`;
 const art = (path, round = false) => `<span class="art${round ? ' art-round' : ''}${path ? '' : ' art-placeholder'}" aria-hidden="true"><img src="${escapeText(path ?? 'artwork-placeholder.png')}" alt="" loading="lazy" decoding="async"></span>`;
 const appTitle = 'Pony · Music Streamer';
-const brand = `<img src="logo-light.svg" data-logo-theme="light" alt="${appTitle}"><img src="logo-dark.svg" data-logo-theme="dark" alt="${appTitle}">`;
+const brand = `<img src="logo-light.svg" data-logo-theme="light" alt=""><img src="logo-dark.svg" data-logo-theme="dark" alt="">`;
 const time = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const countOf = (count, noun) => `${count.toLocaleString('en')} ${noun}${count === 1 ? '' : 's'}`;
 const escapeText = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -1122,7 +1122,7 @@ function biographyScreen(state, id) {
   }).join('');
   const example = state.truncationExample === 'example:similar-artists' && id === firstArtistWithAlbums;
   const similarArtists = similarArtistsSection(artist.similarArtists ?? [], example);
-  const image = artist.biographyArtwork ? `<div class="biography-image pending rounded mb-3"><img src="${escapeText(artist.biographyArtwork)}" alt="${escapeText(artist.name)}" decoding="async"></div>` : '';
+  const image = artist.biographyArtwork ? `<div class="biography-image pending rounded mb-3"><img src="${escapeText(artist.biographyArtwork)}" alt="" decoding="async"></div>` : '';
   const preview = Boolean(bio && similarArtists);
   const copy = bio || (similarArtists || artist.spotifyArtistId || artist.biographyLinks?.length ? '' : '<p>No result</p>');
   const text = copy ? `<div class="copy${preview ? ' biography-preview' : ''}">${copy}</div>` : '';

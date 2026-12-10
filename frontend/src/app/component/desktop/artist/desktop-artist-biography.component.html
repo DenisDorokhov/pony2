@@ -15,7 +15,7 @@
   @if (biography; as data) {
     @if (data.imageUrl && !imageFailed) {
       <div #hero class="hero" [class.pending]="!imageLoaded" [style.height.px]="crop?.height">
-        <img #image [src]="data.imageUrl" [alt]="data.artist.name | ponyUnknownArtist"
+        <img #image [src]="data.imageUrl" alt=""
              [style.top.px]="crop ? -crop.top : null" [style.width.px]="crop?.width"
              (load)="onImageLoaded(image)" (error)="onImageError()">
         @if (crop) {

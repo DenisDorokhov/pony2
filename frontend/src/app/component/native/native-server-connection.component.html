@@ -1,7 +1,7 @@
 <div class="container native-auth">
   <div class="logo-container">
     <!--suppress HtmlUnknownTarget, AngularNgOptimizedImage -->
-    <img alt="logo" [src]="themeService.logoSrc">
+    <img alt="" [src]="themeService.logoSrc">
   </div>
   <h3>{{ 'serverConnection.mainHeader' | translate }}</h3>
   <form [formGroup]="form" (ngSubmit)="connect()" novalidate>
