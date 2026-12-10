@@ -10,7 +10,7 @@ import {UnknownArtistPipe} from '../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../common/unknown-song.pipe';
 import {PlaybackEvent, PlaybackState} from '../../service/audio-player.service';
 import {LibraryService} from '../../service/library.service';
-import {MobileOverlayService} from '../../service/mobile-overlay.service';
+import {MobileViewOverlayService} from '../../service/mobile/mobile-view-overlay.service';
 import {NotificationService} from '../../service/notification.service';
 import {PageTitleService} from '../../service/page-title.service';
 import {PlaybackMode, PlaybackService} from '../../service/playback.service';
@@ -21,6 +21,7 @@ import {ImageLoaderComponent} from '../common/image-loader.component';
 import {MobileMenuButtonComponent} from './mobile-menu-button.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from './playlist/mobile-playlist-add-song.component';
+import {MobilePanelId} from './mobile-navigation.model';
 
 @Component({
   imports: [
@@ -41,7 +42,8 @@ export class MobilePlayerComponent implements OnInit {
   private readonly pageTitleService = inject(PageTitleService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly overlays = inject(MobileOverlayService);
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
 
   private queue: Song[] = [];
   private state = PlaybackState.STOPPED;
@@ -152,7 +154,7 @@ export class MobilePlayerComponent implements OnInit {
   }
 
   protected async showSongActions(song: Song): Promise<void> {
-    if (await this.overlays.show('player-song-actions')) {
+    if (await this.mobileViewOverlayService.show(MobilePanelId.PLAYER_SONG_ACTIONS)) {
       this.selectedSong = song;
     }
   }

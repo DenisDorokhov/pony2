@@ -9,8 +9,9 @@ import {PlaylistDto, PlaylistUpdateCommandDto} from '../../../domain/library.dto
 import {Genre, PlaylistSong, PlaylistSongs} from '../../../domain/library.model';
 import {UnknownGenrePipe} from '../../common/unknown-genre.pipe';
 import {LibraryService} from '../../../service/library.service';
-import {MobileOverlayService} from '../../../service/mobile-overlay.service';
-import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
+import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
+import {MobilePanelId} from '../mobile-navigation.model';
+import {MobileScrollRestorationService} from '../../../service/mobile/mobile-scroll-restoration.service';
 import {NotificationService} from '../../../service/notification.service';
 import {PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
@@ -34,15 +35,17 @@ import {MobilePlaylistEditComponent} from './mobile-playlist-edit.component';
 })
 export class MobilePlaylistComponent implements OnInit {
 
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
+
   private readonly route = inject(ActivatedRoute);
   private readonly playlistService = inject(PlaylistService);
   private readonly libraryService = inject(LibraryService);
   private readonly playbackService = inject(PlaybackService);
   private readonly translateService = inject(TranslateService);
   private readonly notificationService = inject(NotificationService);
-  private readonly scrollRestoration = inject(MobileScrollRestorationService);
+  private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly overlays = inject(MobileOverlayService);
 
   @ViewChild(MobileSongListComponent, {static: true}) private songList!: MobileSongListComponent;
 
@@ -125,7 +128,7 @@ export class MobilePlaylistComponent implements OnInit {
     this.loadingState = LoadingState.LOADED;
     this.saveFailed = false;
     if (firstLoad) {
-      this.songList.restoreOffset(this.scrollRestoration.restoreOffset() ?? 0);
+      this.songList.restoreOffset(this.mobileScrollRestorationService.restoreOffset() ?? 0);
     }
   }
 
@@ -136,7 +139,7 @@ export class MobilePlaylistComponent implements OnInit {
 
   protected rememberScroll(offset: number): void {
     if (this.loadingState === LoadingState.LOADED) {
-      this.scrollRestoration.saveOffset(offset);
+      this.mobileScrollRestorationService.saveOffset(offset);
     }
   }
 
@@ -219,7 +222,7 @@ export class MobilePlaylistComponent implements OnInit {
           this.translateService.instant('playlist.notificationTextDeletionSuccess'),
         );
         if (!this.destroyRef.destroyed && this.playlistId === playlist.id) {
-          this.overlays.followLink(event, ['/library/m/playlists'], {replaceUrl: true});
+          this.mobileViewOverlayService.followLink(event, ['/library/m/playlists'], {replaceUrl: true});
         }
       },
       error: () => this.saveFailed = true,

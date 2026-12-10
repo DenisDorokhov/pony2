@@ -64,8 +64,8 @@
   </div>
 </div>
 
-@if (apiKey && overlays.has('api-key')) {
-  <ng-template ponyMobilePanel="api-key">
+@if (apiKey && mobileViewOverlayService.has(MobilePanelId.API_KEY)) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.API_KEY">
     <pony-mobile-open-subsonic-api-key [apiKey]="apiKey" />
   </ng-template>
 }

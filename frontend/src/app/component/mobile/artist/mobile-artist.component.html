@@ -1,4 +1,5 @@
-@let topTracksOpen = overlays.has('top-tracks', !!artistSongs && likedAndTopSongs.length > 0);
+@let topTracksOpen = mobileViewOverlayService.has(MobilePanelId.TOP_TRACKS) &&
+  ((artistSongs && likedAndTopSongs.length > 0) || mobileViewOverlayService.isOpen(MobilePanelId.TOP_TRACKS));
 <div class="artist-content" [inert]="topTracksOpen">
   <div #scrollElement class="artist-scroll" data-pony-image-loader-scroller (scroll)="saveScrollPosition()">
     <header #artistHeader class="artist-header">
@@ -15,7 +16,7 @@
       </a>
       @if (loadingState === LoadingState.LOADED && artistSongs) {
         <pony-mobile-menu-button class="ms-auto" [title]="'mobile.artistActions' | translate"
-                                 (menuRequested)="overlays.show('artist-actions')" />
+                                 (menuRequested)="mobileViewOverlayService.show(MobilePanelId.ARTIST_ACTIONS)" />
       }
     </header>
 
@@ -25,12 +26,12 @@
       <div class="artist-intro d-flex align-items-center gap-3 mb-3">
         @if (artistSongs.artist.discoveryData?.avatarExternalImageUrl || artistSongs.artist.largeArtworkUrl; as artwork) {
           <button type="button" class="btn artist-artwork p-0 border-0" [class.rounded-circle]="artistSongs.artist.discoveryData?.avatarExternalImageUrl"
-                  [title]="'artwork.header' | translate" (click)="overlays.show('artist-artwork')">
+                  [title]="'artwork.header' | translate" (click)="mobileViewOverlayService.show(MobilePanelId.ARTIST_ARTWORK)">
             <pony-image-loader [url]="artistSongs.artist.discoveryData?.avatarExternalImageUrl || artistSongs.artist.smallArtworkUrl || artwork"
                                [rounded]="!!artistSongs.artist.discoveryData?.avatarExternalImageUrl" />
           </button>
-          @if (overlays.has('artist-artwork')) {
-            <ng-template ponyMobilePanel="artist-artwork" [modalOptions]="{centered: true}">
+          @if (mobileViewOverlayService.has(MobilePanelId.ARTIST_ARTWORK)) {
+            <ng-template [ponyMobilePanel]="MobilePanelId.ARTIST_ARTWORK" [modalOptions]="{centered: true}">
               <pony-mobile-artwork [url]="artwork" />
             </ng-template>
           }
@@ -67,11 +68,11 @@
       <div class="d-flex align-items-center gap-1 mb-3">
         @if (discoveryEnabled && artistSongs.artist.discoveryData?.spotifyArtistId) {
           <button type="button" class="btn btn-light artist-control" [title]="'artistBiography.header' | translate"
-                  (click)="overlays.show('about')">
+                  (click)="mobileViewOverlayService.show(MobilePanelId.ABOUT)">
             <i class="bi bi-book"></i>
           </button>
-          @if (overlays.has('about')) {
-            <ng-template ponyMobilePanel="about" let-panel
+          @if (mobileViewOverlayService.has(MobilePanelId.ABOUT)) {
+            <ng-template [ponyMobilePanel]="MobilePanelId.ABOUT" let-panel
                          [panelOptions]="{panelClass: 'h-100 border-0',
                                     backdrop: false, keyboard: false}">
               <div class="artist-detail-panel">
@@ -81,12 +82,12 @@
           }
         }
         <button type="button" class="btn btn-light artist-control me-auto" [title]="'mobile.sortAlbums' | translate"
-                (click)="overlays.show('artist-sort')">
+                (click)="mobileViewOverlayService.show(MobilePanelId.ARTIST_SORT)">
           <i class="bi bi-sort-alpha-down"></i>
         </button>
         @if (likedAndTopSongs.length) {
           <button #topTracksButton type="button" class="btn btn-light artist-likes-button d-inline-flex align-items-center gap-1"
-                  [title]="'mobile.topTracks' | translate" (click)="overlays.show('top-tracks')">
+                  [title]="'mobile.topTracks' | translate" (click)="mobileViewOverlayService.show(MobilePanelId.TOP_TRACKS)">
             <i class="bi" [class.bi-star-fill]="likeCount > 0" [class.bi-fire]="likeCount === 0"></i>
             {{ likedAndTopSongs.length }}
           </button>
@@ -140,8 +141,8 @@
         }
       </ul>
 
-      @if (overlays.has('artist-sort')) {
-        <ng-template ponyMobilePanel="artist-sort" let-panel>
+      @if (mobileViewOverlayService.has(MobilePanelId.ARTIST_SORT)) {
+        <ng-template [ponyMobilePanel]="MobilePanelId.ARTIST_SORT" let-panel>
           <div class="offcanvas-header artist-sheet-header">
             <h2 class="offcanvas-title h5">{{ 'mobile.sortAlbums' | translate }}</h2>
             <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
@@ -181,8 +182,8 @@
         </ng-template>
       }
 
-      @if (overlays.has('artist-actions')) {
-        <ng-template ponyMobilePanel="artist-actions" let-panel>
+      @if (mobileViewOverlayService.has(MobilePanelId.ARTIST_ACTIONS)) {
+        <ng-template [ponyMobilePanel]="MobilePanelId.ARTIST_ACTIONS" let-panel>
           <div class="offcanvas-header artist-sheet-header gap-2">
             <pony-image-loader [url]="artistSongs.artist.discoveryData?.avatarExternalImageUrl || artistSongs.artist.smallArtworkUrl || artistSongs.artist.largeArtworkUrl"
                                [rounded]="!!artistSongs.artist.discoveryData?.avatarExternalImageUrl" />
@@ -202,12 +203,12 @@
               @if (isAdmin && discoveryEnabled) {
                 <a class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
                    [href]="'/library/m/artist/' + artistSongs.artist.id + '/discovery'"
-                   (click)="overlays.followLink($event, ['/library/m/artist', artistSongs.artist.id, 'discovery'])">
+                   (click)="mobileViewOverlayService.followLink($event, ['/library/m/artist', artistSongs.artist.id, 'discovery'])">
                   <i class="bi bi-stars"></i>{{ 'library.artist.discover' | translate }}
                 </a>
                 <a class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
                    [href]="'/library/m/artist/' + artistSongs.artist.id + '/edit'"
-                   (click)="overlays.followLink($event, ['/library/m/artist', artistSongs.artist.id, 'edit'], {info: artistSongs.artist})">
+                   (click)="mobileViewOverlayService.followLink($event, ['/library/m/artist', artistSongs.artist.id, 'edit'], {initialData: artistSongs.artist})">
                   <i class="bi bi-pencil"></i>{{ 'library.artist.edit' | translate }}
                 </a>
               }
@@ -222,7 +223,8 @@
 </div>
 
 @if (topTracksOpen && artistSongs) {
-  <div class="artist-detail-panel top-tracks-panel">
+  <div class="artist-detail-panel top-tracks-panel" animate.enter="top-tracks-enter"
+       [animate.leave]="mobileViewOverlayService.linkNavigationPending() ? '' : 'top-tracks-leave'">
     <pony-mobile-artist-likes [artistSongs]="artistSongs" [songs]="likedAndTopSongs" [likeCount]="likeCount"
                              [(actionSong)]="topTrackActionSong" [returnFocusTo]="topTracksButton()?.nativeElement"
                              (playRequested)="playArtistLikeRequested.emit($event)"

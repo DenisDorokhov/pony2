@@ -14,7 +14,7 @@ import {UnknownArtistPipe} from '../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../common/unknown-song.pipe';
 import {PlaybackState} from '../../service/audio-player.service';
 import {LibraryService} from '../../service/library.service';
-import {MobileOverlayService} from '../../service/mobile-overlay.service';
+import {MobileViewOverlayService} from '../../service/mobile/mobile-view-overlay.service';
 import {NotificationService} from '../../service/notification.service';
 import {PlaybackService} from '../../service/playback.service';
 import {PlaylistService} from '../../service/playlist.service';
@@ -22,6 +22,7 @@ import {formatTimeDifference} from '../../utils/format.utils';
 import {ImageLoaderComponent} from '../common/image-loader.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from './playlist/mobile-playlist-add-song.component';
+import {MobilePanelId} from './mobile-navigation.model';
 
 @Component({
   imports: [
@@ -42,7 +43,8 @@ export class MobileSongListComponent implements OnInit {
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  protected readonly overlays = inject(MobileOverlayService);
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
 
   @Input() entries: (PlaylistSong | PlaybackHistorySong)[] = [];
   @Input() active = true;
@@ -127,7 +129,7 @@ export class MobileSongListComponent implements OnInit {
   }
 
   protected async showSongActions(entry: PlaylistSong | PlaybackHistorySong): Promise<void> {
-    if (await this.overlays.show('list-song-actions')) {
+    if (await this.mobileViewOverlayService.show(MobilePanelId.LIST_SONG_ACTIONS)) {
       this.actionEntry = entry;
     }
   }

@@ -7,12 +7,13 @@ import {UnknownAlbumPipe} from '../../common/unknown-album.pipe';
 import {AuthenticationService} from '../../../service/authentication.service';
 import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
 import {LibraryService} from '../../../service/library.service';
-import {MobileOverlayService} from '../../../service/mobile-overlay.service';
+import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
 import {PlaybackService} from '../../../service/playback.service';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {MobileMenuButtonComponent} from '../mobile-menu-button.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from '../playlist/mobile-playlist-add-song.component';
+import {MobilePanelId} from '../mobile-navigation.model';
 
 @Component({
   imports: [ImageLoaderComponent, MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, TranslateModule, UnknownAlbumPipe],
@@ -28,7 +29,8 @@ export class MobileAlbumActionsComponent implements OnInit {
   private readonly playbackService = inject(PlaybackService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly overlay = inject(MobileOverlayService);
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
   protected discoveryEnabled = true;
 
   @Input({required: true})

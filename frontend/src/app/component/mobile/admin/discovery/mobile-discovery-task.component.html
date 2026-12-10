@@ -49,10 +49,10 @@
       </div>
     </div>
   }
-  <pony-mobile-discovery-task-json class="mb-3" [taskId]="task.id" [value]="task.result" field="result"
+  <pony-mobile-discovery-task-json class="mb-3" [taskId]="task.id" [value]="task.result" [field]="DiscoveryTaskJsonField.RESULT"
                                  label="discoveryTask.resultLabel" detailsTitle="discoveryTask.resultDetailsHeader" />
-  <pony-mobile-discovery-task-json class="mb-3" [taskId]="task.id" [value]="task.rawRequests" field="raw-requests"
+  <pony-mobile-discovery-task-json class="mb-3" [taskId]="task.id" [value]="task.rawRequests" [field]="DiscoveryTaskJsonField.RAW_REQUESTS"
                                  label="discoveryTask.rawRequestsLabel" detailsTitle="discoveryTask.rawRequestsDetailsHeader" />
-  <pony-mobile-discovery-task-json class="mb-3" [taskId]="task.id" [value]="task.rawResponses" field="raw-responses"
+  <pony-mobile-discovery-task-json class="mb-3" [taskId]="task.id" [value]="task.rawResponses" [field]="DiscoveryTaskJsonField.RAW_RESPONSES"
                                  label="discoveryTask.rawResponsesLabel" detailsTitle="discoveryTask.rawResponsesDetailsHeader" />
 }

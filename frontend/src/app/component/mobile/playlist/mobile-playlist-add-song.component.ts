@@ -6,7 +6,8 @@ import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {LoadingState} from '../../../domain/common.model';
 import {PlaylistDto} from '../../../domain/library.dto';
 import {Playlist, Song} from '../../../domain/library.model';
-import {MobileOverlayService} from '../../../service/mobile-overlay.service';
+import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
+import {MobilePanelId} from '../mobile-navigation.model';
 import {NotificationService} from '../../../service/notification.service';
 import {PlaylistService} from '../../../service/playlist.service';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
@@ -23,7 +24,9 @@ import {MobilePlaylistEditComponent} from './mobile-playlist-edit.component';
 export class MobilePlaylistAddSongComponent implements OnInit {
 
   protected readonly activeOffcanvas = inject(NgbActiveOffcanvas);
-  protected readonly overlays = inject(MobileOverlayService);
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
+
   private readonly playlistService = inject(PlaylistService);
   private readonly translateService = inject(TranslateService);
   private readonly notificationService = inject(NotificationService);

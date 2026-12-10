@@ -4,7 +4,8 @@ import {ActivatedRoute} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
 import {Highlight} from 'ngx-highlightjs';
 import FileSaver from 'file-saver';
-import {MobileOverlayService} from '../../../../service/mobile-overlay.service';
+import {MobileViewOverlayService} from '../../../../service/mobile/mobile-view-overlay.service';
+import {DiscoveryTaskJsonField, MobilePanelId} from '../../mobile-navigation.model';
 import {formatFileSize} from '../../../../utils/format.utils';
 import {formatJsonParts} from '../../../../utils/json.utils';
 import {MobilePanelDirective} from '../../mobile-panel.directive';
@@ -21,13 +22,13 @@ const JSON_DETAILS_MAX_LENGTH = 20_000;
 export class MobileDiscoveryTaskJsonComponent {
 
   readonly taskId = input.required<string>();
-  readonly field = input.required<'result' | 'raw-requests' | 'raw-responses'>();
+  readonly field = input.required<DiscoveryTaskJsonField>();
   readonly label = input.required<string>();
   readonly detailsTitle = input.required<string>();
   readonly value = input<string>();
 
   private readonly route = inject(ActivatedRoute);
-  private readonly overlay = inject(MobileOverlayService);
+  private readonly mobileViewOverlayService = inject(MobileViewOverlayService);
 
   protected readonly preview = computed(() => {
     const json = this.value();
@@ -37,16 +38,16 @@ export class MobileDiscoveryTaskJsonComponent {
     return json.length > JSON_PREVIEW_LENGTH ? json.slice(0, JSON_PREVIEW_LENGTH) + '…' : json;
   });
   protected readonly size = computed(() => formatFileSize(new Blob([this.value() ?? '']).size));
-  protected readonly panelName = computed(() => `discovery-task-json-${this.field()}`);
+  protected readonly MobilePanelId = MobilePanelId;
   protected readonly openedJson = signal<{taskId: string; value: string} | undefined>(undefined);
   protected readonly detailsValue = computed(() => {
-    const name = this.panelName();
     const taskId = this.taskId();
-    if (!this.overlay.has(name) || taskId !== this.route.snapshot.paramMap.get('discoveryTaskId')) {
+    if (!this.mobileViewOverlayService.has(MobilePanelId.DISCOVERY_TASK_JSON, this.field()) ||
+      taskId !== this.route.snapshot.paramMap.get('discoveryTaskId')) {
       return undefined;
     }
     const opened = this.openedJson();
-    if (opened?.taskId === taskId && this.overlay.has(name, false)) {
+    if (opened?.taskId === taskId && this.mobileViewOverlayService.isOpen(MobilePanelId.DISCOVERY_TASK_JSON, this.field())) {
       return opened.value;
     }
     const json = this.value();
@@ -68,7 +69,7 @@ export class MobileDiscoveryTaskJsonComponent {
         type: 'application/json;charset=utf-8'
       }));
     } else if (json.trim()) {
-      this.overlay.show(this.panelName());
+      this.mobileViewOverlayService.show(MobilePanelId.DISCOVERY_TASK_JSON, this.field());
     }
   }
 }

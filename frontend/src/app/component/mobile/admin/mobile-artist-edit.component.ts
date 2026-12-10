@@ -55,8 +55,8 @@ export class MobileArtistEditComponent implements OnInit {
       this.discoveryEnabled = status?.discoveryEnabled === true;
     });
     const navigation = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation();
-    const selected = navigation?.extras.info;
-    const model = selected instanceof Artist && selected.id === this.artistId ? of(selected) :
+    const initialData = navigation?.extras.info;
+    const model = initialData instanceof Artist && initialData.id === this.artistId ? of(initialData) :
       this.libraryService.getArtistSongs(this.artistId).pipe(map(songs => songs.artist));
     model.pipe(
       switchMap(artist => {

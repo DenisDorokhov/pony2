@@ -9,13 +9,14 @@ import {AuthenticationService} from '../../service/authentication.service';
 import {BrowserNotificationService} from '../../service/browser-notification.service';
 import {LibraryDiscoveryService} from '../../service/library-discovery.service';
 import {LibraryScanService} from '../../service/library-scan.service';
-import {MobileOverlayService} from '../../service/mobile-overlay.service';
-import {MobileScrollRestorationService} from '../../service/mobile-scroll-restoration.service';
+import {MobileViewOverlayService} from '../../service/mobile/mobile-view-overlay.service';
+import {MobileScrollRestorationService} from '../../service/mobile/mobile-scroll-restoration.service';
 import {ponyActivity} from '../../service/native/plugin/pony-activity.plugin';
 import {ThemeService} from '../../service/theme.service';
 import {isAndroid} from '../../utils/platform.utils';
 import {MobileArtistsComponent} from './artist/mobile-artists.component';
 import {MobileHistoryComponent} from './mobile-history.component';
+import {MobileLibraryRouteData, MobileLibrarySection, MobileNavigationState} from './mobile-navigation.model';
 import {MobilePlayerComponent} from './mobile-player.component';
 import {MobilePlaylistsComponent} from './playlist/mobile-playlists.component';
 import {MobileSearchComponent} from './mobile-search.component';
@@ -25,7 +26,7 @@ import {MobileSearchComponent} from './mobile-search.component';
       NgTemplateOutlet, TranslateModule, RouterLink, RouterOutlet, MobileArtistsComponent, MobileHistoryComponent,
       MobilePlayerComponent, MobilePlaylistsComponent, MobileSearchComponent,
     ],
-    providers: [MobileOverlayService, MobileScrollRestorationService],
+    providers: [MobileViewOverlayService, MobileScrollRestorationService],
     selector: 'pony-mobile-library',
     templateUrl: './mobile-library.component.html',
     styleUrl: './mobile-library.component.scss',
@@ -40,8 +41,10 @@ export class MobileLibraryComponent implements OnInit {
   private readonly browserNotificationService = inject(BrowserNotificationService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly themeService = inject(ThemeService);
+  protected readonly MobileLibrarySection = MobileLibrarySection;
+  protected readonly tabNavigationState: MobileNavigationState = {mobileTabNavigation: true};
 
-  protected section = '';
+  protected section: MobileLibrarySection | undefined = MobileLibrarySection.ARTISTS;
   protected hasRoutedPage = false;
   protected requestedArtistFilter: string | undefined;
   protected scanRunning = false;
@@ -50,7 +53,9 @@ export class MobileLibraryComponent implements OnInit {
   protected scanToDiscoveryTransition = false;
 
   protected get isLibrarySection(): boolean {
-    return this.section !== 'search' && this.section !== 'queue' && this.section !== 'settings';
+    return this.section !== MobileLibrarySection.SEARCH &&
+      this.section !== MobileLibrarySection.QUEUE &&
+      this.section !== MobileLibrarySection.SETTINGS;
   }
 
   protected get isAdmin(): boolean {
@@ -80,7 +85,8 @@ export class MobileLibraryComponent implements OnInit {
       filter(([status]) => status?.discoveryEnabled === false),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(() => {
-      if (this.getActivePageRoute()?.data['discoveryScreen'] === true) {
+      const data: MobileLibraryRouteData | undefined = this.getActivePageRoute()?.data;
+      if (data?.discoveryScreen === true) {
         this.router.navigate(['/library/m/settings'], {replaceUrl: true});
       }
     });
@@ -110,9 +116,10 @@ export class MobileLibraryComponent implements OnInit {
   }
 
   private readRoute(): void {
-    this.section = this.route.snapshot.firstChild?.url[0]?.path ?? '';
+    const sectionPath = this.route.snapshot.firstChild?.url[0]?.path ?? MobileLibrarySection.ARTISTS;
+    this.section = Object.values(MobileLibrarySection).find(section => section === sectionPath);
     this.hasRoutedPage = !!this.getActivePageRoute()?.component;
-    if (this.section === '') {
+    if (this.section === MobileLibrarySection.ARTISTS) {
       const params = this.route.snapshot.queryParamMap;
       const country = params.get('country');
       this.requestedArtistFilter = country ? `country:${country}` : (params.get('genre') ?? undefined);

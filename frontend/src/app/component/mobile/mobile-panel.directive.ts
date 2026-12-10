@@ -3,7 +3,8 @@ import {
   NgbActiveModal, NgbActiveOffcanvas, NgbModal, NgbModalOptions, NgbModalRef,
   NgbOffcanvas, NgbOffcanvasOptions, NgbOffcanvasRef
 } from '@ng-bootstrap/ng-bootstrap';
-import {MobileOverlayService} from '../../service/mobile-overlay.service';
+import {MobileViewOverlayService} from '../../service/mobile/mobile-view-overlay.service';
+import {MobilePanelId} from './mobile-navigation.model';
 
 @Directive({
   selector: 'ng-template[ponyMobilePanel]',
@@ -14,13 +15,14 @@ import {MobileOverlayService} from '../../service/mobile-overlay.service';
 })
 export class MobilePanelDirective implements OnDestroy {
 
-  private readonly overlays = inject(MobileOverlayService);
+  private readonly mobileViewOverlayService = inject(MobileViewOverlayService);
   private readonly offcanvas = inject(NgbOffcanvas);
   private readonly modal = inject(NgbModal);
   private readonly template = inject(TemplateRef);
   private readonly ngZone = inject(NgZone);
 
-  @Input({alias: 'ponyMobilePanel', required: true}) name!: string;
+  @Input({alias: 'ponyMobilePanel', required: true}) name!: MobilePanelId;
+  @Input() panelItemId?: string;
   @Input() panelOptions?: NgbOffcanvasOptions;
   @Input() modalOptions?: NgbModalOptions;
   @Input() closeOnSuccess = 1;
@@ -35,13 +37,21 @@ export class MobilePanelDirective implements OnDestroy {
       const panel = this.modalOptions ? this.modal.open(this.template, this.modalOptions) :
         this.offcanvas.open(this.template, {position: 'bottom', panelClass: 'h-auto rounded-top-4', ...this.panelOptions});
       this.panel = panel;
-      this.overlays.panelOpened(this.name);
+      const {name, panelItemId} = this;
+      this.mobileViewOverlayService.dialogOpened(name, panelItemId);
+      const close = (count: number) => {
+        this.mobileViewOverlayService.panelClosing(name, panelItemId);
+        if (this.panel) {
+          this.panel = undefined;
+          this.mobileViewOverlayService.close(count);
+        }
+      };
       panel.closed.subscribe(result => {
         this.panelClosed.emit(result);
-        this.onClose(result ? this.closeOnSuccess : 1);
+        close(result ? this.closeOnSuccess : 1);
       });
-      panel.dismissed.subscribe(() => this.onClose(1));
-      panel.hidden.subscribe(() => this.overlays.panelHidden(this.name));
+      panel.dismissed.subscribe(() => close(1));
+      panel.hidden.subscribe(() => this.mobileViewOverlayService.panelHidden(name, panelItemId));
     }));
   }
 
@@ -51,14 +61,6 @@ export class MobilePanelDirective implements OnDestroy {
 
   dismiss(reason?: unknown): void {
     this.panel?.dismiss(reason);
-  }
-
-  private onClose(count: number): void {
-    this.overlays.panelClosing(this.name);
-    if (this.panel) {
-      this.panel = undefined;
-      this.overlays.close(count);
-    }
   }
 
   ngOnDestroy(): void {

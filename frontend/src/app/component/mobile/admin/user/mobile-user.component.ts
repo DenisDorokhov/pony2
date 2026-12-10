@@ -14,6 +14,7 @@ import {ErrorContainerComponent} from '../../../common/error-container.component
 import {ErrorIndicatorComponent} from '../../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../../common/loading-indicator.component';
 import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
+import {MobileNavigationState, readMobileNavigationState} from '../../mobile-navigation.model';
 
 @Component({
   imports: [
@@ -37,7 +38,7 @@ export class MobileUserComponent implements OnInit {
   protected readonly LoadingState = LoadingState;
   protected readonly UserDto = UserDto;
   protected titleKey = 'user.createHeader';
-  protected backState: {userListOffset: number} | undefined;
+  protected backState: MobileNavigationState | undefined;
   protected loadingState = LoadingState.LOADING;
   protected user: UserDto | undefined;
   protected form: FormGroup | undefined;
@@ -46,8 +47,8 @@ export class MobileUserComponent implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.pipe(
       switchMap(params => {
-        const state = this.location.getState() as {returnToUsers?: boolean; userListOffset?: number} | null;
-        this.backState = state?.returnToUsers && state.userListOffset !== undefined ? {userListOffset: state.userListOffset} : undefined;
+        const state = readMobileNavigationState(this.location.getState());
+        this.backState = state.returnToUsers && state.userListOffset !== undefined ? {userListOffset: state.userListOffset} : undefined;
         this.loadingState = LoadingState.LOADING;
         this.form = undefined;
         this.error = undefined;
@@ -124,8 +125,8 @@ export class MobileUserComponent implements OnInit {
   }
 
   protected returnToUsers(): void {
-    const state = this.location.getState() as {returnToUsers?: boolean} | null;
-    if (state?.returnToUsers) {
+    const state = readMobileNavigationState(this.location.getState());
+    if (state.returnToUsers) {
       this.location.back();
     } else {
       this.router.navigate(['/library/m/settings/users'], {queryParamsHandling: 'preserve', replaceUrl: true});

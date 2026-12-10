@@ -15,12 +15,11 @@ import {DatePipe} from '@angular/common';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {distinctUntilChanged, map, Subscription} from 'rxjs';
-import {MobileOverlayService} from '../../../service/mobile-overlay.service';
-import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
+import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
+import {MobileScrollRestorationService} from '../../../service/mobile/mobile-scroll-restoration.service';
 import {MobilePanelDirective} from '../mobile-panel.directive';
+import {MobilePanelId, readMobileNavigationState} from '../mobile-navigation.model';
 import Level = LogMessageDto.Level;
-
-const LOG_DETAILS_PREFIX = 'log-details-';
 
 class LogWithException implements LogMessageDto {
 
@@ -62,10 +61,11 @@ export class MobileLogComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private readonly overlay = inject(MobileOverlayService);
-  private readonly scrollRestoration = inject(MobileScrollRestorationService);
+  private readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
 
   readonly LoadingState = LoadingState;
+  protected readonly MobilePanelId = MobilePanelId;
 
   loadingState: LoadingState = LoadingState.LOADING;
 
@@ -87,14 +87,10 @@ export class MobileLogComponent implements OnInit {
   }
 
   protected get detailsLog(): LogWithException | undefined {
-    if (this.detailsSnapshot && this.overlay.has(this.detailsPanelName(this.detailsSnapshot))) {
+    if (this.detailsSnapshot && this.mobileViewOverlayService.has(MobilePanelId.LOG_DETAILS, this.detailsSnapshot.id)) {
       return this.detailsSnapshot;
     }
-    return this.logs.find(log => this.overlay.has(this.detailsPanelName(log)));
-  }
-
-  protected detailsPanelName(log: LogWithException): string {
-    return LOG_DETAILS_PREFIX + log.id;
+    return this.logs.find(log => this.mobileViewOverlayService.has(MobilePanelId.LOG_DETAILS, log.id));
   }
 
   protected rememberDetails(log: LogWithException): void {
@@ -109,7 +105,7 @@ export class MobileLogComponent implements OnInit {
     const previous = this.detailsSnapshot;
     this.rememberDetails(log);
     try {
-      if (!await this.overlay.show(this.detailsPanelName(log))) {
+      if (!await this.mobileViewOverlayService.show(MobilePanelId.LOG_DETAILS, log.id)) {
         this.detailsSnapshot = previous;
       }
     } finally {
@@ -127,7 +123,7 @@ export class MobileLogComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(({pageIndex, minLevel}) => {
       this.minLevel = minLevel;
-      this.loadPage(pageIndex, this.page?.pageSize, this.scrollRestoration.restoreOffset() ?? 0);
+      this.loadPage(pageIndex, this.page?.pageSize, this.mobileScrollRestorationService.restoreOffset() ?? 0);
     });
   }
 
@@ -159,17 +155,18 @@ export class MobileLogComponent implements OnInit {
     }
     const navigation = this.router.lastSuccessfulNavigation();
     const fragment = navigation?.finalUrl?.fragment;
-    if (!fragment?.startsWith(LOG_DETAILS_PREFIX) || fragment.includes('/')) {
+    const prefix = MobilePanelId.LOG_DETAILS + '-';
+    if (!fragment?.startsWith(prefix) || fragment.includes('/')) {
       return;
     }
-    const logId = fragment.slice(LOG_DETAILS_PREFIX.length);
+    const logId = fragment.slice(prefix.length);
     if (this.detailsSnapshot?.id === logId || this.logs.some(log => log.id === logId)) {
       return;
     }
     const pageNavigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
     if (pageNavigation?.type === 'reload' && navigation?.previousNavigation === null &&
-      navigation.extras.state?.['mobileOverlayDepth'] === 1) {
-      this.overlay.close(0);
+      readMobileNavigationState(navigation.extras.state).mobileOverlayDepth === 1) {
+      this.mobileViewOverlayService.close(0);
       return;
     }
     this.router.navigate([], {relativeTo: this.route, queryParamsHandling: 'preserve', replaceUrl: true});
@@ -192,7 +189,7 @@ export class MobileLogComponent implements OnInit {
   }
 
   protected saveScrollOffset(offset: number): void {
-    this.scrollRestoration.saveOffset(offset);
+    this.mobileScrollRestorationService.saveOffset(offset);
   }
 
   private changePage(pageIndex: number, minLevel: Level, replaceUrl = false): void {

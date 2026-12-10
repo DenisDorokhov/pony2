@@ -6,17 +6,18 @@ import {AuthenticationService} from '../../../service/authentication.service';
 import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
 import {MobileScanningComponent} from './scanning/mobile-scanning.component';
 import {MobileScanJobComponent} from './scanning/mobile-scan-job.component';
+import {MobileLibraryRouteData, MobileLibrarySection, MobileSystemSection} from '../mobile-navigation.model';
 
 export const mobileSystemSections = [
-  {path: 'scanning', icon: 'binoculars-fill', label: 'library.toolbar.scanningButton'},
-  {path: 'discovery', icon: 'stars', label: 'library.toolbar.discoveryButton'},
-  {path: 'log', icon: 'receipt-cutoff', label: 'library.toolbar.logButton'},
-  {path: 'users', icon: 'people-fill', label: 'library.toolbar.usersButton'},
-  {path: 'settings', icon: 'sliders', label: 'library.toolbar.settingsButton'},
+  {path: MobileSystemSection.SCANNING, icon: 'binoculars-fill', label: 'library.toolbar.scanningButton'},
+  {path: MobileSystemSection.DISCOVERY, icon: 'stars', label: 'library.toolbar.discoveryButton'},
+  {path: MobileSystemSection.LOG, icon: 'receipt-cutoff', label: 'library.toolbar.logButton'},
+  {path: MobileSystemSection.USERS, icon: 'people-fill', label: 'library.toolbar.usersButton'},
+  {path: MobileSystemSection.SETTINGS, icon: 'sliders', label: 'library.toolbar.settingsButton'},
 ];
 
 export const canAccessDiscovery: CanActivateFn = () => {
-  const settings = inject(Router).createUrlTree(['/library/m/settings']);
+  const settings = inject(Router).createUrlTree(['/library/m', MobileLibrarySection.SETTINGS]);
   if (inject(AuthenticationService).currentUser?.role !== UserDto.Role.ADMIN) {
     return settings;
   }
@@ -26,10 +27,10 @@ export const canAccessDiscovery: CanActivateFn = () => {
 };
 
 const canAccessSystem: CanActivateChildFn = (route, state) => {
-  if (route.url[0]?.path === 'discovery') {
+  if (route.url[0]?.path === MobileSystemSection.DISCOVERY) {
     return canAccessDiscovery(route, state);
   }
-  const settings = inject(Router).createUrlTree(['/library/m/settings']);
+  const settings = inject(Router).createUrlTree(['/library/m', MobileLibrarySection.SETTINGS]);
   if (inject(AuthenticationService).currentUser?.role !== UserDto.Role.ADMIN) {
     return settings;
   }
@@ -40,59 +41,59 @@ export const mobileSystemRoute: Route = {
   path: '',
   canActivateChild: [canAccessSystem],
   children: [
-    {path: 'scanning', component: MobileScanningComponent},
+    {path: MobileSystemSection.SCANNING, component: MobileScanningComponent},
     {
-      path: 'scanning/:scanJobId',
+      path: `${MobileSystemSection.SCANNING}/:scanJobId`,
       component: MobileScanJobComponent,
     },
     {
-      path: 'discovery',
+      path: MobileSystemSection.DISCOVERY,
       loadComponent: () => import('./discovery/mobile-discovery.component').then(module => module.MobileDiscoveryComponent),
-      data: {discoveryScreen: true},
+      data: {discoveryScreen: true} satisfies MobileLibraryRouteData,
     },
     {
-      path: 'discovery/tasks',
+      path: `${MobileSystemSection.DISCOVERY}/tasks`,
       loadComponent: () => import('./discovery/mobile-all-discovery-tasks.component').then(module => module.MobileAllDiscoveryTasksComponent),
-      data: {discoveryScreen: true},
+      data: {discoveryScreen: true} satisfies MobileLibraryRouteData,
     },
     {
-      path: 'discovery/tasks/:discoveryTaskId',
+      path: `${MobileSystemSection.DISCOVERY}/tasks/:discoveryTaskId`,
       loadComponent: () => import('./discovery/mobile-discovery-task.component').then(module => module.MobileDiscoveryTaskComponent),
-      data: {discoveryScreen: true},
+      data: {discoveryScreen: true} satisfies MobileLibraryRouteData,
     },
     {
-      path: 'discovery/:discoveryJobId',
+      path: `${MobileSystemSection.DISCOVERY}/:discoveryJobId`,
       loadComponent: () => import('./discovery/mobile-discovery-job.component').then(module => module.MobileDiscoveryJobComponent),
-      data: {discoveryScreen: true},
+      data: {discoveryScreen: true} satisfies MobileLibraryRouteData,
     },
     {
-      path: 'discovery/:discoveryJobId/tasks',
+      path: `${MobileSystemSection.DISCOVERY}/:discoveryJobId/tasks`,
       loadComponent: () => import('./discovery/mobile-job-discovery-tasks.component').then(module => module.MobileJobDiscoveryTasksComponent),
-      data: {discoveryScreen: true},
+      data: {discoveryScreen: true} satisfies MobileLibraryRouteData,
     },
     {
-      path: 'discovery/:discoveryJobId/tasks/:discoveryTaskId',
+      path: `${MobileSystemSection.DISCOVERY}/:discoveryJobId/tasks/:discoveryTaskId`,
       loadComponent: () => import('./discovery/mobile-discovery-task.component').then(module => module.MobileDiscoveryTaskComponent),
-      data: {discoveryScreen: true},
+      data: {discoveryScreen: true} satisfies MobileLibraryRouteData,
     },
     {
-      path: 'log',
+      path: MobileSystemSection.LOG,
       loadComponent: () => import('./mobile-log.component').then(module => module.MobileLogComponent),
     },
     {
-      path: 'users',
+      path: MobileSystemSection.USERS,
       loadComponent: () => import('./user/mobile-user-list.component').then(module => module.MobileUserListComponent),
     },
     {
-      path: 'users/new',
+      path: `${MobileSystemSection.USERS}/new`,
       loadComponent: () => import('./user/mobile-user.component').then(module => module.MobileUserComponent),
     },
     {
-      path: 'users/:userId',
+      path: `${MobileSystemSection.USERS}/:userId`,
       loadComponent: () => import('./user/mobile-user.component').then(module => module.MobileUserComponent),
     },
     {
-      path: 'settings',
+      path: MobileSystemSection.SETTINGS,
       loadComponent: () => import('./mobile-system-settings.component').then(module => module.MobileSystemSettingsComponent),
     },
   ],

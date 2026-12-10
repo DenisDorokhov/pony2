@@ -5,11 +5,21 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  padding-top: var(--mobile-top-padding);
 
   @media (max-width: 350px) {
     --side-padding: 12px;
   }
+}
+
+.mobile-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: clip;
+  padding-top: var(--mobile-top-padding);
+  background-color: var(--bs-body-bg);
+  view-transition-name: var(--mobile-screen-view-transition-name, none);
 }
 
 .mobile-content {

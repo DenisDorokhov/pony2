@@ -7,7 +7,7 @@
 @if (currentUser; as user) {
   <h2 class="h6 user-name">{{ user.name }}</h2>
   <div class="list-group">
-    <a class="list-group-item list-group-item-action" routerLink="profile" [state]="{returnToSettings: true}">
+    <a class="list-group-item list-group-item-action" routerLink="profile" [state]="returnToSettingsState">
       <i class="bi bi-person-lines-fill"></i>
       {{ 'library.toolbar.profileButton' | translate }}
     </a>
@@ -26,10 +26,11 @@
     <h3 class="h6 mt-4 mb-2">{{ 'mobile.system' | translate }}</h3>
     <div class="list-group">
       @for (section of systemSections; track section.path) {
-        @if (section.path !== 'discovery' || discoveryEnabled) {
-          @let running = (section.path === 'scanning' && scanRunning) || (section.path === 'discovery' && discoveryRunning);
+        @if (section.path !== MobileSystemSection.DISCOVERY || discoveryEnabled) {
+          @let running = (section.path === MobileSystemSection.SCANNING && scanRunning) ||
+            (section.path === MobileSystemSection.DISCOVERY && discoveryRunning);
           <a class="list-group-item list-group-item-action" [routerLink]="section.path"
-             [state]="section.path === 'settings' ? {returnToSettings: true} : undefined">
+             [state]="section.path === MobileSystemSection.SETTINGS ? returnToSettingsState : undefined">
             @if (running) {
               <span class="spinner-border spinner-border-sm job-spinner text-body-secondary"></span>
             } @else {

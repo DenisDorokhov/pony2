@@ -3,7 +3,7 @@
     <ng-content />
     @if (active) {
       <button #filterButton type="button" class="btn btn-light filter-button" [title]="'mobile.artistFilter' | translate"
-              (click)="overlays.show('artist-filters')">
+              (click)="mobileViewOverlayService.show(MobilePanelId.ARTIST_FILTERS)">
         <i class="bi bi-sliders"></i>
       </button>
     }
@@ -94,8 +94,8 @@
   </div>
 </div>
 
-@if (overlays.has('artist-filters') && active && commonOptions.length) {
-  <ng-template ponyMobilePanel="artist-filters" [panelOptions]="{keyboard: false}" (panelOpened)="initializeFilters()" let-panel>
+@if (mobileViewOverlayService.has(MobilePanelId.ARTIST_FILTERS) && active && commonOptions.length) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.ARTIST_FILTERS" [panelOptions]="{keyboard: false}" (panelOpened)="initializeFilters()" let-panel>
     <div #filterPanel>
       <div (keydown.escape)="panel.dismiss()">
         <div class="offcanvas-header">
@@ -109,7 +109,7 @@
               <label for="mobile-artist-filter" class="form-label">{{ 'mobile.filter' | translate }}</label>
               <div class="filter-controls">
                 <button id="mobile-artist-filter" type="button" class="btn btn-light d-flex align-items-center gap-2 text-start"
-                        (click)="overlays.show('artist-filter-picker')">
+                        (click)="mobileViewOverlayService.show(MobilePanelId.ARTIST_FILTER_PICKER)">
                   <i class="bi bi-search flex-shrink-0"></i>
                   <span class="text-truncate">{{ draftFilter?.title }}</span>
                 </button>
@@ -130,8 +130,8 @@
         </div>
       </div>
 
-      @if (overlays.has('artist-filter-picker')) {
-        <ng-template ponyMobilePanel="artist-filter-picker" [panelOptions]="{container: filterPanel}"
+      @if (mobileViewOverlayService.has(MobilePanelId.ARTIST_FILTER_PICKER)) {
+        <ng-template [ponyMobilePanel]="MobilePanelId.ARTIST_FILTER_PICKER" [panelOptions]="{container: filterPanel}"
                      (panelOpened)="filterQuery = ''" let-picker>
           <div class="filter-picker">
             <div class="offcanvas-header">

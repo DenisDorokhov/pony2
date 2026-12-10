@@ -3,11 +3,13 @@ import {
   importProvidersFrom,
   inject,
   provideAppInitializer,
+  provideEnvironmentInitializer,
   provideZoneChangeDetection
 } from '@angular/core';
-import {provideRouter} from '@angular/router';
+import {provideRouter, withViewTransitions} from '@angular/router';
 
 import {routes} from './component/app.routes';
+import {MobileViewTransitionService} from './service/mobile/mobile-view-transition.service';
 import {InitializerService} from './service/initializer.service';
 import {HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
 import {CookieModule} from 'ngx-cookie';
@@ -32,7 +34,11 @@ import {ServerConnectionService} from './service/native/server-connection.servic
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({eventCoalescing: true}),
-    provideRouter(routes),
+    provideRouter(routes, withViewTransitions({
+      skipInitialTransition: true,
+      onViewTransitionCreated: info => inject(MobileViewTransitionService).onViewTransitionCreated(info),
+    })),
+    provideEnvironmentInitializer(() => inject(MobileViewTransitionService)),
     provideHttpClient(withInterceptorsFromDi()),
     provideHighlightOptions({
       coreLibraryLoader: () => import('highlight.js/lib/core'),

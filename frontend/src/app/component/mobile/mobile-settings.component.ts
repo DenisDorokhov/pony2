@@ -8,6 +8,7 @@ import {LibraryDiscoveryService} from '../../service/library-discovery.service';
 import {LibraryScanService} from '../../service/library-scan.service';
 import {ThemeService} from '../../service/theme.service';
 import {mobileSystemSections} from './admin/mobile-system.routes';
+import {MobileNavigationState, MobileSystemSection} from './mobile-navigation.model';
 
 @Component({
   imports: [RouterLink, TranslateModule],
@@ -25,6 +26,8 @@ export class MobileSettingsComponent implements OnInit {
   protected readonly themeService = inject(ThemeService);
   protected readonly adminRole = UserDto.Role.ADMIN;
   protected readonly systemSections = mobileSystemSections;
+  protected readonly MobileSystemSection = MobileSystemSection;
+  protected readonly returnToSettingsState: MobileNavigationState = {returnToSettings: true};
   protected currentUser: UserDto | undefined;
   protected currentTheme = this.themeService.theme;
   protected scanRunning = false;

@@ -11,12 +11,13 @@ import {PageDto} from '../../../../domain/common.dto';
 import {LoadingState} from '../../../../domain/common.model';
 import {LibraryDiscoveryService} from '../../../../service/library-discovery.service';
 import {LibraryService} from '../../../../service/library.service';
-import {MobileScrollRestorationService} from '../../../../service/mobile-scroll-restoration.service';
+import {MobileScrollRestorationService} from '../../../../service/mobile/mobile-scroll-restoration.service';
 import {LoadingIndicatorComponent} from '../../../common/loading-indicator.component';
 import {ErrorIndicatorComponent} from '../../../common/error-indicator.component';
 import {formatCompactDuration} from '../../../../utils/format.utils';
 import {UnknownArtistPipe} from '../../../common/unknown-artist.pipe';
 import {UnknownAlbumPipe} from '../../../common/unknown-album.pipe';
+import {MobileNavigationState, readMobileNavigationState} from '../../mobile-navigation.model';
 
 class DiscoveryTaskRow implements DiscoveryTaskSummaryDto {
 
@@ -93,7 +94,7 @@ export class MobileDiscoveryTasksComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly location = inject(Location);
-  private readonly scrollRestoration = inject(MobileScrollRestorationService);
+  private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
 
   readonly LoadingState = LoadingState;
   readonly TaskStatus = DiscoveryTaskDto.Status;
@@ -118,9 +119,13 @@ export class MobileDiscoveryTasksComponent implements OnInit {
   private tasksSubscription: Subscription | undefined;
   private durationSubscription: Subscription | undefined;
 
+  protected openTaskState(offset: number): MobileNavigationState {
+    return {taskListOffset: offset};
+  }
+
   ngOnInit(): void {
-    const state = this.location.getState() as {taskListOffset?: number} | null;
-    let initialOffset = state?.taskListOffset;
+    const state = readMobileNavigationState(this.location.getState());
+    let initialOffset = state.taskListOffset;
     this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(discoveryStatus => {
       this.discoveryEnabled = discoveryStatus?.discoveryEnabled;
       this.discoveryRunning = !!discoveryStatus?.progress;
@@ -141,7 +146,7 @@ export class MobileDiscoveryTasksComponent implements OnInit {
     ).subscribe(({result, type, pageIndex}) => {
       this.taskResult = result;
       this.taskType = type;
-      this.restoredOffset = this.scrollRestoration.restoreOffset() ?? initialOffset;
+      this.restoredOffset = this.mobileScrollRestorationService.restoreOffset() ?? initialOffset;
       initialOffset = undefined;
       this.loadPage(pageIndex, this.pageToLoad?.pageSize ?? 30);
     });
@@ -213,7 +218,7 @@ export class MobileDiscoveryTasksComponent implements OnInit {
   }
 
   protected saveScrollOffset(offset: number): void {
-    this.scrollRestoration.saveOffset(offset);
+    this.mobileScrollRestorationService.saveOffset(offset);
   }
 
   applyResultFilter(result?: DiscoveryTaskResultFilter) {

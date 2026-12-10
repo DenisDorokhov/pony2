@@ -2,7 +2,7 @@
 
 <div class="list-group mb-3">
   <a class="list-group-item list-group-item-action" routerLink="new" queryParamsHandling="preserve"
-     [state]="{returnToUsers: true, userListOffset: scroller.scrollTop}">
+     [state]="openUserState(scroller.scrollTop)">
     <i class="bi bi-plus"></i>
     {{ 'userList.createUserButton' | translate }}
   </a>
@@ -10,7 +10,7 @@
     <div class="d-flex align-items-center">
       <a class="list-group-item list-group-item-action" [routerLink]="[user.id]" queryParamsHandling="preserve"
          [attr.inert]="loadingState !== LoadingState.LOADED ? '' : null"
-         [state]="{returnToUsers: true, userListOffset: scroller.scrollTop}" [title]="'userList.editButton' | translate">
+         [state]="openUserState(scroller.scrollTop)" [title]="'userList.editButton' | translate">
         <i class="bi bi-person"></i>
         <span class="user-details">
           <span class="d-block text-truncate">{{ user.name }}</span>

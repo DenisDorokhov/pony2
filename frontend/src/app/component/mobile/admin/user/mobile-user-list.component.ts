@@ -7,12 +7,13 @@ import {distinctUntilChanged, map, Subscription} from 'rxjs';
 import {LoadingState} from '../../../../domain/common.model';
 import {UserDto, UserPageDto} from '../../../../domain/user.dto';
 import {AuthenticationService} from '../../../../service/authentication.service';
-import {MobileScrollRestorationService} from '../../../../service/mobile-scroll-restoration.service';
+import {MobileScrollRestorationService} from '../../../../service/mobile/mobile-scroll-restoration.service';
 import {NotificationService} from '../../../../service/notification.service';
 import {UserService} from '../../../../service/user.service';
 import {ErrorIndicatorComponent} from '../../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../../common/loading-indicator.component';
 import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
+import {MobileNavigationState, readMobileNavigationState} from '../../mobile-navigation.model';
 
 @Component({
   imports: [MobileBackHeaderComponent, TranslateModule, RouterLink, ErrorIndicatorComponent, LoadingIndicatorComponent],
@@ -32,7 +33,7 @@ export class MobileUserListComponent implements OnInit {
   private readonly location = inject(Location);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private readonly scrollRestoration = inject(MobileScrollRestorationService);
+  private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
 
   protected readonly LoadingState = LoadingState;
   protected readonly UserRole = UserDto.Role;
@@ -44,23 +45,27 @@ export class MobileUserListComponent implements OnInit {
 
   private pageSubscription: Subscription | undefined;
 
+  protected openUserState(offset: number): MobileNavigationState {
+    return {returnToUsers: true, userListOffset: offset};
+  }
+
   ngOnInit(): void {
-    const state = this.location.getState() as {userListOffset?: number} | null;
-    let initialOffset = state?.userListOffset;
+    const state = readMobileNavigationState(this.location.getState());
+    let initialOffset = state.userListOffset;
 
     this.route.queryParamMap.pipe(
       map(params => this.getPageIndex(params)),
       distinctUntilChanged(),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(pageIndex => {
-      const offset = this.scrollRestoration.restoreOffset() ?? initialOffset;
+      const offset = this.mobileScrollRestorationService.restoreOffset() ?? initialOffset;
       initialOffset = undefined;
       this.loadPage(pageIndex, offset);
     });
   }
 
   protected rememberScroll(): void {
-    this.scrollRestoration.saveOffset(this.scroller.scrollTop);
+    this.mobileScrollRestorationService.saveOffset(this.scroller.scrollTop);
   }
 
   private loadPage(pageIndex: number, scrollOffset = 0): void {

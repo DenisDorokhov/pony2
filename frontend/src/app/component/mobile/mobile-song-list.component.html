@@ -52,8 +52,8 @@
   </cdk-virtual-scroll-viewport>
 </div>
 
-@if (active && overlays.has('list-song-actions') && actionEntry; as entry) {
-  <ng-template ponyMobilePanel="list-song-actions" let-panel>
+@if (active && mobileViewOverlayService.has(MobilePanelId.LIST_SONG_ACTIONS) && actionEntry; as entry) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.LIST_SONG_ACTIONS" let-panel>
     <div class="offcanvas-header gap-2">
       <pony-image-loader class="sheet-artwork" [url]="entry.song.album.smallArtworkUrl" />
       <h2 class="offcanvas-title h5 flex-grow-1 text-truncate">{{ entry.song.name | ponyUnknownSong }}</h2>
@@ -79,12 +79,12 @@
           <i class="bi bi-plus-lg me-2"></i>{{ 'library.song.createQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action song-action border-0 rounded-2"
-                (click)="overlays.replace('list-song-playlist')">
+                (click)="mobileViewOverlayService.replace(MobilePanelId.LIST_SONG_PLAYLIST)">
           <i class="bi bi-music-note-list me-2"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
         </button>
         <a class="list-group-item list-group-item-action song-action border-0 rounded-2"
            [href]="'/library/m/album/' + entry.song.album.id"
-           (click)="overlays.followLink($event, ['/library/m/album', entry.song.album.id], {info: entry.song})">
+           (click)="mobileViewOverlayService.followLink($event, ['/library/m/album', entry.song.album.id], {initialData: entry.song})">
           <i class="bi bi-chevron-right me-2"></i>{{ 'largeSong.goToSongButton' | translate }}
         </a>
         <button type="button" class="list-group-item list-group-item-action song-action border-0 rounded-2"
@@ -102,8 +102,8 @@
   </ng-template>
 }
 
-@if (active && overlays.has('list-song-playlist') && actionEntry; as entry) {
-  <ng-template ponyMobilePanel="list-song-playlist">
+@if (active && mobileViewOverlayService.has(MobilePanelId.LIST_SONG_PLAYLIST) && actionEntry; as entry) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.LIST_SONG_PLAYLIST">
     <pony-mobile-playlist-add-song [songs]="[entry.song]" />
   </ng-template>
 }

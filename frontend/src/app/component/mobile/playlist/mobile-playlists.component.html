@@ -2,7 +2,7 @@
   <div class="d-flex align-items-center justify-content-between gap-2">
     <ng-content />
     <button type="button" class="btn btn-light create-button flex-shrink-0" [title]="'playlistEdit.createHeader' | translate"
-            (click)="overlays.show('create-playlist')">
+            (click)="mobileViewOverlayService.show(MobilePanelId.CREATE_PLAYLIST)">
       <i class="bi bi-plus-lg"></i>
     </button>
   </div>
@@ -33,8 +33,8 @@
   </div>
 </div>
 
-@if (active && overlays.has('create-playlist')) {
-  <ng-template ponyMobilePanel="create-playlist" (panelClosed)="openCreatedPlaylist($event)">
+@if (active && mobileViewOverlayService.has(MobilePanelId.CREATE_PLAYLIST)) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.CREATE_PLAYLIST" (panelClosed)="openCreatedPlaylist($event)">
     <pony-mobile-playlist-edit />
   </ng-template>
 }

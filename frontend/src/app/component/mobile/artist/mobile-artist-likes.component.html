@@ -1,7 +1,7 @@
 <div class="artist-likes-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
-     (keydown.escape)="overlays.close()">
+     (keydown.escape)="mobileViewOverlayService.close()">
   <header class="artist-likes-header">
-    <button #backButton type="button" class="btn back-link" (click)="overlays.close()">
+    <button #backButton type="button" class="btn back-link" (click)="mobileViewOverlayService.close()">
       <i class="bi bi-chevron-left"></i>
       <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
       <span id="mobile-artist-likes-title">{{ 'mobile.topTracks' | translate }}</span>
@@ -58,8 +58,8 @@
   }
 </div>
 
-@if (overlays.has('top-track-actions') && actionSong; as song) {
-  <ng-template ponyMobilePanel="top-track-actions" [panelOptions]="{container: element.nativeElement}" let-panel>
+@if (mobileViewOverlayService.has(MobilePanelId.TOP_TRACK_ACTIONS) && actionSong; as song) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.TOP_TRACK_ACTIONS" [panelOptions]="{container: element.nativeElement}" let-panel>
     <div class="offcanvas-header gap-2">
       <pony-image-loader class="sheet-artwork" [url]="song.album.smallArtworkUrl" />
       <h2 class="offcanvas-title h5 text-truncate">{{ song.name | ponyUnknownSong }}</h2>
@@ -85,12 +85,12 @@
           <i class="bi bi-plus me-2"></i>{{ 'library.song.createQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
-                (click)="overlays.replace('top-track-playlist')">
+                (click)="mobileViewOverlayService.replace(MobilePanelId.TOP_TRACK_PLAYLIST)">
           <i class="bi bi-music-note-list me-2"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
         </button>
         <a class="list-group-item list-group-item-action action-option border-0 rounded-2"
            [href]="'/library/m/album/' + song.album.id"
-           (click)="overlays.followLink($event, ['/library/m/album', song.album.id], {info: song})">
+           (click)="mobileViewOverlayService.followLink($event, ['/library/m/album', song.album.id], {initialData: song})">
           <i class="bi bi-chevron-right me-2"></i>{{ 'largeSong.goToSongButton' | translate }}
         </a>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
@@ -102,8 +102,8 @@
   </ng-template>
 }
 
-@if (overlays.has('top-track-playlist') && actionSong; as song) {
-  <ng-template ponyMobilePanel="top-track-playlist" [panelOptions]="{container: element.nativeElement}">
+@if (mobileViewOverlayService.has(MobilePanelId.TOP_TRACK_PLAYLIST) && actionSong; as song) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.TOP_TRACK_PLAYLIST" [panelOptions]="{container: element.nativeElement}">
     <pony-mobile-playlist-add-song [songs]="[song]" />
   </ng-template>
 }

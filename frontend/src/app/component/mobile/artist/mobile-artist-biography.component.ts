@@ -11,7 +11,7 @@ import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {UnknownGenrePipe} from '../../common/unknown-genre.pipe';
 import {CountryService} from '../../../service/country.service';
 import {LibraryService} from '../../../service/library.service';
-import {MobileOverlayService} from '../../../service/mobile-overlay.service';
+import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
 import {
   ARTIST_BIOGRAPHY_LINKS, ArtistBiographyImageCrop, ArtistBiographyTextPart, cropArtistBiographyImage,
   formatArtistBiographyText
@@ -42,7 +42,7 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ngZone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly overlays = inject(MobileOverlayService);
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
 
   @Input({required: true}) artistId!: string;
 

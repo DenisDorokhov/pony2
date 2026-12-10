@@ -16,7 +16,7 @@ import {DatePipe} from '@angular/common';
 import {PageDto} from '../../../../domain/common.dto';
 import {distinctUntilChanged, map, Subscription} from 'rxjs';
 import {LibraryService} from '../../../../service/library.service';
-import {MobileScrollRestorationService} from '../../../../service/mobile-scroll-restoration.service';
+import {MobileScrollRestorationService} from '../../../../service/mobile/mobile-scroll-restoration.service';
 import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
 
 @Component({
@@ -35,7 +35,7 @@ export class MobileDiscoveryComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly scroller = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly scrollRestoration = inject(MobileScrollRestorationService);
+  private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
 
   LoadingState = LoadingState;
   Step = DiscoveryProgressDto.Step;
@@ -82,13 +82,13 @@ export class MobileDiscoveryComponent implements OnInit {
       distinctUntilChanged(),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(pageIndex => {
-      this.restoredOffset = this.scrollRestoration.restoreOffset() ?? 0;
+      this.restoredOffset = this.mobileScrollRestorationService.restoreOffset() ?? 0;
       this.loadDiscoveryJobs(pageIndex);
     });
   }
 
   protected rememberScroll(): void {
-    this.scrollRestoration.saveOffset(this.scroller.scrollTop);
+    this.mobileScrollRestorationService.saveOffset(this.scroller.scrollTop);
   }
 
   private loadDiscoveryJobs(pageIndex = 0, pageSize = 5) {

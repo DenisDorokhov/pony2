@@ -71,7 +71,7 @@
           </td>
           <td class="task-details">
             <a class="btn btn-light details-button" [routerLink]="[task.id]" [info]="task"
-               [state]="{taskListOffset: scroller.scrollTop}"
+               [state]="openTaskState(scroller.scrollTop)"
                queryParamsHandling="preserve" [title]="'discoveryTasks.detailsButton' | translate">
               <i class="bi bi-file-text"></i>
             </a>

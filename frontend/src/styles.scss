@@ -2,6 +2,109 @@
   $flag-icons-use-square: false
 );
 
+:root:active-view-transition-type(mobile-navigation) {
+  view-transition-name: none;
+
+  &::view-transition {
+    pointer-events: none;
+  }
+
+  &::view-transition-group(*) {
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:is(
+    :active-view-transition-type(mobile-screen-forward),
+    :active-view-transition-type(mobile-screen-back),
+    :active-view-transition-type(mobile-tab-forward),
+    :active-view-transition-type(mobile-tab-back)
+  ) {
+    --mobile-screen-view-transition-name: mobile-screen;
+
+    &::view-transition-image-pair(mobile-screen) {
+      overflow: clip;
+    }
+
+    &::view-transition-old(mobile-screen),
+    &::view-transition-new(mobile-screen) {
+      animation-name: mobile-screen-slide;
+      animation-duration: 260ms;
+      animation-timing-function: cubic-bezier(0.25, 0.8, 0.25, 1);
+      animation-fill-mode: both;
+      mix-blend-mode: normal;
+    }
+  }
+
+  :root:active-view-transition-type(mobile-screen-forward) {
+    &::view-transition-old(mobile-screen) {
+      --mobile-screen-slide-end: -25%;
+    }
+
+    &::view-transition-new(mobile-screen) {
+      --mobile-screen-slide-start: 100%;
+    }
+  }
+
+  :root:active-view-transition-type(mobile-screen-back) {
+    &::view-transition-old(mobile-screen) {
+      --mobile-screen-slide-end: 100%;
+      z-index: 1;
+    }
+
+    &::view-transition-new(mobile-screen) {
+      --mobile-screen-slide-start: -25%;
+    }
+  }
+
+  :root:active-view-transition-type(mobile-tab-forward) {
+    &::view-transition-old(mobile-screen) {
+      --mobile-screen-slide-end: -100%;
+    }
+
+    &::view-transition-new(mobile-screen) {
+      --mobile-screen-slide-start: 100%;
+    }
+  }
+
+  :root:active-view-transition-type(mobile-tab-back) {
+    &::view-transition-old(mobile-screen) {
+      --mobile-screen-slide-end: 100%;
+    }
+
+    &::view-transition-new(mobile-screen) {
+      --mobile-screen-slide-start: -100%;
+    }
+  }
+
+  :root:active-view-transition-type(mobile-tab-fade) {
+    --mobile-screen-view-transition-name: mobile-screen;
+
+    &::view-transition-group(mobile-screen) {
+      animation-duration: 180ms;
+    }
+  }
+
+  :root:active-view-transition-type(mobile-entry-fade) {
+    view-transition-name: root;
+
+    &::view-transition-group(root) {
+      animation-duration: 150ms;
+    }
+  }
+
+  @keyframes mobile-screen-slide {
+    from {
+      translate: var(--mobile-screen-slide-start, 0) 0;
+    }
+
+    to {
+      translate: var(--mobile-screen-slide-end, 0) 0;
+    }
+  }
+}
+
 $color-brand-primary: #428bca;
 $color-brand-accent: #5bc0de;
 

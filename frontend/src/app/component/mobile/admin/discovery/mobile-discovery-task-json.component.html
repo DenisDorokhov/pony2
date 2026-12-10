@@ -9,7 +9,8 @@
 </div>
 
 @if (detailsValue(); as json) {
-  <ng-template [ponyMobilePanel]="panelName()" (panelOpened)="openedJson.set({taskId: taskId(), value: json})" let-panel>
+  <ng-template [ponyMobilePanel]="MobilePanelId.DISCOVERY_TASK_JSON" [panelItemId]="field()"
+               (panelOpened)="openedJson.set({taskId: taskId(), value: json})" let-panel>
     <div class="offcanvas-header border-bottom">
       <h2 class="offcanvas-title h5">{{ detailsTitle() | translate }}</h2>
       <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>

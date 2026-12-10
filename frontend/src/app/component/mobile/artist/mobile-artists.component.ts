@@ -15,7 +15,8 @@ import {CountryService} from '../../../service/country.service';
 import {InstallationService} from '../../../service/installation.service';
 import {LibraryScanService} from '../../../service/library-scan.service';
 import {ArtistSortingOrder, LibraryService} from '../../../service/library.service';
-import {MobileOverlayService} from '../../../service/mobile-overlay.service';
+import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
+import {MobilePanelId} from '../mobile-navigation.model';
 import {PlaybackService} from '../../../service/playback.service';
 import {shouldShowNewIndicator} from '../../../utils/indicator.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
@@ -55,7 +56,8 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
-  protected readonly overlays = inject(MobileOverlayService);
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
 
   protected readonly ArtistSortingOrder = ArtistSortingOrder;
   protected readonly LoadingState = LoadingState;

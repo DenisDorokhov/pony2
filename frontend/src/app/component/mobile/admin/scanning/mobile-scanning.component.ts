@@ -10,7 +10,7 @@ import {ScanJobDto, ScanJobProgressDto, ScanProgressDto} from '../../../../domai
 import {LibraryDiscoveryService} from '../../../../service/library-discovery.service';
 import {LibraryScanService} from '../../../../service/library-scan.service';
 import {LibraryService} from '../../../../service/library.service';
-import {MobileScrollRestorationService} from '../../../../service/mobile-scroll-restoration.service';
+import {MobileScrollRestorationService} from '../../../../service/mobile/mobile-scroll-restoration.service';
 import {ErrorIndicatorComponent} from '../../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../../common/loading-indicator.component';
 import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
@@ -33,7 +33,7 @@ export class MobileScanningComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly scroller = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly scrollRestoration = inject(MobileScrollRestorationService);
+  private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
 
   protected readonly LoadingState = LoadingState;
   protected readonly Step = ScanProgressDto.Step;
@@ -89,7 +89,7 @@ export class MobileScanningComponent implements OnInit {
       distinctUntilChanged(),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(pageIndex => {
-      this.restoredOffset = this.scrollRestoration.restoreOffset() ?? 0;
+      this.restoredOffset = this.mobileScrollRestorationService.restoreOffset() ?? 0;
       this.loadScanJobs(pageIndex);
     });
   }
@@ -102,7 +102,7 @@ export class MobileScanningComponent implements OnInit {
   }
 
   protected rememberScroll(): void {
-    this.scrollRestoration.saveOffset(this.scroller.scrollTop);
+    this.mobileScrollRestorationService.saveOffset(this.scroller.scrollTop);
   }
 
   private loadScanJobs(pageIndex = 0, pageSize = 5): void {

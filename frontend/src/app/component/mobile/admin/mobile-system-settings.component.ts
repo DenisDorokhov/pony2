@@ -17,6 +17,7 @@ import {ErrorContainerComponent} from '../../common/error-container.component';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {MobileBackHeaderComponent} from '../mobile-back-header.component';
+import {readMobileNavigationState} from '../mobile-navigation.model';
 
 @Component({
   imports: [
@@ -141,8 +142,8 @@ export class MobileSystemSettingsComponent implements OnInit {
   }
 
   protected returnToSettings(): void {
-    const state = this.location.getState() as {returnToSettings?: boolean} | null;
-    if (state?.returnToSettings) {
+    const state = readMobileNavigationState(this.location.getState());
+    if (state.returnToSettings) {
       this.location.back();
     } else {
       this.router.navigate(['/library/m/settings'], {replaceUrl: true});

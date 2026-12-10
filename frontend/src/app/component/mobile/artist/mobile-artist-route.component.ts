@@ -55,10 +55,10 @@ export class MobileArtistRouteComponent implements OnInit {
         (event instanceof NavigationSkipped && event.code === NavigationSkippedCode.IgnoredSameUrlNavigation)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(event => {
-      const song = this.router.currentNavigation()?.extras.info;
-      if (song instanceof Song && song.album.id === this.albumId) {
+      const initialData = this.router.currentNavigation()?.extras.info;
+      if (initialData instanceof Song && initialData.album.id === this.albumId) {
         this.navigationId = event.id;
-        this.requestedSongId = song.id;
+        this.requestedSongId = initialData.id;
         this.updateScrollSong();
       }
     });
@@ -89,10 +89,10 @@ export class MobileArtistRouteComponent implements OnInit {
     const albumId = params.get('albumId');
     if (!refresh) {
       const navigation = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation();
-      const info = navigation?.extras.info;
-      const song = info instanceof Song ? info : undefined;
-      const artist = info instanceof Artist ? info : undefined;
-      const album = info instanceof Album ? info : song?.album;
+      const initialData = navigation?.extras.info;
+      const song = initialData instanceof Song ? initialData : undefined;
+      const artist = initialData instanceof Artist ? initialData : undefined;
+      const album = initialData instanceof Album ? initialData : song?.album;
       this.initialArtist = artistId ? (artist?.id === artistId ? artist : this.libraryService.findCachedArtist(artistId)) : undefined;
       this.initialAlbum = album?.id === albumId ? album : undefined;
       this.requestedSongId = song?.id;

@@ -117,6 +117,28 @@
   padding-bottom: 0;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .top-tracks-enter {
+    animation: top-tracks-enter 260ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+  }
+
+  .top-tracks-leave {
+    animation: top-tracks-leave 260ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+  }
+
+  @keyframes top-tracks-enter {
+    from {
+      translate: 100% 0;
+    }
+  }
+
+  @keyframes top-tracks-leave {
+    to {
+      translate: 100% 0;
+    }
+  }
+}
+
 .artist-sheet-header {
   pony-image-loader, .btn-close {
     flex: none;

@@ -20,8 +20,8 @@ import {CountryService} from '../../../service/country.service';
 import {InstallationService} from '../../../service/installation.service';
 import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
 import {AlbumSortingOrder} from '../../../service/library.service';
-import {MobileOverlayService} from '../../../service/mobile-overlay.service';
-import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
+import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
+import {MobileScrollRestorationService} from '../../../service/mobile/mobile-scroll-restoration.service';
 import {PlaybackService} from '../../../service/playback.service';
 import {shouldShowNewIndicator} from '../../../utils/indicator.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
@@ -33,6 +33,7 @@ import {MobileArtistLikesComponent} from './mobile-artist-likes.component';
 import {MobileArtworkComponent} from '../mobile-artwork.component';
 import {MobileMenuButtonComponent} from '../mobile-menu-button.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
+import {MobilePanelId} from '../mobile-navigation.model';
 
 @Component({
   imports: [
@@ -50,12 +51,13 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   private readonly countryService = inject(CountryService);
   private readonly installationService = inject(InstallationService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-  private readonly scrollRestorationService = inject(MobileScrollRestorationService);
+  private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
   private readonly playbackService = inject(PlaybackService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly overlays = inject(MobileOverlayService);
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
   protected readonly topTracksButton = viewChild<ElementRef<HTMLButtonElement>>('topTracksButton');
 
   @ViewChild('scrollElement', {static: true})
@@ -131,7 +133,7 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   private restoreScrollPosition(): void {
     this.scrollRestore?.destroy();
     this.scrollRestore = this.artistSongs ? afterNextRender({
-      earlyRead: () => this.scrollRestorationService.restoreOffset() ?? this.artistScrollOffset ?? this.initialAlbumScrollOffset(),
+      earlyRead: () => this.mobileScrollRestorationService.restoreOffset() ?? this.artistScrollOffset ?? this.initialAlbumScrollOffset(),
       write: offset => {
         this.scrollRestore = undefined;
         this.scrollElement.nativeElement.scrollTop = offset;
@@ -160,7 +162,7 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
     if (this.artistSongs) {
       const offset = this.scrollElement.nativeElement.scrollTop;
       this.artistScrollOffsetChange.emit(offset);
-      this.scrollRestorationService.saveOffset(offset);
+      this.mobileScrollRestorationService.saveOffset(offset);
     }
   }
 

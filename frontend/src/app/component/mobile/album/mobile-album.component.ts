@@ -15,8 +15,8 @@ import {UnknownSongPipe} from '../../common/unknown-song.pipe';
 import {PlaybackState} from '../../../service/audio-player.service';
 import {InstallationService} from '../../../service/installation.service';
 import {LibraryService} from '../../../service/library.service';
-import {MobileOverlayService} from '../../../service/mobile-overlay.service';
-import {MobileScrollRestorationService} from '../../../service/mobile-scroll-restoration.service';
+import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
+import {MobileScrollRestorationService} from '../../../service/mobile/mobile-scroll-restoration.service';
 import {NotificationService} from '../../../service/notification.service';
 import {PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
@@ -31,6 +31,7 @@ import {MobileAlbumActionsComponent} from './mobile-album-actions.component';
 import {MobileArtworkComponent} from '../mobile-artwork.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from '../playlist/mobile-playlist-add-song.component';
+import {MobileNavigationState, MobilePanelId} from '../mobile-navigation.model';
 
 interface AlbumDisc {
   number: number;
@@ -49,6 +50,8 @@ interface AlbumDisc {
 })
 export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
 
+  protected readonly backState: MobileNavigationState = {mobileTransitionBack: true};
+
   private readonly injector = inject(Injector);
   private readonly libraryService = inject(LibraryService);
   private readonly installationService = inject(InstallationService);
@@ -57,9 +60,10 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly scrollRestorationService = inject(MobileScrollRestorationService);
+  private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
 
-  protected readonly overlay = inject(MobileOverlayService);
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
 
   @ViewChild('scroller', {static: true})
   private scroller!: ElementRef<HTMLElement>;
@@ -100,6 +104,11 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.mobileScrollRestorationService.revisitedHistoryOffset.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(offset => {
+      this.scrollRestore?.destroy();
+      this.scrollRestore = undefined;
+      this.scroller.nativeElement.scrollTop = offset;
+    });
     this.playbackService.observeCurrentSong().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(song => {
       this.currentSong = song;
     });
@@ -146,7 +155,7 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
       mixedReadWrite: () => {
         this.scrollRestore = undefined;
         const scroller = this.scroller.nativeElement;
-        const offset = this.scrollRestorationService.restoreOffset();
+        const offset = this.mobileScrollRestorationService.restoreOffset();
         scroller.scrollTop = offset ?? 0;
         if (offset === undefined && this.scrollSongId) {
           const index = this.discs.flatMap(disc => disc.songs).findIndex(song => song.id === this.scrollSongId);
@@ -165,12 +174,12 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
 
   protected rememberScroll(scroller: HTMLElement): void {
     if (this.scrollNavigationId !== undefined) {
-      this.scrollRestorationService.saveOffset(scroller.scrollTop);
+      this.mobileScrollRestorationService.saveOffset(scroller.scrollTop);
     }
   }
 
   protected async showSongActions(song: Song): Promise<void> {
-    if (await this.overlay.show('album-song-actions')) {
+    if (await this.mobileViewOverlayService.show(MobilePanelId.ALBUM_SONG_ACTIONS)) {
       this.actionSong = song;
     }
   }

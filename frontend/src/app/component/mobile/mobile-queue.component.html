@@ -1,9 +1,3 @@
-<header class="queue-logo">
-  <h1 class="h6 mb-0">
-    <img class="d-block" [src]="themeService.logoSrc" alt="" width="185" height="44">
-  </h1>
-</header>
-
 <header class="queue-header">
   <div class="queue-heading">
     <h2 class="h5 mb-0">{{ 'queue.header' | translate }}</h2>
@@ -13,7 +7,7 @@
     }
   </div>
   <button type="button" class="btn btn-light playback-mode-button" [title]="'mobile.playbackMode' | translate"
-          (click)="overlay.show('queue-modes')">
+          (click)="mobileViewOverlayService.show(MobilePanelId.QUEUE_MODES)">
     @switch (playbackMode) {
       @case (PlaybackMode.NORMAL) {
         <i class="bi bi-vinyl-fill"></i>
@@ -91,8 +85,8 @@
   </span>
 }
 
-@if (overlay.has('queue-song-actions') && songActions; as selection) {
-  <ng-template ponyMobilePanel="queue-song-actions" let-panel>
+@if (mobileViewOverlayService.has(MobilePanelId.QUEUE_SONG_ACTIONS) && songActions; as selection) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.QUEUE_SONG_ACTIONS" let-panel>
     <div class="offcanvas-header song-sheet-heading gap-2">
       <pony-image-loader [url]="selection.song.album.smallArtworkUrl" />
       <h2 class="offcanvas-title h5 flex-grow-1 text-truncate">{{ selection.song.name | ponyUnknownSong }}</h2>
@@ -117,12 +111,12 @@
           <i class="bi bi-plus-lg"></i>{{ 'library.song.createQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
-                (click)="overlay.replace('queue-song-playlist')">
+                (click)="mobileViewOverlayService.replace(MobilePanelId.QUEUE_SONG_PLAYLIST)">
           <i class="bi bi-music-note-list"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
         </button>
         <a class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
            [href]="'/library/m/album/' + selection.song.album.id"
-           (click)="overlay.followLink($event, ['/library/m/album', selection.song.album.id], {info: selection.song})">
+           (click)="mobileViewOverlayService.followLink($event, ['/library/m/album', selection.song.album.id], {initialData: selection.song})">
           <i class="bi bi-chevron-right"></i>{{ 'largeSong.goToSongButton' | translate }}
         </a>
         <button type="button" class="list-group-item list-group-item-action song-action d-flex align-items-center gap-2 border-0 rounded-2"
@@ -138,14 +132,14 @@
   </ng-template>
 }
 
-@if (overlay.has('queue-song-playlist') && songActions; as selection) {
-  <ng-template ponyMobilePanel="queue-song-playlist">
+@if (mobileViewOverlayService.has(MobilePanelId.QUEUE_SONG_PLAYLIST) && songActions; as selection) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.QUEUE_SONG_PLAYLIST">
     <pony-mobile-playlist-add-song [songs]="[selection.song]" />
   </ng-template>
 }
 
-@if (overlay.has('queue-modes')) {
-  <ng-template ponyMobilePanel="queue-modes" let-panel>
+@if (mobileViewOverlayService.has(MobilePanelId.QUEUE_MODES)) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.QUEUE_MODES" let-panel>
     <div class="offcanvas-header">
       <h2 class="offcanvas-title h5">{{ 'mobile.playbackMode' | translate }}</h2>
       <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>

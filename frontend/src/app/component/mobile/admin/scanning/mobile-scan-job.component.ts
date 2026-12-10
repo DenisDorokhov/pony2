@@ -10,6 +10,7 @@ import {formatDuration, formatFileSize} from '../../../../utils/format.utils';
 import {ErrorIndicatorComponent} from '../../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../../common/loading-indicator.component';
 import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
+import type {MobileScreenInitialData} from '../../mobile-navigation.model';
 
 @Component({
   imports: [MobileBackHeaderComponent, DatePipe, ErrorIndicatorComponent, LoadingIndicatorComponent, SlicePipe, TranslateModule],
@@ -37,9 +38,9 @@ export class MobileScanJobComponent implements OnInit {
       distinctUntilChanged(),
       switchMap(id => {
         const navigation = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation();
-        const job = navigation?.extras.info as ScanJobDto | undefined;
-        if (job?.id === id) {
-          return of(job);
+        const initialData = navigation?.extras.info as MobileScreenInitialData | undefined;
+        if (initialData?.id === id && 'scanType' in initialData) {
+          return of(initialData);
         }
         return this.scanService.getScanJob(id).pipe(
           startWith(undefined),

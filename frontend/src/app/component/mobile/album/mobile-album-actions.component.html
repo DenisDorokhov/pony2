@@ -1,8 +1,8 @@
 <pony-mobile-menu-button [title]="'mobile.albumActions' | translate:{name: (albumSongs.album.name | ponyUnknownAlbum)}"
-                         (menuRequested)="overlay.show('album-actions')" />
+                         (menuRequested)="mobileViewOverlayService.show(MobilePanelId.ALBUM_ACTIONS)" />
 
-@if (overlay.has('album-actions')) {
-  <ng-template ponyMobilePanel="album-actions" let-panel>
+@if (mobileViewOverlayService.has(MobilePanelId.ALBUM_ACTIONS)) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.ALBUM_ACTIONS" let-panel>
     <div class="offcanvas-header gap-2">
       <pony-image-loader class="sheet-artwork" [url]="albumSongs.album.smallArtworkUrl" />
       <h2 class="offcanvas-title h5 text-truncate">{{ albumSongs.album.name | ponyUnknownAlbum }}</h2>
@@ -28,7 +28,7 @@
           <i class="bi bi-plus me-2"></i>{{ 'library.album.createQueue' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
-                [disabled]="!albumSongs.songs.length" (click)="overlay.replace('album-playlist')">
+                [disabled]="!albumSongs.songs.length" (click)="mobileViewOverlayService.replace(MobilePanelId.ALBUM_PLAYLIST)">
           <i class="bi bi-music-note-list me-2"></i>{{ 'library.album.selectOrCreatePlaylist' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action action-option border-0 rounded-2"
@@ -38,12 +38,12 @@
         @if (isAdmin && discoveryEnabled) {
           <a class="list-group-item list-group-item-action action-option border-0 rounded-2"
              [href]="'/library/m/album/' + albumSongs.album.id + '/discovery'"
-             (click)="overlay.followLink($event, ['/library/m/album', albumSongs.album.id, 'discovery'])">
+             (click)="mobileViewOverlayService.followLink($event, ['/library/m/album', albumSongs.album.id, 'discovery'])">
             <i class="bi bi-stars me-2"></i>{{ 'library.album.discover' | translate }}
           </a>
           <a class="list-group-item list-group-item-action action-option border-0 rounded-2"
              [href]="'/library/m/album/' + albumSongs.album.id + '/edit'"
-             (click)="overlay.followLink($event, ['/library/m/album', albumSongs.album.id, 'edit'], {info: albumSongs.album})">
+             (click)="mobileViewOverlayService.followLink($event, ['/library/m/album', albumSongs.album.id, 'edit'], {initialData: albumSongs.album})">
             <i class="bi bi-pencil me-2"></i>{{ 'library.album.edit' | translate }}
           </a>
         }
@@ -52,8 +52,8 @@
   </ng-template>
 }
 
-@if (overlay.has('album-playlist') && albumSongs.songs.length) {
-  <ng-template ponyMobilePanel="album-playlist">
+@if (mobileViewOverlayService.has(MobilePanelId.ALBUM_PLAYLIST) && albumSongs.songs.length) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.ALBUM_PLAYLIST">
     <pony-mobile-playlist-add-song [songs]="albumSongs.songs" />
   </ng-template>
 }

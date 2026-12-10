@@ -5,7 +5,8 @@ import {TranslateModule} from '@ngx-translate/core';
 import {combineLatest, filter, take} from 'rxjs';
 import {PlaylistDto} from '../../../domain/library.dto';
 import {Playlist, PlaylistSongs} from '../../../domain/library.model';
-import {MobileOverlayService} from '../../../service/mobile-overlay.service';
+import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
+import {MobilePanelId} from '../mobile-navigation.model';
 import {PlaylistService} from '../../../service/playlist.service';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
@@ -19,10 +20,12 @@ import {MobilePlaylistEditComponent} from './mobile-playlist-edit.component';
 })
 export class MobilePlaylistsComponent implements OnInit, OnDestroy {
 
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
+
   private readonly playlistService = inject(PlaylistService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly overlays = inject(MobileOverlayService);
 
   @ViewChild('scroller', {static: true}) private scroller!: ElementRef<HTMLElement>;
 

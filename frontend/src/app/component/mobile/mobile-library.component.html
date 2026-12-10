@@ -1,67 +1,77 @@
 <main class="mobile-library">
-  @if (isLibrarySection && !hasRoutedPage) {
-    <header class="library-logo d-flex align-items-center">
-      <h1 class="h6 mb-0">
-        <img class="d-block" [src]="themeService.logoSrc" alt="" width="185" height="44">
-      </h1>
-      @if (isAdmin && (discoveryEnabled || !discoveryRunning)) {
-        <button type="button" class="btn btn-light ms-auto refresh-library"
-                [title]="'library.toolbar.refreshButton' | translate" (click)="startScanJob()">
-          <i class="bi bi-arrow-clockwise" [class.spin]="scanRunning || discoveryRunning || scanToDiscoveryTransition"></i>
-        </button>
-      }
-    </header>
-  }
+  <div class="mobile-screen">
+    @if (isLibrarySection && !hasRoutedPage) {
+      <header class="library-logo d-flex align-items-center">
+        <h1 class="h6 mb-0">
+          <img class="d-block" [src]="themeService.logoSrc" alt="" width="185" height="44">
+        </h1>
+        @if (isAdmin && (discoveryEnabled || !discoveryRunning)) {
+          <button type="button" class="btn btn-light ms-auto refresh-library"
+                  [title]="'library.toolbar.refreshButton' | translate" (click)="startScanJob()">
+            <i class="bi bi-arrow-clockwise" [class.spin]="scanRunning || discoveryRunning || scanToDiscoveryTransition"></i>
+          </button>
+        }
+      </header>
+    }
 
-  <ng-template #librarySections>
-    <nav class="library-sections">
-      <a class="btn" routerLink="/library/m" [class.active]="section === ''">
-        {{ 'fastSearch.foundArtistsHeader' | translate }}
-      </a>
-      <a class="btn" routerLink="/library/m/playlists" [class.active]="section === 'playlists'">
-        {{ 'mobile.playlist' | translate }}
-      </a>
-      <a class="btn" routerLink="/library/m/history" [class.active]="section === 'history'">
-        {{ 'library.toolbar.historyButton' | translate }}
-      </a>
-    </nav>
-  </ng-template>
+    <ng-template #librarySections>
+      <nav class="library-sections">
+        <a class="btn" routerLink="/library/m" [class.active]="section === MobileLibrarySection.ARTISTS">
+          {{ 'fastSearch.foundArtistsHeader' | translate }}
+        </a>
+        <a class="btn" [routerLink]="['/library/m', MobileLibrarySection.PLAYLISTS]"
+           [class.active]="section === MobileLibrarySection.PLAYLISTS">
+          {{ 'mobile.playlist' | translate }}
+        </a>
+        <a class="btn" [routerLink]="['/library/m', MobileLibrarySection.HISTORY]"
+           [class.active]="section === MobileLibrarySection.HISTORY">
+          {{ 'library.toolbar.historyButton' | translate }}
+        </a>
+      </nav>
+    </ng-template>
 
-  <pony-mobile-artists class="mobile-content" [active]="section === ''"
-                       [class.d-none]="section !== ''" [requestedFilter]="requestedArtistFilter">
-    <ng-container [ngTemplateOutlet]="librarySections" />
-  </pony-mobile-artists>
+    <pony-mobile-artists class="mobile-content" [active]="section === MobileLibrarySection.ARTISTS"
+                         [class.d-none]="section !== MobileLibrarySection.ARTISTS" [requestedFilter]="requestedArtistFilter">
+      <ng-container [ngTemplateOutlet]="librarySections" />
+    </pony-mobile-artists>
 
-  <pony-mobile-playlists class="mobile-content" [active]="section === 'playlists'" [class.d-none]="section !== 'playlists'">
-    <ng-container [ngTemplateOutlet]="librarySections" />
-  </pony-mobile-playlists>
+    <pony-mobile-playlists class="mobile-content" [active]="section === MobileLibrarySection.PLAYLISTS"
+                           [class.d-none]="section !== MobileLibrarySection.PLAYLISTS">
+      <ng-container [ngTemplateOutlet]="librarySections" />
+    </pony-mobile-playlists>
 
-  <pony-mobile-history class="mobile-content" [active]="section === 'history'" [class.d-none]="section !== 'history'">
-    <ng-container [ngTemplateOutlet]="librarySections" />
-  </pony-mobile-history>
+    <pony-mobile-history class="mobile-content" [active]="section === MobileLibrarySection.HISTORY"
+                         [class.d-none]="section !== MobileLibrarySection.HISTORY">
+      <ng-container [ngTemplateOutlet]="librarySections" />
+    </pony-mobile-history>
 
-  <pony-mobile-search class="mobile-content" [active]="section === 'search'" [class.d-none]="section !== 'search'" />
+    <pony-mobile-search class="mobile-content" [active]="section === MobileLibrarySection.SEARCH"
+                        [class.d-none]="section !== MobileLibrarySection.SEARCH" />
 
-  @if (hasRoutedPage) {
-    <section class="mobile-content routed-page">
-      <router-outlet />
-    </section>
-  }
+    @if (hasRoutedPage) {
+      <section class="mobile-content routed-page">
+        <router-outlet />
+      </section>
+    }
+  </div>
 
   <footer class="mobile-footer">
     <pony-mobile-player />
 
     <nav class="nav nav-justified mobile-navigation">
-      <a class="nav-link" routerLink="/library/m" [class.active]="isLibrarySection">
+      <a class="nav-link" routerLink="/library/m" [state]="tabNavigationState" [class.active]="isLibrarySection">
         <i class="bi bi-list"></i>{{ 'mobile.library' | translate }}
       </a>
-      <a class="nav-link" routerLink="/library/m/search" [class.active]="section === 'search'">
+      <a class="nav-link" [routerLink]="['/library/m', MobileLibrarySection.SEARCH]" [state]="tabNavigationState"
+         [class.active]="section === MobileLibrarySection.SEARCH">
         <i class="bi bi-search"></i>{{ 'mobile.search' | translate }}
       </a>
-      <a class="nav-link" routerLink="/library/m/queue" [class.active]="section === 'queue'">
+      <a class="nav-link" [routerLink]="['/library/m', MobileLibrarySection.QUEUE]" [state]="tabNavigationState"
+         [class.active]="section === MobileLibrarySection.QUEUE">
         <i class="bi bi-list-ol"></i>{{ 'library.toolbar.queueButton' | translate }}
       </a>
-      <a class="nav-link" routerLink="/library/m/settings" [class.active]="section === 'settings'">
+      <a class="nav-link" [routerLink]="['/library/m', MobileLibrarySection.SETTINGS]" [state]="tabNavigationState"
+         [class.active]="section === MobileLibrarySection.SETTINGS">
         <i class="bi bi-gear-fill"></i>{{ 'library.toolbar.settingsButton' | translate }}
       </a>
     </nav>

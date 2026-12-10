@@ -14,6 +14,7 @@ import {UnknownArtistPipe} from '../../../common/unknown-artist.pipe';
 import {UnknownAlbumPipe} from '../../../common/unknown-album.pipe';
 import {MobileDiscoveryTaskJsonComponent} from './mobile-discovery-task-json.component';
 import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
+import {DiscoveryTaskJsonField, MobileNavigationState, MobileScreenInitialData, readMobileNavigationState} from '../../mobile-navigation.model';
 
 @Component({
   imports: [MobileBackHeaderComponent, TranslateModule, CommonModule, LoadingIndicatorComponent, ErrorIndicatorComponent, RouterLink,
@@ -29,14 +30,15 @@ export class MobileDiscoveryTaskComponent implements OnInit {
   private readonly location = inject(Location);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly backState = this.readBackState();
-
   readonly LoadingState = LoadingState;
   readonly TaskStatus = DiscoveryTaskDto.Status;
   readonly TaskType = DiscoveryTaskType;
 
+  protected readonly backState = this.readBackState();
+  protected readonly DiscoveryTaskJsonField = DiscoveryTaskJsonField;
+
   readonly discoveryTaskId = inject(ActivatedRoute).snapshot.paramMap.get('discoveryTaskId')!;
-  readonly taskSummary = inject(Router).currentNavigation()?.extras.info as DiscoveryTaskSummaryDto | undefined;
+  readonly taskSummary = this.readTaskSummary(inject(Router).currentNavigation()?.extras.info);
   readonly discoveryTask = signal<DiscoveryTaskDto | undefined>(undefined);
   loadingState = LoadingState.LOADING;
 
@@ -50,9 +52,14 @@ export class MobileDiscoveryTaskComponent implements OnInit {
     this.loadTask();
   }
 
-  private readBackState(): {taskListOffset: number} | undefined {
-    const state = this.location.getState() as {taskListOffset?: number} | null;
-    return state?.taskListOffset === undefined ? undefined : {taskListOffset: state.taskListOffset};
+  private readTaskSummary(value: unknown): DiscoveryTaskSummaryDto | undefined {
+    const initialData = value as MobileScreenInitialData | undefined;
+    return initialData?.id === this.discoveryTaskId && 'noResult' in initialData ? initialData : undefined;
+  }
+
+  private readBackState(): MobileNavigationState | undefined {
+    const state = readMobileNavigationState(this.location.getState());
+    return state.taskListOffset === undefined ? undefined : {taskListOffset: state.taskListOffset};
   }
 
   private loadTask() {

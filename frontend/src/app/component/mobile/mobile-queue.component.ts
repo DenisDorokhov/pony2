@@ -13,16 +13,16 @@ import {UnknownArtistPipe} from '../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../common/unknown-song.pipe';
 import {PlaybackState} from '../../service/audio-player.service';
 import {LibraryService} from '../../service/library.service';
-import {MobileOverlayService} from '../../service/mobile-overlay.service';
+import {MobileViewOverlayService} from '../../service/mobile/mobile-view-overlay.service';
 import {NotificationService} from '../../service/notification.service';
 import {PlaybackMode, PlaybackService} from '../../service/playback.service';
 import {PlaylistService} from '../../service/playlist.service';
-import {ThemeService} from '../../service/theme.service';
 import {formatDuration} from '../../utils/format.utils';
 import {ImageLoaderComponent} from '../common/image-loader.component';
 import {NoContentIndicatorComponent} from '../common/no-content-indicator.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from './playlist/mobile-playlist-add-song.component';
+import {MobilePanelId} from './mobile-navigation.model';
 
 @Component({
   imports: [
@@ -46,8 +46,8 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly injector = inject(Injector);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
-  protected readonly overlay = inject(MobileOverlayService);
-  protected readonly themeService = inject(ThemeService);
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
 
   @ViewChild(CdkVirtualScrollViewport) private viewport!: CdkVirtualScrollViewport;
   @ViewChild('scroller') private scroller!: ElementRef<HTMLElement>;
@@ -116,7 +116,7 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected async showSongActions(song: Song, index: number): Promise<void> {
-    if (await this.overlay.show('queue-song-actions')) {
+    if (await this.mobileViewOverlayService.show(MobilePanelId.QUEUE_SONG_ACTIONS)) {
       this.songActions = {song, index};
     }
   }

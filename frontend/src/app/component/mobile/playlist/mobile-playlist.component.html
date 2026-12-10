@@ -14,7 +14,7 @@
     }
     @if (loadingState === LoadingState.LOADED && playlistSongs && playlistSongs.playlist.type === PlaylistType.NORMAL) {
       <pony-mobile-menu-button [title]="'mobile.playlistActions' | translate" [disabled]="saving"
-                               (menuRequested)="overlays.show('playlist-actions')" />
+                               (menuRequested)="mobileViewOverlayService.show(MobilePanelId.PLAYLIST_ACTIONS)" />
     }
   </header>
 
@@ -39,7 +39,7 @@
                 {{ 'mobile.favorites' | translate }}
               } @else {
                 <button type="button" class="btn border-0 p-0 playlist-name" [title]="'playlistEdit.editHeader' | translate"
-                        [disabled]="saving" (click)="overlays.show('edit-playlist')">
+                        [disabled]="saving" (click)="mobileViewOverlayService.show(MobilePanelId.EDIT_PLAYLIST)">
                   {{ playlistSongs.playlist.name }}
                 </button>
               }
@@ -54,7 +54,7 @@
 
         <div class="playlist-controls d-flex align-items-center gap-1 mb-3">
           <button type="button" class="btn btn-light genre-button text-truncate me-auto" [class.active]="selectedGenre"
-                  (click)="overlays.show('playlist-genres')">
+                  (click)="mobileViewOverlayService.show(MobilePanelId.PLAYLIST_GENRES)">
             @if (selectedGenre) {
               {{ selectedGenre.name | ponyUnknownGenre }}
             } @else {
@@ -77,8 +77,8 @@
   }
 </pony-mobile-song-list>
 
-@if (overlays.has('playlist-genres') && playlistSongs) {
-  <ng-template ponyMobilePanel="playlist-genres" let-panel>
+@if (mobileViewOverlayService.has(MobilePanelId.PLAYLIST_GENRES) && playlistSongs) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.PLAYLIST_GENRES" let-panel>
     <div class="offcanvas-header">
       <h2 class="offcanvas-title h5">{{ 'mobile.genres' | translate }}</h2>
       <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
@@ -110,8 +110,8 @@
   </ng-template>
 }
 
-@if (overlays.has('playlist-actions') && playlistSongs?.playlist?.type === PlaylistType.NORMAL) {
-  <ng-template ponyMobilePanel="playlist-actions" let-panel>
+@if (mobileViewOverlayService.has(MobilePanelId.PLAYLIST_ACTIONS) && playlistSongs?.playlist?.type === PlaylistType.NORMAL) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.PLAYLIST_ACTIONS" let-panel>
     <div class="offcanvas-header gap-2">
       <h2 class="offcanvas-title h5 text-truncate">{{ playlistSongs?.playlist?.name }}</h2>
       <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
@@ -120,7 +120,7 @@
     <div class="offcanvas-body playlist-sheet">
       <div class="list-group">
         <button type="button" class="list-group-item list-group-item-action playlist-option border-0 rounded-2"
-                [disabled]="saving" (click)="overlays.replace('edit-playlist')">
+                [disabled]="saving" (click)="mobileViewOverlayService.replace(MobilePanelId.EDIT_PLAYLIST)">
           <i class="bi bi-pencil me-2"></i>{{ 'mobile.editPlaylist' | translate }}
         </button>
         <button type="button" class="list-group-item list-group-item-action playlist-option text-danger border-0 rounded-2"
@@ -137,8 +137,8 @@
   </ng-template>
 }
 
-@if (overlays.has('edit-playlist') && playlistSongs?.playlist?.type === PlaylistType.NORMAL) {
-  <ng-template ponyMobilePanel="edit-playlist" (panelClosed)="applyRenamedPlaylist($event)">
+@if (mobileViewOverlayService.has(MobilePanelId.EDIT_PLAYLIST) && playlistSongs?.playlist?.type === PlaylistType.NORMAL) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.EDIT_PLAYLIST" (panelClosed)="applyRenamedPlaylist($event)">
     <pony-mobile-playlist-edit [playlist]="playlistSongs?.playlist" />
   </ng-template>
 }

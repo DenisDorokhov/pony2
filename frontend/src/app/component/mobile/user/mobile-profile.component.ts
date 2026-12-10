@@ -8,7 +8,7 @@ import {ErrorDto} from '../../../domain/common.dto';
 import {LoadingState} from '../../../domain/common.model';
 import {CurrentUserUpdateCommandDto, UserDto} from '../../../domain/user.dto';
 import {AuthenticationService} from '../../../service/authentication.service';
-import {MobileOverlayService} from '../../../service/mobile-overlay.service';
+import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
 import {NotificationService} from '../../../service/notification.service';
 import {UserService} from '../../../service/user.service';
 import {ErrorContainerComponent} from '../../common/error-container.component';
@@ -17,6 +17,7 @@ import {LoadingIndicatorComponent} from '../../common/loading-indicator.componen
 import {MobileBackHeaderComponent} from '../mobile-back-header.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
 import {MobileOpenSubsonicApiKeyComponent} from './mobile-open-subsonic-api-key.component';
+import {MobilePanelId, readMobileNavigationState} from '../mobile-navigation.model';
 
 @Component({
   imports: [
@@ -29,6 +30,9 @@ import {MobileOpenSubsonicApiKeyComponent} from './mobile-open-subsonic-api-key.
 })
 export class MobileProfileComponent implements OnInit {
 
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
+
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly formBuilder = inject(FormBuilder);
@@ -38,7 +42,6 @@ export class MobileProfileComponent implements OnInit {
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly overlays = inject(MobileOverlayService);
   protected apiKey: string | undefined;
 
   LoadingState = LoadingState;
@@ -99,8 +102,8 @@ export class MobileProfileComponent implements OnInit {
 
   protected returnToSettings(): void {
     this.authenticationService.authenticate().subscribe();
-    const state = this.location.getState() as {returnToSettings?: boolean} | null;
-    if (state?.returnToSettings) {
+    const state = readMobileNavigationState(this.location.getState());
+    if (state.returnToSettings) {
       this.location.back();
     } else {
       this.router.navigate(['/library/m/settings'], {replaceUrl: true});
@@ -123,6 +126,6 @@ export class MobileProfileComponent implements OnInit {
 
   protected showApiKey(apiKey: string): void {
     this.apiKey = apiKey;
-    this.overlays.show('api-key');
+    this.mobileViewOverlayService.show(MobilePanelId.API_KEY);
   }
 }

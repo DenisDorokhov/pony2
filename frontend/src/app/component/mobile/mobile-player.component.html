@@ -1,7 +1,7 @@
 @if (song; as currentSong) {
   <div class="mini-player" [style.--mini-player-artwork-color]="miniArtworkColor">
     <button type="button" class="btn mini-player-song"
-            (click)="overlays.show('player')">
+            (click)="mobileViewOverlayService.show(MobilePanelId.PLAYER)">
       <pony-image-loader class="mini-artwork" [url]="currentSong.album.smallArtworkUrl"
                          (imageLoad)="miniArtworkColor = colorFromArtwork($event)" (imageError)="miniArtworkColor = undefined" />
       <span class="mini-song-info">
@@ -13,13 +13,13 @@
       <ng-container [ngTemplateOutlet]="playIcon"/>
     </button>
     <div class="progress mini-progress">
-      <div class="progress-bar" [style.width.%]="(overlays.has('player') ? rangeProgress : progress) * 100"></div>
+      <div class="progress-bar" [style.width.%]="(mobileViewOverlayService.has(MobilePanelId.PLAYER) ? rangeProgress : progress) * 100"></div>
     </div>
   </div>
 }
 
-@if (overlays.has('player')) {
-  <ng-template ponyMobilePanel="player" let-panel (panelOpened)="cancelSeekPreview()"
+@if (mobileViewOverlayService.has(MobilePanelId.PLAYER)) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.PLAYER" let-panel (panelOpened)="cancelSeekPreview()"
                [panelOptions]="{panelClass: 'h-100 border-0 mobile-player-panel', backdrop: false, keyboard: false}">
     <div #nowPlaying class="now-playing" [style.--player-artwork-color]="artworkColor"
          (keydown.escape)="closePlayerOnEscape($event, panel)">
@@ -35,7 +35,7 @@
           @let albumRoute = ['/library/m/album', currentSong.album.id];
           @let albumHref = albumRoute.join('/');
           <a class="now-playing-artwork" [href]="albumHref"
-             (click)="overlays.followLink($event, albumRoute, {info: currentSong})">
+             (click)="mobileViewOverlayService.followLink($event, albumRoute, {initialData: currentSong})">
             <span class="visually-hidden">{{ 'largeSong.goToSongButton' | translate }}</span>
             <pony-image-loader [url]="currentSong.album.largeArtworkUrl"
                                (imageLoad)="artworkColor = colorFromArtwork($event)" (imageError)="artworkColor = undefined" />
@@ -45,7 +45,7 @@
             <div class="song-heading">
               <a class="song-info text-decoration-none"
                  [href]="albumHref"
-                 (click)="overlays.followLink($event, albumRoute, {info: currentSong})">
+                 (click)="mobileViewOverlayService.followLink($event, albumRoute, {initialData: currentSong})">
                 <h2 class="mb-1 text-body text-truncate">
                   {{ currentSong.name | ponyUnknownSong }}
                 </h2>
@@ -86,7 +86,7 @@
 
         <div class="transport">
           <button type="button" class="btn btn-light icon-button" [title]="'mobile.playbackMode' | translate"
-                  (click)="overlays.show('player-modes')">
+                  (click)="mobileViewOverlayService.show(MobilePanelId.PLAYER_MODES)">
             @switch (playbackMode) {
               @case (PlaybackMode.NORMAL) {
                 <i class="bi bi-vinyl-fill"></i>
@@ -123,8 +123,8 @@
         </div>
       </div>
 
-      @if (overlays.has('player-modes')) {
-        <ng-template ponyMobilePanel="player-modes" let-panel [panelOptions]="{container: nowPlaying}">
+      @if (mobileViewOverlayService.has(MobilePanelId.PLAYER_MODES)) {
+        <ng-template [ponyMobilePanel]="MobilePanelId.PLAYER_MODES" let-panel [panelOptions]="{container: nowPlaying}">
           <div class="offcanvas-header">
             <h2 class="offcanvas-title h5">{{ 'mobile.playbackMode' | translate }}</h2>
             <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
@@ -171,8 +171,8 @@
         </ng-template>
       }
 
-      @if (overlays.has('player-song-actions') && selectedSong; as song) {
-        <ng-template ponyMobilePanel="player-song-actions" let-panel [panelOptions]="{container: nowPlaying}">
+      @if (mobileViewOverlayService.has(MobilePanelId.PLAYER_SONG_ACTIONS) && selectedSong; as song) {
+        <ng-template [ponyMobilePanel]="MobilePanelId.PLAYER_SONG_ACTIONS" let-panel [panelOptions]="{container: nowPlaying}">
           <div class="offcanvas-header gap-2">
             <pony-image-loader class="sheet-artwork" [url]="song.album.smallArtworkUrl" />
             <h2 class="offcanvas-title h5 flex-grow-1 text-truncate">{{ song.name | ponyUnknownSong }}</h2>
@@ -197,7 +197,7 @@
                 <i class="bi bi-plus-lg"></i>{{ 'library.song.createQueue' | translate }}
               </button>
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
-                      (click)="overlays.replace('player-playlist')">
+                      (click)="mobileViewOverlayService.replace(MobilePanelId.PLAYER_PLAYLIST)">
                 <i class="bi bi-music-note-list"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
               </button>
               <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
@@ -209,8 +209,8 @@
         </ng-template>
       }
 
-      @if (overlays.has('player-playlist') && selectedSong; as song) {
-        <ng-template ponyMobilePanel="player-playlist" [panelOptions]="{container: nowPlaying}">
+      @if (mobileViewOverlayService.has(MobilePanelId.PLAYER_PLAYLIST) && selectedSong; as song) {
+        <ng-template [ponyMobilePanel]="MobilePanelId.PLAYER_PLAYLIST" [panelOptions]="{container: nowPlaying}">
           <pony-mobile-playlist-add-song [songs]="[song]" />
         </ng-template>
       }

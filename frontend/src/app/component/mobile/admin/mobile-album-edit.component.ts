@@ -51,8 +51,8 @@ export class MobileAlbumEditComponent implements OnInit {
       this.discoveryEnabled = status?.discoveryEnabled === true;
     });
     const navigation = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation();
-    const selected = navigation?.extras.info;
-    const model = selected instanceof Album && selected.id === this.albumId ? of(selected) :
+    const initialData = navigation?.extras.info;
+    const model = initialData instanceof Album && initialData.id === this.albumId ? of(initialData) :
       this.libraryService.getArtistSongsByAlbumId(this.albumId).pipe(map(songs => songs.albumSongs.find(song => song.album.id === this.albumId)?.album));
     model.pipe(
       switchMap(album => {

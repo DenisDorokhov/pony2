@@ -9,7 +9,7 @@ import {ArtistSongs, Song} from '../../../domain/library.model';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../common/unknown-song.pipe';
 import {LibraryService} from '../../../service/library.service';
-import {MobileOverlayService} from '../../../service/mobile-overlay.service';
+import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
 import {NotificationService} from '../../../service/notification.service';
 import {PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
@@ -17,6 +17,7 @@ import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from '../playlist/mobile-playlist-add-song.component';
+import {MobilePanelId} from '../mobile-navigation.model';
 
 @Component({
   imports: [
@@ -40,7 +41,8 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
   private readonly ngZone = inject(NgZone);
 
   protected readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
-  protected readonly overlays = inject(MobileOverlayService);
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
 
   @Input({required: true}) artistSongs!: ArtistSongs;
   @Input() songs: Song[] = [];
@@ -61,7 +63,7 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
 
   constructor() {
     afterNextRender({write: () => this.ngZone.run(() => {
-      this.overlays.panelOpened('top-tracks');
+      this.mobileViewOverlayService.screenOpened(MobilePanelId.TOP_TRACKS);
       this.backButton.nativeElement.focus({preventScroll: true});
     })});
   }
@@ -73,7 +75,7 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.overlays.panelHidden('top-tracks');
+    this.mobileViewOverlayService.panelHidden(MobilePanelId.TOP_TRACKS);
     const trigger = this.returnFocusTo;
     if (trigger && this.element.nativeElement.contains(document.activeElement)) {
       requestAnimationFrame(() => {
@@ -127,7 +129,7 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
   }
 
   protected async showSongActions(song: Song): Promise<void> {
-    if (await this.overlays.show('top-track-actions')) {
+    if (await this.mobileViewOverlayService.show(MobilePanelId.TOP_TRACK_ACTIONS)) {
       this.actionSongChange.emit(song);
     }
   }
