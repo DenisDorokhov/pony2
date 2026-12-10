@@ -1,4 +1,5 @@
 :host {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -106,6 +107,14 @@
   @media (max-width: 350px) {
     --side-padding: 12px;
   }
+}
+
+.top-tracks-panel {
+  position: absolute;
+  z-index: 2;
+  inset: calc(-1 * var(--mobile-top-padding)) calc(-1 * var(--side-padding)) 0;
+  overflow: hidden;
+  padding-bottom: 0;
 }
 
 .artist-sheet-header {

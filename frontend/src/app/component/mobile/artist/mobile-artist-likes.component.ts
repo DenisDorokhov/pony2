@@ -1,5 +1,5 @@
 import {
-  afterNextRender, Component, DestroyRef, ElementRef, EventEmitter, inject, Injector, Input, OnInit, Output, ViewChild
+  afterNextRender, Component, DestroyRef, ElementRef, EventEmitter, inject, Injector, Input, NgZone, OnDestroy, OnInit, Output, ViewChild
 } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
@@ -27,9 +27,8 @@ import {MobilePlaylistAddSongComponent} from '../playlist/mobile-playlist-add-so
   selector: 'pony-mobile-artist-likes',
   templateUrl: './mobile-artist-likes.component.html',
   styleUrls: ['./mobile-artist-likes.component.scss'],
-  host: {'(keydown.escape)': 'closeOnEscape($event)'},
 })
-export class MobileArtistLikesComponent implements OnInit {
+export class MobileArtistLikesComponent implements OnInit, OnDestroy {
 
   private readonly libraryService = inject(LibraryService);
   private readonly playbackService = inject(PlaybackService);
@@ -38,6 +37,7 @@ export class MobileArtistLikesComponent implements OnInit {
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly ngZone = inject(NgZone);
 
   protected readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly overlays = inject(MobileOverlayService);
@@ -46,9 +46,9 @@ export class MobileArtistLikesComponent implements OnInit {
   @Input() songs: Song[] = [];
   @Input() likeCount = 0;
   @Input() actionSong: Song | undefined;
+  @Input() returnFocusTo: HTMLButtonElement | undefined;
 
   @Output() actionSongChange = new EventEmitter<Song>();
-  @Output() closeRequested = new EventEmitter<void>();
   @Output() playRequested = new EventEmitter<Song>();
   @Output() switchQueueRequested = new EventEmitter<Song>();
 
@@ -59,16 +59,28 @@ export class MobileArtistLikesComponent implements OnInit {
   protected currentSongId: string | undefined;
   protected favoritePending = false;
 
+  constructor() {
+    afterNextRender({write: () => this.ngZone.run(() => {
+      this.overlays.panelOpened('top-tracks');
+      this.backButton.nativeElement.focus({preventScroll: true});
+    })});
+  }
+
   ngOnInit(): void {
     this.playbackService.observeCurrentSong().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(song => {
       this.currentSongId = song?.id;
     });
   }
 
-  protected closeOnEscape(event: Event): void {
-    if (event.target instanceof Element &&
-      event.target.closest('ngb-offcanvas-panel') === this.element.nativeElement.closest('ngb-offcanvas-panel')) {
-      this.closeRequested.emit();
+  ngOnDestroy(): void {
+    this.overlays.panelHidden('top-tracks');
+    const trigger = this.returnFocusTo;
+    if (trigger && this.element.nativeElement.contains(document.activeElement)) {
+      requestAnimationFrame(() => {
+        if (trigger.isConnected && document.activeElement === document.body) {
+          trigger.focus({preventScroll: true});
+        }
+      });
     }
   }
 

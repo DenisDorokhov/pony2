@@ -1,6 +1,6 @@
 import {
   afterNextRender, AfterRenderRef, Component, DestroyRef, ElementRef, EventEmitter, inject, Injector, Input, OnChanges,
-  OnDestroy, OnInit, Output, QueryList, SimpleChanges, ViewChild, ViewChildren
+  OnDestroy, OnInit, Output, QueryList, SimpleChanges, viewChild, ViewChild, ViewChildren
 } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
@@ -56,6 +56,7 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly overlays = inject(MobileOverlayService);
+  protected readonly topTracksButton = viewChild<ElementRef<HTMLButtonElement>>('topTracksButton');
 
   @ViewChild('scrollElement', {static: true})
   private scrollElement!: ElementRef<HTMLElement>;

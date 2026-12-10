@@ -1,6 +1,7 @@
-<div class="artist-likes-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller>
+<div class="artist-likes-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
+     (keydown.escape)="overlays.close()">
   <header class="artist-likes-header">
-    <button #backButton type="button" class="btn back-link" ngbAutofocus (click)="closeRequested.emit()">
+    <button #backButton type="button" class="btn back-link" (click)="overlays.close()">
       <i class="bi bi-chevron-left"></i>
       <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
       <span id="mobile-artist-likes-title">{{ 'mobile.topTracks' | translate }}</span>

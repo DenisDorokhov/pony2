@@ -36,6 +36,7 @@
   padding: 0 var(--side-padding) var(--content-fade-height);
   scroll-padding-block: calc(var(--mobile-top-padding) + 48px) var(--content-fade-height);
   scrollbar-gutter: stable;
+  background-color: var(--bs-body-bg);
 
   h2 {
     overflow-wrap: anywhere;
