@@ -31,6 +31,8 @@
   --biography-bottom-padding: calc(var(--content-fade-height) + env(safe-area-inset-bottom, 0px));
   flex: 1;
   overflow-y: auto;
+  // Keep the reading position when expanding content moves the toggle down.
+  overflow-anchor: none;
   margin-block: calc(-1 * var(--mobile-top-padding)) calc(-1 * env(safe-area-inset-bottom, 0px));
   margin-inline: calc(-1 * var(--side-padding));
   padding: 0 var(--side-padding) var(--biography-bottom-padding);
