@@ -157,7 +157,9 @@ export class MobileArtistRouteComponent implements OnInit {
   protected playArtist(song?: Song): void {
     const songs = this.collectArtistSongs();
     if (songs.length) {
-      const index = song ? songs.findIndex(next => next.id === song.id) : 0;
+      const songId = song?.id ?? this.artistSongs?.artist.discoveryData?.topSongIds
+        .find(id => songs.some(candidate => candidate.id === id));
+      const index = songs.findIndex(candidate => candidate.id === songId);
       this.playbackService.switchQueue(songs, Math.max(0, index));
     }
   }

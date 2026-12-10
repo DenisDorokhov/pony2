@@ -1,7 +1,5 @@
-<pony-mobile-back-header [label]="'log.header' | translate" backLink="/library/m/settings" />
-
-<div class="detail-body">
-  <div ngbDropdown #levelFilter="ngbDropdown" class="level-filter">
+<pony-mobile-back-header [label]="'log.header' | translate" backLink="/library/m/settings">
+  <div ngbDropdown #levelFilter="ngbDropdown" class="level-filter" placement="bottom-end top-end">
     <button ngbDropdownToggle type="button" class="btn btn-light">
       {{ minLevel }}
     </button>
@@ -14,7 +12,9 @@
       }
     </div>
   </div>
+</pony-mobile-back-header>
 
+<div class="detail-body">
   <div #scroller class="table-scroller" (scroll)="saveScrollOffset(scroller.scrollTop)">
     <table class="table table-borderless align-middle small">
       <tbody>

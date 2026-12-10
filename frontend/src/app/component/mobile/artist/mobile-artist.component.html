@@ -60,6 +60,14 @@
       </div>
 
       <div class="d-flex align-items-center gap-1 mb-3">
+        <button type="button" class="btn btn-light artist-control" [title]="'mobile.artistActions' | translate"
+                (click)="overlays.show('artist-actions')">
+          <i class="bi bi-three-dots-vertical"></i>
+        </button>
+        <button type="button" class="btn btn-light artist-control me-auto" [title]="'mobile.sortAlbums' | translate"
+                (click)="overlays.show('artist-sort')">
+          <i class="bi bi-sort-alpha-down"></i>
+        </button>
         @if (discoveryEnabled && artistSongs.artist.discoveryData?.spotifyArtistId) {
           <button type="button" class="btn btn-light artist-control" [title]="'artistBiography.header' | translate"
                   (click)="overlays.show('about')">
@@ -82,16 +90,8 @@
             {{ likedAndTopSongs.length }}
           </button>
         }
-        <button type="button" class="btn btn-light artist-control" [title]="'mobile.sortAlbums' | translate"
-                (click)="overlays.show('artist-sort')">
-          <i class="bi bi-sort-alpha-down"></i>
-        </button>
-        <button type="button" class="btn btn-light artist-control ms-auto" [title]="'mobile.artistActions' | translate"
-                (click)="overlays.show('artist-actions')">
-          <i class="bi bi-three-dots-vertical"></i>
-        </button>
-        <button type="button" class="btn btn-light artist-control play-button" [disabled]="!songCount"
-                [title]="'mobile.play' | translate" (click)="playRequested.emit()">
+        <button type="button" class="btn btn-light artist-control play-button"
+                [disabled]="!songCount" [title]="'mobile.play' | translate" (click)="playRequested.emit()">
           <i class="bi bi-play-fill"></i>
         </button>
       </div>
