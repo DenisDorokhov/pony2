@@ -1,5 +1,5 @@
-<button ponyMobileMenuButton (click)="overlay.show('album-actions')"
-        [title]="'mobile.albumActions' | translate:{name: (albumSongs.album.name | ponyUnknownAlbum)}"></button>
+<pony-mobile-menu-button [title]="'mobile.albumActions' | translate:{name: (albumSongs.album.name | ponyUnknownAlbum)}"
+                         (menuRequested)="overlay.show('album-actions')" />
 
 @if (overlay.has('album-actions')) {
   <ng-template ponyMobilePanel="album-actions" let-panel>

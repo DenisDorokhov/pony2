@@ -13,8 +13,8 @@
       <pony-error-indicator class="small" />
     }
     @if (loadingState === LoadingState.LOADED && playlistSongs && playlistSongs.playlist.type === PlaylistType.NORMAL) {
-      <button ponyMobileMenuButton [title]="'mobile.playlistActions' | translate" [disabled]="saving"
-              (click)="overlays.show('playlist-actions')"></button>
+      <pony-mobile-menu-button [title]="'mobile.playlistActions' | translate" [disabled]="saving"
+                               (menuRequested)="overlays.show('playlist-actions')" />
     }
   </header>
 

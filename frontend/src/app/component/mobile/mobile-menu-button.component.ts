@@ -1,13 +1,12 @@
-import {Component} from '@angular/core';
+import {Component, input, output} from '@angular/core';
 
 @Component({
-  selector: 'button[ponyMobileMenuButton]',
+  selector: 'pony-mobile-menu-button',
   templateUrl: './mobile-menu-button.component.html',
   styleUrl: './mobile-menu-button.component.scss',
-  host: {
-    class: 'btn border-0',
-    type: 'button',
-  },
 })
 export class MobileMenuButtonComponent {
+  readonly title = input.required<string>();
+  readonly disabled = input(false);
+  readonly menuRequested = output<void>();
 }

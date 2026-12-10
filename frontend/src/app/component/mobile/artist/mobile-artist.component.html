@@ -14,8 +14,8 @@
         </span>
       </a>
       @if (loadingState === LoadingState.LOADED && artistSongs) {
-        <button ponyMobileMenuButton class="ms-auto" [title]="'mobile.artistActions' | translate"
-                (click)="overlays.show('artist-actions')"></button>
+        <pony-mobile-menu-button class="ms-auto" [title]="'mobile.artistActions' | translate"
+                                 (menuRequested)="overlays.show('artist-actions')" />
       }
     </header>
 

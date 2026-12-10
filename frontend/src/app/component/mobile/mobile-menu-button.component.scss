@@ -1,4 +1,11 @@
 :host {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  font-size: 1.25rem;
+}
+
+button {
   --bs-btn-hover-color: var(--bs-emphasis-color);
   --bs-btn-hover-bg: transparent;
   --bs-btn-active-color: var(--bs-emphasis-color);
@@ -7,12 +14,12 @@
   --bs-btn-disabled-bg: transparent;
   --bs-btn-focus-shadow-rgb: var(--bs-secondary-color-rgb);
   display: grid;
-  flex: none;
-  place-items: center end;
+  align-items: center;
+  justify-items: inherit;
   width: 44px;
   height: 44px;
   padding: 0;
-  font-size: 1.25rem;
+  font-size: inherit;
   line-height: 1;
   -webkit-tap-highlight-color: transparent;
 }
