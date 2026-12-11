@@ -1,4 +1,4 @@
-import {Component, DestroyRef, inject, Input, OnInit} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, inject, Input, OnInit, viewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {DesktopLargeSongComponent} from '../song/desktop-large-song.component';
@@ -27,6 +27,7 @@ export class DesktopArtistLikesComponent implements OnInit {
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly viewport = viewChild.required(CdkVirtualScrollViewport);
 
   readonly rowHeight = DesktopLargeSongComponent.HEIGHT;
   readonly viewPortPadding = 16;
@@ -38,6 +39,20 @@ export class DesktopArtistLikesComponent implements OnInit {
   likeCount = 0;
   lastPlaybackEvent: PlaybackEvent | undefined;
   selectedIndex = -1;
+
+  constructor() {
+    afterNextRender(() => {
+      const currentSongId = this.lastPlaybackEvent?.song?.id;
+      const index = this.songs.findIndex(song => song.id === currentSongId);
+      if (index >= 0) {
+        const viewport = this.viewport();
+        const rowCenter = this.viewPortPadding + (index + 0.5) * this.rowHeight;
+        const viewportHeight = viewport.scrollable.measureViewportSize('vertical');
+        viewport.scrollToOffset(Math.max(0, rowCenter - viewportHeight / 2));
+        viewport.checkViewportSize();
+      }
+    });
+  }
 
   ngOnInit(): void {
     const artistSongs = this.artistSongs.albumSongs.flatMap(albumSongs => albumSongs.songs);

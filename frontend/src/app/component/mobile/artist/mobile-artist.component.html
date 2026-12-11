@@ -73,8 +73,7 @@
           </button>
           @if (mobileViewOverlayService.has(MobilePanelId.ABOUT)) {
             <ng-template [ponyMobilePanel]="MobilePanelId.ABOUT" let-panel
-                         [panelOptions]="{panelClass: 'h-100 border-0',
-                                    backdrop: false, keyboard: false}">
+                         [panelOptions]="{panelClass: 'h-100 border-0', backdrop: false}">
               <div class="artist-detail-panel">
                 <pony-mobile-artist-biography [artistId]="artistSongs.artist.id" (closeRequested)="panel.close()" />
               </div>
@@ -86,7 +85,7 @@
           <i class="bi bi-sort-alpha-down"></i>
         </button>
         @if (likedAndTopSongs.length) {
-          <button #topTracksButton type="button" class="btn btn-light artist-likes-button d-inline-flex align-items-center gap-1"
+          <button type="button" class="btn btn-light artist-likes-button d-inline-flex align-items-center gap-1"
                   [title]="'mobile.topTracks' | translate" (click)="mobileViewOverlayService.show(MobilePanelId.TOP_TRACKS)">
             <i class="bi" [class.bi-star-fill]="likeCount > 0" [class.bi-fire]="likeCount === 0"></i>
             {{ likedAndTopSongs.length }}
@@ -226,7 +225,7 @@
   <div class="artist-detail-panel top-tracks-panel" animate.enter="top-tracks-enter"
        [animate.leave]="mobileViewOverlayService.linkNavigationPending() ? '' : 'top-tracks-leave'">
     <pony-mobile-artist-likes [artistSongs]="artistSongs" [songs]="likedAndTopSongs" [likeCount]="likeCount"
-                             [(actionSong)]="topTrackActionSong" [returnFocusTo]="topTracksButton()?.nativeElement"
+                             [(actionSong)]="topTrackActionSong"
                              (playRequested)="playArtistLikeRequested.emit($event)"
                              (switchQueueRequested)="switchArtistLikesQueueRequested.emit($event)" />
   </div>

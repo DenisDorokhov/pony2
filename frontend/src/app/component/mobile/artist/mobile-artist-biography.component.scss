@@ -128,7 +128,7 @@
   font-size: 14px;
   text-decoration: none;
 
-  &:hover, &:focus-visible {
+  &:hover {
     text-decoration: underline;
   }
 }
@@ -149,7 +149,7 @@
   font-weight: 550;
   overflow-wrap: anywhere;
 
-  &:focus-visible, &:active {
+  &:active {
     background-color: var(--bs-secondary-bg);
   }
 

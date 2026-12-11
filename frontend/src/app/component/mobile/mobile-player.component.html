@@ -20,11 +20,10 @@
 
 @if (mobileViewOverlayService.has(MobilePanelId.PLAYER)) {
   <ng-template [ponyMobilePanel]="MobilePanelId.PLAYER" let-panel (panelOpened)="cancelSeekPreview()"
-               [panelOptions]="{panelClass: 'h-100 border-0 mobile-player-panel', backdrop: false, keyboard: false}">
-    <div #nowPlaying class="now-playing" [style.--player-artwork-color]="artworkColor"
-         (keydown.escape)="closePlayerOnEscape($event, panel)">
+               [panelOptions]="{panelClass: 'h-100 border-0', backdrop: false}">
+    <div #nowPlaying class="now-playing" [style.--player-artwork-color]="artworkColor">
       <header class="offcanvas-header">
-        <button type="button" class="btn now-playing-back" ngbAutofocus (click)="panel.close()">
+        <button type="button" class="btn now-playing-back" (click)="panel.close()">
           <i class="bi bi-chevron-down"></i>
           <span id="mobile-player-title">{{ 'mobile.nowPlaying' | translate }}</span>
         </button>

@@ -1,7 +1,6 @@
-<div class="artist-likes-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
-     (keydown.escape)="mobileViewOverlayService.close()">
+<div class="artist-likes-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller>
   <header class="artist-likes-header">
-    <button #backButton type="button" class="btn back-link" (click)="mobileViewOverlayService.close()">
+    <button type="button" class="btn back-link" (click)="mobileViewOverlayService.close()">
       <i class="bi bi-chevron-left"></i>
       <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
       <span id="mobile-artist-likes-title">{{ 'mobile.topTracks' | translate }}</span>

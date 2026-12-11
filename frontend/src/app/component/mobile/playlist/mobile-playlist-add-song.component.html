@@ -27,7 +27,7 @@
 </div>
 
 @if (songs.length && mobileViewOverlayService.has(MobilePanelId.CREATE_PLAYLIST)) {
-  <div #createPlaylistPanel (keydown.escape)="$event.stopPropagation()">
+  <div #createPlaylistPanel>
     <ng-template [ponyMobilePanel]="MobilePanelId.CREATE_PLAYLIST" [panelOptions]="{container: createPlaylistPanel}" [closeOnSuccess]="2">
       <pony-mobile-playlist-edit [songs]="songs" />
     </ng-template>

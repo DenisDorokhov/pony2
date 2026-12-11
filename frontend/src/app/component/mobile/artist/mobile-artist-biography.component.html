@@ -1,6 +1,6 @@
 <div #scroller class="biography-scroll" data-pony-image-loader-scroller>
   <header #topbar class="biography-topbar">
-    <button type="button" class="btn back-link" ngbAutofocus (click)="closeRequested.emit()">
+    <button type="button" class="btn back-link" (click)="closeRequested.emit()">
       <i class="bi bi-chevron-down"></i>
       <span class="visually-hidden">{{ 'mobile.back' | translate }}</span>
       <span id="mobile-artist-biography-title">{{ 'artistBiography.header' | translate }}</span>
@@ -53,8 +53,7 @@
               <p class="biography-text">
                 @for (part of paragraph; track $index) {
                   @if (part.href) {
-                    <a [href]="part.href" target="_blank" rel="noopener noreferrer"
-                       [attr.tabindex]="biographyCanExpand && !biographyExpanded ? -1 : null">{{ part.text }}</a>
+                    <a [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
                   } @else {
                     <span>{{ part.text }}</span>
                   }

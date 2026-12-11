@@ -31,7 +31,6 @@ import {NoContentIndicatorComponent} from '../../common/no-content-indicator.com
   templateUrl: './mobile-artist-biography.component.html',
   styleUrls: ['./mobile-artist-biography.component.scss'],
   host: {
-    '(keydown.escape)': 'closeRequested.emit()',
     '[style.--biography-image-color]': 'imageColor',
   },
 })

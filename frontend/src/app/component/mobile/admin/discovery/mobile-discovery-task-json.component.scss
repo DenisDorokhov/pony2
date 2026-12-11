@@ -60,7 +60,7 @@
   }
 }
 
-.offcanvas-header .btn-close:focus:not(:focus-visible, :hover, :active) {
+.offcanvas-header .btn-close:focus:not(:hover, :active) {
   box-shadow: none;
   opacity: var(--bs-btn-close-opacity);
 }

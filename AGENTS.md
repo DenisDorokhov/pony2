@@ -51,7 +51,12 @@
 - Prefer local component styles over changes in global stylesheets.
 - Use global styles only for framework styles already customized in the global stylesheet, or when no local solution is available.
 - Before adding a global rule, check whether the change can be implemented locally without bypassing style encapsulation.
-- After a tap that opens another mobile screen, check that the destination does not show hover styling caused by that tap, including styling from UI libraries. Keep feedback for pressed and keyboard-focused elements.
+- After a tap that opens another mobile screen, check that the destination does not show hover styling caused by that tap, including styling from UI libraries. Keep feedback for pressed elements.
+
+# Mobile keyboard
+
+- Rely on native browser and framework behavior for keyboard navigation in the mobile UI. Do not add key handlers, shortcuts, tab-order overrides, focus management, or styling specifically for keyboard navigation.
+- Programmatic focus is appropriate when a text field needs to show the on-screen keyboard, for example when opening search or clearing the query to continue typing.
 
 # Frontend markup
 

@@ -139,7 +139,7 @@ export class MobileViewOverlayService {
   }
 
   async followLink(event: MouseEvent, commands: unknown[], extras?: MobileNavigationExtras): Promise<void> {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+    if (event.button !== 0) {
       return;
     }
     event.preventDefault();

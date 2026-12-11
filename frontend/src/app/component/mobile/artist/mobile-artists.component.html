@@ -2,7 +2,7 @@
   <div class="d-flex align-items-center justify-content-between gap-2">
     <ng-content />
     @if (active) {
-      <button #filterButton type="button" class="btn btn-light filter-button" [title]="'mobile.artistFilter' | translate"
+      <button type="button" class="btn btn-light filter-button" [title]="'mobile.artistFilter' | translate"
               (click)="mobileViewOverlayService.show(MobilePanelId.ARTIST_FILTERS)">
         <i class="bi bi-sliders"></i>
       </button>
@@ -93,39 +93,37 @@
 </div>
 
 @if (mobileViewOverlayService.has(MobilePanelId.ARTIST_FILTERS) && active && commonOptions.length) {
-  <ng-template [ponyMobilePanel]="MobilePanelId.ARTIST_FILTERS" [panelOptions]="{keyboard: false}" (panelOpened)="initializeFilters()" let-panel>
+  <ng-template [ponyMobilePanel]="MobilePanelId.ARTIST_FILTERS" (panelOpened)="initializeFilters()" let-panel>
     <div #filterPanel>
-      <div (keydown.escape)="panel.dismiss()">
-        <div class="offcanvas-header">
-          <h2 class="offcanvas-title h5">{{ 'mobile.artistFilter' | translate }}</h2>
-          <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
-                  (click)="panel.dismiss()"></button>
-        </div>
-        <div class="offcanvas-body filter-sheet">
-          <form (ngSubmit)="applyFilters(panel)">
-            <div class="mb-3">
-              <label for="mobile-artist-filter" class="form-label">{{ 'mobile.filter' | translate }}</label>
-              <div class="filter-controls">
-                <button id="mobile-artist-filter" type="button" class="btn btn-light d-flex align-items-center gap-2 text-start"
-                        (click)="mobileViewOverlayService.show(MobilePanelId.ARTIST_FILTER_PICKER)">
-                  <i class="bi bi-search flex-shrink-0"></i>
-                  <span class="text-truncate">{{ draftFilter?.title }}</span>
-                </button>
-                <button type="button" class="btn btn-light" (click)="resetFilter()">{{ 'mobile.reset' | translate }}</button>
-              </div>
+      <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5">{{ 'mobile.artistFilter' | translate }}</h2>
+        <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
+                (click)="panel.dismiss()"></button>
+      </div>
+      <div class="offcanvas-body filter-sheet">
+        <form (ngSubmit)="applyFilters(panel)">
+          <div class="mb-3">
+            <label for="mobile-artist-filter" class="form-label">{{ 'mobile.filter' | translate }}</label>
+            <div class="filter-controls">
+              <button id="mobile-artist-filter" type="button" class="btn btn-light d-flex align-items-center gap-2 text-start"
+                      (click)="mobileViewOverlayService.show(MobilePanelId.ARTIST_FILTER_PICKER)">
+                <i class="bi bi-search flex-shrink-0"></i>
+                <span class="text-truncate">{{ draftFilter?.title }}</span>
+              </button>
+              <button type="button" class="btn btn-light" (click)="resetFilter()">{{ 'mobile.reset' | translate }}</button>
             </div>
-            <div class="mb-3">
-              <label for="mobile-artist-sort" class="form-label">{{ 'mobile.sortBy' | translate }}</label>
-              <select id="mobile-artist-sort" name="artistSort" class="form-select" [(ngModel)]="draftSortingOrder">
-                <option [ngValue]="ArtistSortingOrder.NAME_ASCENDING">{{ 'library.artist.sortByNameAsc' | translate }}</option>
-                <option [ngValue]="ArtistSortingOrder.MODIFICATION_DESCENDING">{{ 'library.artist.sortByModificationDesc' | translate }}</option>
-              </select>
-            </div>
-            <div class="d-flex justify-content-end">
-              <button type="submit" class="btn btn-primary">{{ 'mobile.apply' | translate }}</button>
-            </div>
-          </form>
-        </div>
+          </div>
+          <div class="mb-3">
+            <label for="mobile-artist-sort" class="form-label">{{ 'mobile.sortBy' | translate }}</label>
+            <select id="mobile-artist-sort" name="artistSort" class="form-select" [(ngModel)]="draftSortingOrder">
+              <option [ngValue]="ArtistSortingOrder.NAME_ASCENDING">{{ 'library.artist.sortByNameAsc' | translate }}</option>
+              <option [ngValue]="ArtistSortingOrder.MODIFICATION_DESCENDING">{{ 'library.artist.sortByModificationDesc' | translate }}</option>
+            </select>
+          </div>
+          <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary">{{ 'mobile.apply' | translate }}</button>
+          </div>
+        </form>
       </div>
 
       @if (mobileViewOverlayService.has(MobilePanelId.ARTIST_FILTER_PICKER)) {

@@ -1,5 +1,5 @@
 import {
-  afterNextRender, Component, DestroyRef, ElementRef, EventEmitter, inject, Injector, Input, NgZone, OnDestroy, OnInit, Output, ViewChild
+  afterNextRender, Component, DestroyRef, ElementRef, EventEmitter, inject, Input, NgZone, OnDestroy, OnInit, Output, ViewChild
 } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
@@ -37,7 +37,6 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly injector = inject(Injector);
   private readonly ngZone = inject(NgZone);
 
   protected readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -48,24 +47,32 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
   @Input() songs: Song[] = [];
   @Input() likeCount = 0;
   @Input() actionSong: Song | undefined;
-  @Input() returnFocusTo: HTMLButtonElement | undefined;
 
   @Output() actionSongChange = new EventEmitter<Song>();
   @Output() playRequested = new EventEmitter<Song>();
   @Output() switchQueueRequested = new EventEmitter<Song>();
 
-  @ViewChild('backButton', {static: true})
-  private backButton!: ElementRef<HTMLButtonElement>;
+  @ViewChild(CdkVirtualScrollViewport) private viewport?: CdkVirtualScrollViewport;
 
   protected readonly rowHeight = 52;
   protected currentSongId: string | undefined;
   protected favoritePending = false;
 
   constructor() {
-    afterNextRender({write: () => this.ngZone.run(() => {
-      this.mobileViewOverlayService.screenOpened(MobilePanelId.TOP_TRACKS);
-      this.backButton.nativeElement.focus({preventScroll: true});
-    })});
+    afterNextRender(() => {
+      this.ngZone.run(() => this.mobileViewOverlayService.screenOpened(MobilePanelId.TOP_TRACKS));
+      this.scrollToCurrentSong();
+    });
+  }
+
+  private scrollToCurrentSong(): void {
+    const index = this.songs.findIndex(song => song.id === this.currentSongId);
+    if (this.viewport && index >= 0) {
+      const offset = this.viewport.measureViewportOffset() + (index + 0.5) * this.rowHeight -
+        this.viewport.scrollable.measureViewportSize('vertical') / 2;
+      this.viewport.scrollToOffset(offset);
+      this.viewport.checkViewportSize();
+    }
   }
 
   ngOnInit(): void {
@@ -76,14 +83,6 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.mobileViewOverlayService.panelHidden(MobilePanelId.TOP_TRACKS);
-    const trigger = this.returnFocusTo;
-    if (trigger && this.element.nativeElement.contains(document.activeElement)) {
-      requestAnimationFrame(() => {
-        if (trigger.isConnected && document.activeElement === document.body) {
-          trigger.focus({preventScroll: true});
-        }
-      });
-    }
   }
 
   protected trackBySong(_: number, song: Song): string {
@@ -108,18 +107,7 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
     }
     this.favoritePending = true;
     const request = liked ? this.playlistService.unlikeSong(song.id) : this.playlistService.likeSong(song.id);
-    request.pipe(finalize(() => {
-      this.favoritePending = false;
-      if (!this.destroyRef.destroyed) {
-        afterNextRender({
-          mixedReadWrite: () => {
-            if (!this.element.nativeElement.contains(document.activeElement)) {
-              this.backButton.nativeElement.focus({preventScroll: true});
-            }
-          },
-        }, {injector: this.injector});
-      }
-    })).subscribe({
+    request.pipe(finalize(() => this.favoritePending = false)).subscribe({
       error: () => this.notificationService.error(
         this.translateService.instant(liked ? 'library.song.unlikeNotificationTitle' : 'library.song.likeNotificationTitle'),
         this.translateService.instant(

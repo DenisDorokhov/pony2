@@ -165,8 +165,4 @@
   &.selected {
     --bs-list-group-bg: var(--bs-secondary-bg);
   }
-
-  &:focus-visible {
-    outline-offset: -4px;
-  }
 }

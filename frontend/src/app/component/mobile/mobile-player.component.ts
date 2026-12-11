@@ -111,12 +111,6 @@ export class MobilePlayerComponent implements OnInit {
       .subscribe(() => this.refreshLikeState());
   }
 
-  protected closePlayerOnEscape(event: Event, panel: NgbActiveOffcanvas): void {
-    if (event.target instanceof Element && event.target.closest('ngb-offcanvas-panel')?.classList.contains('mobile-player-panel')) {
-      panel.close();
-    }
-  }
-
   protected colorFromArtwork(image: HTMLImageElement): string | undefined {
     const color = dominantImageColor(image);
     return color ? `rgb(${color.join(',')})` : undefined;
