@@ -32,6 +32,15 @@ export class MobileProfileComponent implements OnInit {
 
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
   protected readonly MobilePanelId = MobilePanelId;
+  protected apiKey: string | undefined;
+
+  protected LoadingState = LoadingState;
+
+  protected user!: UserDto;
+
+  protected form: FormGroup;
+  protected error: ErrorDto | undefined;
+  protected loadingState = LoadingState.LOADING;
 
   private readonly router = inject(Router);
   private readonly location = inject(Location);
@@ -41,16 +50,6 @@ export class MobileProfileComponent implements OnInit {
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
-
-  protected apiKey: string | undefined;
-
-  LoadingState = LoadingState;
-
-  user!: UserDto;
-
-  form: FormGroup;
-  error: ErrorDto | undefined;
-  loadingState = LoadingState.LOADING;
 
   constructor() {
     this.form = this.formBuilder.group({
@@ -76,7 +75,7 @@ export class MobileProfileComponent implements OnInit {
     });
   }
 
-  save() {
+  protected save() {
     const formValue = this.form.value;
     const command: CurrentUserUpdateCommandDto = {
       name: formValue.name,
@@ -100,7 +99,7 @@ export class MobileProfileComponent implements OnInit {
     });
   }
 
-  protected returnToSettings(): void {
+  private returnToSettings(): void {
     this.authenticationService.authenticate().subscribe();
     const state = readMobileNavigationState(this.location.getState());
     if (state.returnToSettings) {
@@ -110,7 +109,7 @@ export class MobileProfileComponent implements OnInit {
     }
   }
 
-  generateOpenSubsonicApiKey() {
+  protected generateOpenSubsonicApiKey() {
     this.userService.generateCurrentUserOpenSubsonicApiKey().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: apiKey => {
         this.showApiKey(apiKey.value);
@@ -124,7 +123,7 @@ export class MobileProfileComponent implements OnInit {
     });
   }
 
-  protected showApiKey(apiKey: string): void {
+  private showApiKey(apiKey: string): void {
     this.apiKey = apiKey;
     this.mobileViewOverlayService.show(MobilePanelId.API_KEY);
   }

@@ -26,18 +26,19 @@ import {DesktopArtworkComponent} from '../desktop-artwork.component';
 })
 export class DesktopArtistComponent implements OnInit {
 
+  static readonly HEIGHT = 69;
+
+  protected PlaybackState = PlaybackState;
+
+  protected showNewIndicator = false;
+  protected selected = false;
+  protected playbackState: PlaybackState | undefined;
+
   private readonly libraryService = inject(LibraryService);
   private readonly playbackService = inject(PlaybackService);
   private readonly installationService = inject(InstallationService);
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
-
-  static readonly HEIGHT = 69;
-
-  PlaybackState = PlaybackState;
-
-  showNewIndicator = false;
-
   private _artist!: Artist;
 
   get artist(): Artist {
@@ -61,9 +62,6 @@ export class DesktopArtistComponent implements OnInit {
     }
   }
 
-  selected = false;
-  playbackState: PlaybackState | undefined;
-
   ngOnInit(): void {
     this.libraryService.observeSelectedArtist()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -81,7 +79,7 @@ export class DesktopArtistComponent implements OnInit {
       });
   }
 
-  select(event?: MouseEvent) {
+  protected select(event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -89,7 +87,7 @@ export class DesktopArtistComponent implements OnInit {
     this.libraryService.selectArtistAndMakeDefault(this.artist);
   }
 
-  openArtwork(event: MouseEvent) {
+  protected openArtwork(event: MouseEvent) {
     if (event.altKey) {
       event.preventDefault();
       return;

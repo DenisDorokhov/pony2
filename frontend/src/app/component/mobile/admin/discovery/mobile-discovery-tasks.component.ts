@@ -86,6 +86,17 @@ export class MobileDiscoveryTasksComponent implements OnInit {
   readonly canStartDiscovery = input(true);
   readonly showAllTasks = input(true);
 
+  protected readonly LoadingState = LoadingState;
+  protected readonly TaskStatus = DiscoveryTaskDto.Status;
+  protected readonly TaskResultFilter = DiscoveryTaskResultFilter;
+  protected readonly taskTypes = Object.values(DiscoveryTaskType);
+  protected loadingState = LoadingState.LOADING;
+  protected taskResult: DiscoveryTaskResultFilter | undefined;
+  protected taskType: DiscoveryTaskType | undefined;
+  protected discoveryTasks: DiscoveryTaskRow[] = [];
+  protected page: PageDto | undefined;
+  protected discoveryEnabled: boolean | undefined;
+
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -95,23 +106,10 @@ export class MobileDiscoveryTasksComponent implements OnInit {
   private readonly injector = inject(Injector);
   private readonly location = inject(Location);
   private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
-
-  readonly LoadingState = LoadingState;
-  readonly TaskStatus = DiscoveryTaskDto.Status;
-  readonly TaskResultFilter = DiscoveryTaskResultFilter;
-  readonly taskTypes = Object.values(DiscoveryTaskType);
-
   @ViewChild('scroller', {static: true})
   private containerElement!: ElementRef<HTMLElement>;
-
-  loadingState = LoadingState.LOADING;
-  taskResult: DiscoveryTaskResultFilter | undefined;
-  taskType: DiscoveryTaskType | undefined;
-  discoveryTasks: DiscoveryTaskRow[] = [];
-  page: PageDto | undefined;
-  startingDiscovery = false;
-  discoveryEnabled: boolean | undefined;
-  discoveryRunning = false;
+  private startingDiscovery = false;
+  private discoveryRunning = false;
 
   private pageToLoad: PageDto | undefined;
   private resetScrollOnLoad = false;
@@ -199,11 +197,11 @@ export class MobileDiscoveryTasksComponent implements OnInit {
     }
   }
 
-  get startDiscoveryDisabled(): boolean {
+  protected get startDiscoveryDisabled(): boolean {
     return this.discoveryEnabled !== true || this.startingDiscovery || this.discoveryRunning || !this.canStartDiscovery();
   }
 
-  startDiscovery() {
+  protected startDiscovery() {
     if (this.startDiscoveryDisabled) {
       return;
     }
@@ -221,21 +219,21 @@ export class MobileDiscoveryTasksComponent implements OnInit {
     this.mobileScrollRestorationService.saveOffset(offset);
   }
 
-  applyResultFilter(result?: DiscoveryTaskResultFilter) {
+  protected applyResultFilter(result?: DiscoveryTaskResultFilter) {
     this.router.navigate([], {relativeTo: this.route, queryParamsHandling: 'merge', queryParams: {result: result ?? null, taskPage: null}});
   }
 
-  applyTypeFilter(type?: DiscoveryTaskType) {
+  protected applyTypeFilter(type?: DiscoveryTaskType) {
     this.router.navigate([], {relativeTo: this.route, queryParamsHandling: 'merge', queryParams: {type: type ?? null, taskPage: null}});
   }
 
-  loadPreviousPage() {
+  protected loadPreviousPage() {
     if (this.page && this.page.pageIndex > 0) {
       this.changePage(this.page.pageIndex - 1);
     }
   }
 
-  loadNextPage() {
+  protected loadNextPage() {
     if (this.page && this.page.pageIndex < this.page.totalPages - 1) {
       this.changePage(this.page.pageIndex + 1);
     }

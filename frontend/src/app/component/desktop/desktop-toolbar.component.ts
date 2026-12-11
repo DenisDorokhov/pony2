@@ -28,6 +28,17 @@ import Role = UserDto.Role;
 })
 export class DesktopToolbarComponent implements OnInit {
 
+  protected PlaybackMode = PlaybackMode;
+
+  protected currentUser: UserDto | undefined;
+
+  protected scanRunning = false;
+  protected discoveryEnabled = true;
+  protected discoveryRunning = false;
+  protected scanToDiscoveryTransition = false;
+  protected playbackMode: PlaybackMode;
+  protected currentTheme: Theme;
+
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly authenticationService = inject(AuthenticationService);
@@ -35,17 +46,6 @@ export class DesktopToolbarComponent implements OnInit {
   private readonly themeService = inject(ThemeService);
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
-
-  PlaybackMode = PlaybackMode;
-
-  currentUser: UserDto | undefined;
-
-  scanRunning = false;
-  discoveryEnabled = true;
-  discoveryRunning = false;
-  scanToDiscoveryTransition = false;
-  playbackMode: PlaybackMode;
-  currentTheme: Theme;
 
   constructor() {
     this.playbackMode = this.playbackService.mode;
@@ -73,7 +73,7 @@ export class DesktopToolbarComponent implements OnInit {
     });
   }
 
-  startScanJob() {
+  protected startScanJob() {
     if (this.scanRunning) {
       this.openScanning();
     } else if (this.discoveryRunning) {
@@ -85,7 +85,7 @@ export class DesktopToolbarComponent implements OnInit {
     }
   }
 
-  openProfile() {
+  protected openProfile() {
     this.modal.open(DesktopCurrentUserComponent).closed.subscribe(user => {
       if (user) {
         this.authenticationService.authenticate().subscribe();
@@ -93,47 +93,47 @@ export class DesktopToolbarComponent implements OnInit {
     });
   }
 
-  signOut() {
+  protected signOut() {
     this.authenticationService.logout().subscribe();
   }
 
-  openSettings() {
+  protected openSettings() {
     this.modal.open(DesktopSettingsComponent, {size: 'lg'});
   }
 
-  openScanning() {
+  protected openScanning() {
     this.modal.open(DesktopScanningComponent, {size: 'xl'});
   }
 
-  openDiscovery() {
+  protected openDiscovery() {
     this.modal.open(DesktopDiscoveryComponent, {size: 'xl'});
   }
 
-  openLog() {
+  protected openLog() {
     this.modal.open(DesktopLogComponent, {size: 'xl'});
   }
 
-  openUsers() {
+  protected openUsers() {
     this.modal.open(DesktopUserListComponent, {size: 'xl'});
   }
 
-  openQueue() {
+  protected openQueue() {
     this.modal.open(DesktopQueueComponent, {size: 'lg'});
   }
 
-  setPlaybackMode(mode: PlaybackMode) {
+  protected setPlaybackMode(mode: PlaybackMode) {
     this.playbackService.mode = mode;
   }
 
-  openPlaylists() {
+  protected openPlaylists() {
     this.modal.open(DesktopPlaylistComponent, {size: 'lg'});
   }
 
-  openHistory() {
+  protected openHistory() {
     this.modal.open(DesktopHistoryComponent, {size: 'lg'});
   }
 
-  toggleTheme() {
+  protected toggleTheme() {
     this.themeService.toggleTheme();
   }
 }

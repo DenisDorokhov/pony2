@@ -27,9 +27,6 @@ export class MobileDiscoveryTaskJsonComponent {
   readonly detailsTitle = input.required<string>();
   readonly value = input<string>();
 
-  private readonly route = inject(ActivatedRoute);
-  private readonly mobileViewOverlayService = inject(MobileViewOverlayService);
-
   protected readonly preview = computed(() => {
     const json = this.value();
     if (json == null) {
@@ -57,6 +54,9 @@ export class MobileDiscoveryTaskJsonComponent {
     const json = this.detailsValue();
     return json ? formatJsonParts(json) : [];
   });
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly mobileViewOverlayService = inject(MobileViewOverlayService);
 
   protected showDetails(): void {
     const json = this.value();

@@ -27,6 +27,26 @@ import {DesktopMenuIconComponent} from './common/desktop-menu-icon.component';
 })
 export class DesktopPlayerComponent implements OnInit {
 
+  protected song: Song | undefined;
+  protected songTitle: string | undefined;
+  protected artworkUrl: string | undefined;
+  protected isPlaying = false;
+  protected isLoading = false;
+  protected isError = false;
+  protected hasPreviousSong = false;
+  protected hasNextSong = false;
+  protected progress = 0.0; // 0.0 - 1.0
+  protected mouseProgress: number | undefined; // 0.0 - 1.0
+  protected cueProgress: number | undefined; // 0.0 - 1.0
+  protected loopStartProgress: number | undefined; // 0.0 - 1.0
+  protected loopWidthProgress: number | undefined; // 0.0 - 1.0
+  protected formattedProgress: string | undefined;
+  protected formattedDuration: string | undefined;
+  protected formattedMousePosition: string | undefined;
+  protected queue: Song[] = [];
+  protected isLikedSong = false;
+  protected topPlaylists: Playlist[] = [];
+
   private static readonly KEYBOARD_SHORTCUT_IGNORED_ELEMENTS = new Set([
     'INPUT', 'LABEL', 'SELECT', 'TEXTAREA', 'BUTTON', 'FIELDSET', 'LEGEND', 'DATALIST', 'OUTPUT', 'OPTION', 'OPTGROUP',
   ]);
@@ -40,27 +60,7 @@ export class DesktopPlayerComponent implements OnInit {
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
 
-  song: Song | undefined;
-  songTitle: string | undefined;
-  artworkUrl: string | undefined;
-  isPlaying = false;
-  isLoading = false;
-  isError = false;
-  hasPreviousSong = false;
-  hasNextSong = false;
-  progress = 0.0; // 0.0 - 1.0
-  mouseProgress: number | undefined; // 0.0 - 1.0
-  cueProgress: number | undefined; // 0.0 - 1.0
-  loopStartProgress: number | undefined; // 0.0 - 1.0
-  loopWidthProgress: number | undefined; // 0.0 - 1.0
-  formattedProgress: string | undefined;
-  formattedDuration: string | undefined;
-  formattedMousePosition: string | undefined;
-  queue: Song[] = [];
-  isLikedSong = false;
-  topPlaylists: Playlist[] = [];
-
-  get isTopTrack(): boolean {
+  protected get isTopTrack(): boolean {
     return !!this.song && this.libraryService.isTopTrack(this.song);
   }
 
@@ -120,11 +120,11 @@ export class DesktopPlayerComponent implements OnInit {
     this.isLikedSong = !this.song || this.playlistService.isLikedSong(this.song.id);
   }
 
-  switchToPreviousSong() {
+  protected switchToPreviousSong() {
     this.playbackService.rewindToBeginningOrSwitchToPreviousSong();
   }
 
-  playOrPause() {
+  protected playOrPause() {
     if (this.playbackService.lastPlaybackEvent.state === PlaybackState.STOPPED) {
       this.libraryService.requestSongPlayback();
     } else {
@@ -132,11 +132,11 @@ export class DesktopPlayerComponent implements OnInit {
     }
   }
 
-  switchToNextSong() {
+  protected switchToNextSong() {
     this.playbackService.switchToNextSong();
   }
 
-  seek(event: MouseEvent) {
+  protected seek(event: MouseEvent) {
     const song = this.playbackService.lastPlaybackEvent.song;
     if (song) {
       const progress = this.resolveMouseProgress(event);
@@ -155,7 +155,7 @@ export class DesktopPlayerComponent implements OnInit {
     }
   }
 
-  selectCurrentSong(event?: MouseEvent) {
+  protected selectCurrentSong(event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -230,7 +230,7 @@ export class DesktopPlayerComponent implements OnInit {
     this.refreshLikeState();
   }
 
-  onProgressMouseMove(event: MouseEvent) {
+  protected onProgressMouseMove(event: MouseEvent) {
     if (isMobileBrowser()) {
       return;
     }
@@ -244,7 +244,7 @@ export class DesktopPlayerComponent implements OnInit {
     }
   }
 
-  onProgressMouseLeave() {
+  protected onProgressMouseLeave() {
     if (isMobileBrowser()) {
       return;
     }
@@ -252,7 +252,7 @@ export class DesktopPlayerComponent implements OnInit {
     this.formattedMousePosition = undefined;
   }
 
-  onLikeClick() {
+  protected onLikeClick() {
     if (this.isLikedSong) {
       this.isLikedSong = false;
       this.playlistService.unlikeSong(this.song!.id).subscribe({
@@ -278,7 +278,7 @@ export class DesktopPlayerComponent implements OnInit {
     }
   }
 
-  openArtwork(event?: MouseEvent) {
+  protected openArtwork(event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -290,23 +290,23 @@ export class DesktopPlayerComponent implements OnInit {
     }
   }
 
-  playNext() {
+  protected playNext() {
     this.playbackService.playNext(this.song!);
   }
 
-  addToQueue() {
+  protected addToQueue() {
     this.playbackService.addToQueue(this.song!);
   }
 
-  createQueue() {
+  protected createQueue() {
     this.playbackService.createQueue(this.song!);
   }
 
-  switchQueue() {
+  protected switchQueue() {
     this.playbackService.switchListQueueTail([this.song!], 0);
   }
 
-  selectOrCreatePlaylist() {
+  protected selectOrCreatePlaylist() {
     if (this.topPlaylists.length > 0) {
       const modalRef = this.modal.open(DesktopPlaylistAddSongComponent);
       const desktopPlaylistAddSongComponent: DesktopPlaylistAddSongComponent = modalRef.componentInstance;
@@ -318,7 +318,7 @@ export class DesktopPlayerComponent implements OnInit {
     }
   }
 
-  addToPlaylist(playlist: Playlist) {
+  protected addToPlaylist(playlist: Playlist) {
     this.playlistService.addSongToPlaylist(playlist.id, this.song!.id).subscribe({
       error: () => this.notificationService.error(
         this.translateService.instant('library.song.addToPlaylistNotificationTitle'),
@@ -327,7 +327,7 @@ export class DesktopPlayerComponent implements OnInit {
     });
   }
 
-  download() {
+  protected download() {
     this.libraryService.downloadSong(this.song!.id);
   }
 

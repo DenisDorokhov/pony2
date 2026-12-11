@@ -25,25 +25,28 @@ import {DiscoveryTaskJsonField, MobileNavigationState, MobileScreenInitialData, 
 })
 export class MobileDiscoveryTaskComponent implements OnInit {
 
+  protected readonly LoadingState = LoadingState;
+  protected readonly TaskStatus = DiscoveryTaskDto.Status;
+  protected readonly TaskType = DiscoveryTaskType;
+
+  protected readonly backState: MobileNavigationState | undefined;
+  protected readonly DiscoveryTaskJsonField = DiscoveryTaskJsonField;
+  protected readonly taskSummary: DiscoveryTaskSummaryDto | undefined;
+  protected readonly discoveryTask = signal<DiscoveryTaskDto | undefined>(undefined);
+  protected loadingState = LoadingState.LOADING;
+
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly location = inject(Location);
   private readonly destroyRef = inject(DestroyRef);
-
-  readonly LoadingState = LoadingState;
-  readonly TaskStatus = DiscoveryTaskDto.Status;
-  readonly TaskType = DiscoveryTaskType;
-
-  protected readonly backState = this.readBackState();
-  protected readonly DiscoveryTaskJsonField = DiscoveryTaskJsonField;
-
-  readonly discoveryTaskId = inject(ActivatedRoute).snapshot.paramMap.get('discoveryTaskId')!;
-  readonly taskSummary = this.readTaskSummary(inject(Router).currentNavigation()?.extras.info);
-  readonly discoveryTask = signal<DiscoveryTaskDto | undefined>(undefined);
-  loadingState = LoadingState.LOADING;
-
+  private readonly discoveryTaskId = inject(ActivatedRoute).snapshot.paramMap.get('discoveryTaskId')!;
   private taskSubscription: Subscription | undefined;
   private refreshSubscription: Subscription | undefined;
+
+  constructor() {
+    this.backState = this.readBackState();
+    this.taskSummary = this.readTaskSummary(inject(Router).currentNavigation()?.extras.info);
+  }
 
   ngOnInit(): void {
     this.refreshSubscription = this.libraryService.observeRefreshRequest()

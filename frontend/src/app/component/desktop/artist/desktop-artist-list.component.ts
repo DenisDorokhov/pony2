@@ -67,6 +67,20 @@ export class NavigationItem {
 })
 export class DesktopArtistListComponent implements OnInit, AfterViewInit {
 
+  protected readonly LoadingState = LoadingState;
+  protected readonly ArtistSortingOrder = ArtistSortingOrder;
+
+  protected readonly rowHeight = DesktopArtistComponent.HEIGHT;
+  protected readonly viewPortPadding = 8;
+
+  protected loadingState = LoadingState.LOADING;
+  protected filteredArtists: Artist[] = [];
+  protected filterGenre = '';
+  protected sortingOrder: ArtistSortingOrder | undefined = undefined;
+
+  protected navigationItems: NavigationItem[] = [];
+  protected selectedNavigationItem!: NavigationItem;
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly libraryService = inject(LibraryService);
@@ -75,29 +89,14 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit {
   private readonly installationService = inject(InstallationService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
-
-  readonly LoadingState = LoadingState;
-  readonly ArtistSortingOrder = ArtistSortingOrder;
-
-  readonly rowHeight = DesktopArtistComponent.HEIGHT;
-  readonly viewPortPadding = 8;
-
-  loadingState = LoadingState.LOADING;
-  artists: Artist[] = [];
-  filteredArtists: Artist[] = [];
-  genres: Genre[] = [];
-  genreCounter: Record<string, number> = {};
-  countryCounter: Record<string, number> = {};
-  filterGenre = '';
-  sortingOrder: ArtistSortingOrder | undefined = undefined;
-
-  navigationItems: NavigationItem[] = [];
-  selectedNavigationItem!: NavigationItem;
-
-  @ViewChild('filterInputElement') filterInputElement!: ElementRef;
-  @ViewChild(CdkVirtualScrollViewport) viewPort!: CdkVirtualScrollViewport;
-  @ViewChild(NgbDropdown) filterDropdown!: NgbDropdown;
-  @ViewChildren('navigationItemElement') navigationItemElements!: QueryList<ElementRef>;
+  private artists: Artist[] = [];
+  private genres: Genre[] = [];
+  private genreCounter: Record<string, number> = {};
+  private countryCounter: Record<string, number> = {};
+  @ViewChild('filterInputElement') private filterInputElement!: ElementRef;
+  @ViewChild(CdkVirtualScrollViewport) private viewPort!: CdkVirtualScrollViewport;
+  @ViewChild(NgbDropdown) private filterDropdown!: NgbDropdown;
+  @ViewChildren('navigationItemElement') private navigationItemElements!: QueryList<ElementRef>;
 
   constructor() {
     this.navigationItems = [this.allArtistsNavigationItem(), this.updatedArtistsNavigationItem()];
@@ -220,7 +219,7 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit {
     });
   }
 
-  trackByArtist(_: number, artist: Artist) {
+  protected trackByArtist(_: number, artist: Artist) {
     return artist.id;
   }
 
@@ -380,7 +379,7 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit {
     }, {injector: this.injector});
   }
 
-  onNavigationDropdownOpenChange(open: boolean) {
+  protected onNavigationDropdownOpenChange(open: boolean) {
     if (open) {
       setTimeout(() => this.filterInputElement.nativeElement.focus(), 50);
       const selectedIndex = this.navigationItems.findIndex(item => item.id === this.selectedNavigationItem.id);
@@ -398,14 +397,14 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit {
     }
   }
 
-  executeNavigationItem(navigationItem: NavigationItem) {
+  protected executeNavigationItem(navigationItem: NavigationItem) {
     this.selectedNavigationItem = navigationItem;
     this.filterArtists();
     this.scrollToSelectedArtist();
     this.filterDropdown.close();
   }
 
-  filterGenres(value: string) {
+  protected filterGenres(value: string) {
     this.filterInputElement.nativeElement.focus();
     this.filterGenre = value;
     this.reloadNavigationItems();
@@ -418,7 +417,7 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit {
     }
   }
 
-  clearGenreFilter() {
+  protected clearGenreFilter() {
     this.filterInputElement.nativeElement.focus();
     this.filterGenre = '';
     this.reloadNavigationItems();
@@ -430,7 +429,7 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit {
     });
   }
 
-  onFilterKeyDown(event: KeyboardEvent) {
+  protected onFilterKeyDown(event: KeyboardEvent) {
     switch (event.key) {
       case 'ArrowDown':
         this.moveNavigationIndex(1, true);
@@ -496,7 +495,7 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit {
     }
   }
 
-  activateNavigationItem(index: number, scrollToCenter = false) {
+  protected activateNavigationItem(index: number, scrollToCenter = false) {
     this.navigationItems.forEach(next => next.active = false);
     this.navigationItems[index].active = true;
     setTimeout(() => {
@@ -505,7 +504,7 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit {
     });
   }
 
-  resetNavigation(event?: MouseEvent) {
+  protected resetNavigation(event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -513,7 +512,7 @@ export class DesktopArtistListComponent implements OnInit, AfterViewInit {
     this.executeNavigationItem(this.navigationItems[0]);
   }
 
-  setSortingOrder(sortingOrder: ArtistSortingOrder) {
+  protected setSortingOrder(sortingOrder: ArtistSortingOrder) {
     this.libraryService.updateArtistSortingOrder(sortingOrder);
   }
 }

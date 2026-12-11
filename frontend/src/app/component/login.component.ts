@@ -22,20 +22,20 @@ import {isAndroid, isNative} from '../utils/platform.utils';
 })
 export class LoginComponent {
 
-  private readonly authenticationService = inject(AuthenticationService);
-  private readonly initializerService = inject(InitializerService);
-  private readonly router = inject(Router);
-  private readonly formBuilder = inject(FormBuilder);
-  private readonly destroyRef = inject(DestroyRef);
-
   protected readonly themeService = inject(ThemeService);
   protected readonly LoadingState = LoadingState;
   protected readonly isNative = isNative;
   protected readonly serverOrigin = inject(ServerConnectionService, {optional: true})?.origin;
 
-  loginForm: FormGroup;
-  error: ErrorDto | undefined;
+  protected loginForm: FormGroup;
+  protected error: ErrorDto | undefined;
   protected loadingState = LoadingState.EMPTY;
+
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly initializerService = inject(InitializerService);
+  private readonly router = inject(Router);
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     this.loginForm = this.formBuilder.group({
@@ -44,7 +44,7 @@ export class LoginComponent {
     });
   }
 
-  login() {
+  protected login() {
     this.loadingState = LoadingState.LOADING;
     const credentials = this.loginForm.value as Credentials;
     this.loginForm.disable();

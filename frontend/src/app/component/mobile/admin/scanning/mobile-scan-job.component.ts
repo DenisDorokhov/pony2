@@ -20,17 +20,17 @@ import type {MobileScreenInitialData} from '../../mobile-navigation.model';
 })
 export class MobileScanJobComponent implements OnInit {
 
-  private readonly scanService = inject(LibraryScanService);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly translateService = inject(TranslateService);
-
   protected job: ScanJobDto | null | undefined;
   protected exception: string | undefined;
   protected duration: string | undefined;
   protected songSize: string | undefined;
   protected updates = '';
+
+  private readonly scanService = inject(LibraryScanService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly translateService = inject(TranslateService);
 
   ngOnInit(): void {
     this.route.paramMap.pipe(

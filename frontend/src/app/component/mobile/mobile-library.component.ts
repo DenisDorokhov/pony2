@@ -33,13 +33,6 @@ import {MobileSearchComponent} from './mobile-search.component';
 })
 export class MobileLibraryComponent implements OnInit {
 
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-  private readonly authenticationService = inject(AuthenticationService);
-  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-  private readonly libraryScanService = inject(LibraryScanService);
-  private readonly browserNotificationService = inject(BrowserNotificationService);
-  private readonly destroyRef = inject(DestroyRef);
   protected readonly themeService = inject(ThemeService);
   protected readonly MobileLibrarySection = MobileLibrarySection;
   protected readonly tabNavigationState: MobileNavigationState = {mobileTabNavigation: true};
@@ -51,6 +44,14 @@ export class MobileLibraryComponent implements OnInit {
   protected discoveryEnabled = true;
   protected discoveryRunning = false;
   protected scanToDiscoveryTransition = false;
+
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly libraryScanService = inject(LibraryScanService);
+  private readonly browserNotificationService = inject(BrowserNotificationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected get isLibrarySection(): boolean {
     return this.section !== MobileLibrarySection.SEARCH &&

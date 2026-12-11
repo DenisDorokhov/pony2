@@ -25,6 +25,14 @@ import {MobileNavigationState, readMobileNavigationState} from '../../mobile-nav
 export class MobileUserListComponent implements OnInit {
 
   protected readonly authenticationService = inject(AuthenticationService);
+  protected readonly LoadingState = LoadingState;
+  protected readonly UserRole = UserDto.Role;
+
+  protected loadingState = LoadingState.LOADING;
+  protected users: UserDto[] = [];
+  protected page: UserPageDto | undefined;
+  protected readonly scroller = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
   private readonly userService = inject(UserService);
   private readonly translateService = inject(TranslateService);
   private readonly notificationService = inject(NotificationService);
@@ -34,15 +42,6 @@ export class MobileUserListComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
-
-  protected readonly LoadingState = LoadingState;
-  protected readonly UserRole = UserDto.Role;
-
-  protected loadingState = LoadingState.LOADING;
-  protected users: UserDto[] = [];
-  protected page: UserPageDto | undefined;
-  protected readonly scroller = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-
   private pageSubscription: Subscription | undefined;
 
   protected openUserState(offset: number): MobileNavigationState {

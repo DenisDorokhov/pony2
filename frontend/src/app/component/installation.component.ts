@@ -25,6 +25,13 @@ import {isAndroid, isNative} from '../utils/platform.utils';
 })
 export class InstallationComponent {
 
+  protected readonly themeService = inject(ThemeService);
+  protected readonly serverOrigin = inject(ServerConnectionService, {optional: true})?.origin;
+  protected readonly isNative = isNative;
+
+  protected form: FormGroup;
+  protected error: ErrorDto | undefined;
+
   private readonly installationService = inject(InstallationService);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly initializerService = inject(InitializerService);
@@ -32,14 +39,7 @@ export class InstallationComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
 
-  protected readonly themeService = inject(ThemeService);
-  protected readonly serverOrigin = inject(ServerConnectionService, {optional: true})?.origin;
-  protected readonly isNative = isNative;
-
-  form: FormGroup;
-  error: ErrorDto | undefined;
-
-  get libraryFolders(): FormArray {
+  protected get libraryFolders(): FormArray {
     return this.form.get('libraryFolders') as FormArray;
   }
 
@@ -56,15 +56,15 @@ export class InstallationComponent {
     });
   }
 
-  addLibraryFolder() {
+  protected addLibraryFolder() {
     this.libraryFolders.push(this.formBuilder.group({path: ''}));
   }
 
-  removeLibraryFolder(i: number) {
+  protected removeLibraryFolder(i: number) {
     this.libraryFolders.removeAt(i);
   }
 
-  install() {
+  protected install() {
     const installationCommand = this.form.value as InstallationCommandDto;
     installationCommand.startScanJobAfterInstallation = true;
     this.form.disable();

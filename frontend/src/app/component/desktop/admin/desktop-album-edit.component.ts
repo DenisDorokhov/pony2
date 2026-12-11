@@ -22,23 +22,22 @@ import {UnknownAlbumPipe} from '../../common/unknown-album.pipe';
 })
 export class DesktopAlbumEditComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  @Input() album!: Album;
+
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly LoadingState = LoadingState;
+  protected readonly releaseTypes = Object.values(AlbumDiscoveryDataDto.ReleaseType);
+  protected readonly form = new FormGroup({
+    overrideReleaseType: new FormControl<AlbumDiscoveryDataDto.ReleaseType | null>(null)
+  });
+
+  protected discovery: AlbumDiscoveryDto | undefined;
+  protected error: ErrorDto | undefined;
+  protected loadingState = LoadingState.LOADING;
 
   private readonly discoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly destroyRef = inject(DestroyRef);
-
-  @Input() album!: Album;
-
-  readonly LoadingState = LoadingState;
-  readonly releaseTypes = Object.values(AlbumDiscoveryDataDto.ReleaseType);
-  readonly form = new FormGroup({
-    overrideReleaseType: new FormControl<AlbumDiscoveryDataDto.ReleaseType | null>(null)
-  });
-
-  discovery: AlbumDiscoveryDto | undefined;
-  error: ErrorDto | undefined;
-  loadingState = LoadingState.LOADING;
 
   ngOnInit(): void {
     this.discoveryService.getAlbumDiscovery(this.album.id)
@@ -56,7 +55,7 @@ export class DesktopAlbumEditComponent implements OnInit {
       });
   }
 
-  save() {
+  protected save() {
     if (!this.discovery || this.loadingState === LoadingState.LOADING) {
       return;
     }

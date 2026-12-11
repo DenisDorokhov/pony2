@@ -36,16 +36,6 @@ import {MobilePanelId} from './mobile-navigation.model';
 })
 export class MobileSongListComponent implements OnInit {
 
-  private readonly playbackService = inject(PlaybackService);
-  private readonly playlistService = inject(PlaylistService);
-  private readonly libraryService = inject(LibraryService);
-  private readonly notificationService = inject(NotificationService);
-  private readonly translateService = inject(TranslateService);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly injector = inject(Injector);
-  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
-  protected readonly MobilePanelId = MobilePanelId;
-
   @Input() entries: (PlaylistSong | PlaybackHistorySong)[] = [];
   @Input() active = true;
   @Input() showPlayedAt = false;
@@ -57,18 +47,27 @@ export class MobileSongListComponent implements OnInit {
   @Output() songMoved = new EventEmitter<{from: number; to: number}>();
   @Output() scrolled = new EventEmitter<number>();
 
-  @ViewChild(CdkVirtualScrollViewport, {static: true}) private viewport!: CdkVirtualScrollViewport;
-
-  private scrollRestore: AfterRenderRef | undefined;
-  private drag: {entries: (PlaylistSong | PlaybackHistorySong)[]; index: number} | undefined;
-  private favoriteIds = new Set<string>();
-
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
   protected readonly rowHeight = 52;
   protected readonly dragDelay = {touch: 250, mouse: 0};
   protected readonly pendingFavorites = new Map<string, boolean>();
   protected currentSongId: string | undefined;
   protected isPlaying = false;
   protected actionEntry: PlaylistSong | PlaybackHistorySong | undefined;
+
+  private readonly playbackService = inject(PlaybackService);
+  private readonly playlistService = inject(PlaylistService);
+  private readonly libraryService = inject(LibraryService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly translateService = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  @ViewChild(CdkVirtualScrollViewport, {static: true}) private viewport!: CdkVirtualScrollViewport;
+
+  private scrollRestore: AfterRenderRef | undefined;
+  private drag: {entries: (PlaylistSong | PlaybackHistorySong)[]; index: number} | undefined;
+  private favoriteIds = new Set<string>();
 
   ngOnInit(): void {
     this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {

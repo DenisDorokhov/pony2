@@ -13,10 +13,10 @@ import {DiscoveryTaskLoader, MobileDiscoveryTasksComponent} from './mobile-disco
 })
 export class MobileAllDiscoveryTasksComponent {
 
-  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-
   protected readonly loadTasks: DiscoveryTaskLoader = (result, type, pageIndex, pageSize) =>
     this.libraryDiscoveryService.getAllDiscoveryTasks(result, type, pageIndex, pageSize);
 
   protected readonly startDiscoveryJob = () => this.libraryDiscoveryService.startFullDiscoveryJob();
+
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
 }

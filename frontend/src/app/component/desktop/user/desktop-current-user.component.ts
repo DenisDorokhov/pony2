@@ -23,9 +23,17 @@ import {DesktopOpenSubsonicApiKeyComponent} from './desktop-open-subsonic-api-ke
 })
 export class DesktopCurrentUserComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal, {optional: true});
   readonly saved = output<void>();
   readonly apiKeyGenerated = output<string>();
+
+  protected readonly activeModal = inject(NgbActiveModal, {optional: true});
+  protected LoadingState = LoadingState;
+
+  protected user!: UserDto;
+
+  protected form: FormGroup;
+  protected error: ErrorDto | undefined;
+  protected loadingState = LoadingState.LOADING;
 
   private readonly formBuilder = inject(FormBuilder);
   private readonly authenticationService = inject(AuthenticationService);
@@ -34,14 +42,6 @@ export class DesktopCurrentUserComponent implements OnInit {
   private readonly translateService = inject(TranslateService);
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
-
-  LoadingState = LoadingState;
-
-  user!: UserDto;
-
-  form: FormGroup;
-  error: ErrorDto | undefined;
-  loadingState = LoadingState.LOADING;
 
   constructor() {
     this.form = this.formBuilder.group({
@@ -67,7 +67,7 @@ export class DesktopCurrentUserComponent implements OnInit {
     });
   }
 
-  save() {
+  protected save() {
     const formValue = this.form.value;
     const command: CurrentUserUpdateCommandDto = {
       name: formValue.name,
@@ -93,7 +93,7 @@ export class DesktopCurrentUserComponent implements OnInit {
     });
   }
 
-  generateOpenSubsonicApiKey() {
+  protected generateOpenSubsonicApiKey() {
     this.userService.generateCurrentUserOpenSubsonicApiKey().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: apiKey => {
         if (this.activeModal) {

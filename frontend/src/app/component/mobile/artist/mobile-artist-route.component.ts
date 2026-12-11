@@ -17,15 +17,6 @@ import {MobileArtistComponent} from './mobile-artist.component';
 })
 export class MobileArtistRouteComponent implements OnInit {
 
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly libraryService = inject(LibraryService);
-  private readonly playbackService = inject(PlaybackService);
-  private readonly playlistService = inject(PlaylistService);
-  private readonly destroyRef = inject(DestroyRef);
-  private requestedSongId: string | undefined;
-  private likePlaylist: PlaylistSongs | undefined;
-
   protected artistSongs: ArtistSongs | undefined;
   protected albumSongs: AlbumSongs | undefined;
   protected initialArtist: Artist | undefined;
@@ -38,6 +29,15 @@ export class MobileArtistRouteComponent implements OnInit {
   protected artistScrollOffset: number | undefined;
   protected likedAndTopSongs: Song[] = [];
   protected likeCount = 0;
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly libraryService = inject(LibraryService);
+  private readonly playbackService = inject(PlaybackService);
+  private readonly playlistService = inject(PlaylistService);
+  private readonly destroyRef = inject(DestroyRef);
+  private requestedSongId: string | undefined;
+  private likePlaylist: PlaylistSongs | undefined;
 
   ngOnInit(): void {
     this.libraryService.observeAlbumSortingOrder().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(sort => {

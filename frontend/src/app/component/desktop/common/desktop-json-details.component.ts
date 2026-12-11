@@ -12,15 +12,14 @@ import {formatJsonParts, JsonPart} from '../../../utils/json.utils';
 })
 export class DesktopJsonDetailsComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
-
   @Input()
   title!: string;
 
   @Input()
   value!: string;
 
-  parts: JsonPart[] = [];
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected parts: JsonPart[] = [];
 
   ngOnInit(): void {
     this.parts = formatJsonParts(this.value);

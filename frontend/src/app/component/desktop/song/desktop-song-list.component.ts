@@ -16,11 +16,11 @@ export class DesktopSongListComponent {
 
   @Output() switchQueueRequested = new EventEmitter<Song>();
 
-  trackByIndex(index: number) {
+  protected trackByIndex(index: number) {
     return index;
   }
 
-  switchQueue(song: Song) {
+  protected switchQueue(song: Song) {
     this.switchQueueRequested.emit(song);
   }
 }

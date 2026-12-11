@@ -26,7 +26,21 @@ import {PlaybackHistoryService} from '../../../service/playback-history.service'
 })
 export class DesktopSettingsComponent implements OnInit{
 
-  readonly activeModal = inject(NgbActiveModal);
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected LoadingState = LoadingState;
+
+  protected config: ConfigDto | undefined;
+  protected showAdvanced = false;
+
+  protected form: FormGroup;
+  protected formLibraryFolders: FormArray;
+  protected error: ErrorDto | undefined;
+  protected backupPlaylistsFileToRestore: File | undefined;
+  protected backupHistoryFileToRestore: File | undefined;
+  protected discoveryCacheRegion = '';
+
+  protected primaryLoadingState = LoadingState.LOADING;
+  protected secondaryLoadingState = LoadingState.LOADED;
 
   private readonly configService = inject(ConfigService);
   private readonly formBuilder = inject(FormBuilder);
@@ -37,21 +51,6 @@ export class DesktopSettingsComponent implements OnInit{
   private readonly playlistService = inject(PlaylistService);
   private readonly libraryService = inject(LibraryService);
   private readonly playbackHistoryService = inject(PlaybackHistoryService);
-
-  LoadingState = LoadingState;
-
-  config: ConfigDto | undefined;
-  showAdvanced = false;
-
-  form: FormGroup;
-  formLibraryFolders: FormArray;
-  error: ErrorDto | undefined;
-  backupPlaylistsFileToRestore: File | undefined;
-  backupHistoryFileToRestore: File | undefined;
-  discoveryCacheRegion = '';
-
-  primaryLoadingState = LoadingState.LOADING;
-  secondaryLoadingState = LoadingState.LOADED;
 
   constructor() {
     this.formLibraryFolders = this.formBuilder.array([
@@ -88,15 +87,15 @@ export class DesktopSettingsComponent implements OnInit{
     });
   }
 
-  addLibraryFolder() {
+  protected addLibraryFolder() {
     this.formLibraryFolders.push(this.formBuilder.group({path: ''}));
   }
 
-  removeLibraryFolder(i: number) {
+  protected removeLibraryFolder(i: number) {
     this.formLibraryFolders.removeAt(i);
   }
 
-  updateLlmControls() {
+  protected updateLlmControls() {
     const discoveryEnabled = this.form.get('discoveryEnabled')!.value;
     for (const field of ['llmUrl', 'llmModel', 'llmApiKey']) {
       if (discoveryEnabled) {
@@ -107,7 +106,7 @@ export class DesktopSettingsComponent implements OnInit{
     }
   }
 
-  save() {
+  protected save() {
     const formValue = this.form.getRawValue();
     const configToSave: ConfigDto = {
       updateDate: this.config?.updateDate,
@@ -143,7 +142,7 @@ export class DesktopSettingsComponent implements OnInit{
     });
   }
 
-  createPlaylistsBackup() {
+  protected createPlaylistsBackup() {
     this.secondaryLoadingState = LoadingState.LOADING;
     this.playlistService.backupPlaylists().subscribe({
       next: () => this.secondaryLoadingState = LoadingState.LOADED,
@@ -151,7 +150,7 @@ export class DesktopSettingsComponent implements OnInit{
     });
   }
 
-  restorePlaylistsBackup() {
+  protected restorePlaylistsBackup() {
     this.secondaryLoadingState = LoadingState.LOADING;
     this.playlistService.restorePlaylists(this.backupPlaylistsFileToRestore!).subscribe({
       next: dto => {
@@ -169,12 +168,12 @@ export class DesktopSettingsComponent implements OnInit{
     });
   }
 
-  onPlaylistsBackupFileChange(event: Event) {
+  protected onPlaylistsBackupFileChange(event: Event) {
     const fileList = (event.target as any).files as FileList;
     this.backupPlaylistsFileToRestore = fileList.item(0) ?? undefined;
   }
 
-  createHistoryBackup() {
+  protected createHistoryBackup() {
     this.secondaryLoadingState = LoadingState.LOADING;
     this.playbackHistoryService.backupHistory().subscribe({
       next: () => this.secondaryLoadingState = LoadingState.LOADED,
@@ -182,7 +181,7 @@ export class DesktopSettingsComponent implements OnInit{
     });
   }
 
-  restoreHistoryBackup() {
+  protected restoreHistoryBackup() {
     this.secondaryLoadingState = LoadingState.LOADING;
     this.playbackHistoryService.restoreHistory(this.backupHistoryFileToRestore!).subscribe({
       next: dto => {
@@ -200,12 +199,12 @@ export class DesktopSettingsComponent implements OnInit{
     });
   }
 
-  onHistoryBackupFileChange(event: Event) {
+  protected onHistoryBackupFileChange(event: Event) {
     const fileList = (event.target as any).files as FileList;
     this.backupHistoryFileToRestore = fileList.item(0) ?? undefined;
   }
 
-  reBuildSearchIndex() {
+  protected reBuildSearchIndex() {
     this.secondaryLoadingState = LoadingState.LOADING;
     this.libraryService.reBuildSearchIndex().subscribe({
       next: () => {
@@ -219,7 +218,7 @@ export class DesktopSettingsComponent implements OnInit{
     });
   }
 
-  reGenerateArtworkThumbnails() {
+  protected reGenerateArtworkThumbnails() {
     this.secondaryLoadingState = LoadingState.LOADING;
     this.libraryService.reGenerateArtworkThumbnails().subscribe({
       next: () => {
@@ -233,7 +232,7 @@ export class DesktopSettingsComponent implements OnInit{
     });
   }
 
-  cleanDiscoveryData() {
+  protected cleanDiscoveryData() {
     if (!window.confirm(this.translateService.instant('settings.cleanDiscoveryDataConfirmation'))) {
       return;
     }
@@ -260,7 +259,7 @@ export class DesktopSettingsComponent implements OnInit{
     });
   }
 
-  clearDiscoveryCache() {
+  protected clearDiscoveryCache() {
     if (!window.confirm(this.translateService.instant('settings.clearDiscoveryCacheConfirmation'))) {
       return;
     }
@@ -278,7 +277,7 @@ export class DesktopSettingsComponent implements OnInit{
     });
   }
 
-  downloadLlmEvaluation() {
+  protected downloadLlmEvaluation() {
     this.libraryService.downloadLlmEvaluation();
   }
 }

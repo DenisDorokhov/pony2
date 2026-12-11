@@ -45,6 +45,11 @@
 
 - Name fields that hold injected services after the full service class name in lower camel case. For example, use `androidFileDownloadService` for `AndroidFileDownloadService`.
 
+# Angular component fields
+
+- Group fields by visibility in this order: public, protected, private. Fields without a visibility modifier belong to the public group.
+- Separate adjacent visibility groups with one blank line.
+
 # Styles
 
 - Keep each Angular component's template in its own `.html` file and reference it with `templateUrl`. If the component has local styles, put them in a separate `.scss` file and reference it with `styleUrl` or `styleUrls`.

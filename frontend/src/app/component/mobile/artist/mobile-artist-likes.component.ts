@@ -31,18 +31,6 @@ import {MobilePanelId} from '../mobile-navigation.model';
 })
 export class MobileArtistLikesComponent implements OnInit, OnDestroy {
 
-  private readonly libraryService = inject(LibraryService);
-  private readonly playbackService = inject(PlaybackService);
-  private readonly playlistService = inject(PlaylistService);
-  private readonly notificationService = inject(NotificationService);
-  private readonly translateService = inject(TranslateService);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly ngZone = inject(NgZone);
-
-  protected readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
-  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
-  protected readonly MobilePanelId = MobilePanelId;
-
   @Input({required: true}) artistSongs!: ArtistSongs;
   @Input() songs: Song[] = [];
   @Input() likeCount = 0;
@@ -52,11 +40,21 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
   @Output() playRequested = new EventEmitter<Song>();
   @Output() switchQueueRequested = new EventEmitter<Song>();
 
-  @ViewChild(CdkVirtualScrollViewport) private viewport?: CdkVirtualScrollViewport;
-
+  protected readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
   protected readonly rowHeight = 52;
   protected currentSongId: string | undefined;
   protected favoritePending = false;
+
+  private readonly libraryService = inject(LibraryService);
+  private readonly playbackService = inject(PlaybackService);
+  private readonly playlistService = inject(PlaylistService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly translateService = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly ngZone = inject(NgZone);
+  @ViewChild(CdkVirtualScrollViewport) private viewport?: CdkVirtualScrollViewport;
 
   constructor() {
     afterNextRender(() => {

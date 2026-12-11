@@ -47,27 +47,6 @@ import {MobilePanelId} from '../mobile-navigation.model';
 })
 export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
 
-  private readonly authenticationService = inject(AuthenticationService);
-  private readonly countryService = inject(CountryService);
-  private readonly installationService = inject(InstallationService);
-  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-  private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
-  private readonly playbackService = inject(PlaybackService);
-  private readonly injector = inject(Injector);
-  private readonly destroyRef = inject(DestroyRef);
-
-  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
-  protected readonly MobilePanelId = MobilePanelId;
-
-  @ViewChild('scrollElement', {static: true})
-  private scrollElement!: ElementRef<HTMLElement>;
-
-  @ViewChild('artistHeader', {static: true})
-  private artistHeader!: ElementRef<HTMLElement>;
-
-  @ViewChildren('albumLink')
-  private albumLinks!: QueryList<ElementRef<HTMLAnchorElement>>;
-
   @Input() artistSongs: ArtistSongs | undefined;
   @Input() initialArtist: Artist | undefined;
   @Input() loadingState = LoadingState.LOADING;
@@ -84,8 +63,8 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   @Output() playArtistLikeRequested = new EventEmitter<Song>();
   @Output() switchArtistLikesQueueRequested = new EventEmitter<Song>();
 
-  private scrollRestore: AfterRenderRef | undefined;
-
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
   protected readonly AlbumSortingOrder = AlbumSortingOrder;
   protected readonly LoadingState = LoadingState;
   protected readonly ReleaseType = AlbumDiscoveryDataDto.ReleaseType;
@@ -96,6 +75,24 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   protected currentAlbumId: string | undefined;
   protected isPlaying = false;
   protected topTrackActionSong: Song | undefined;
+
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly countryService = inject(CountryService);
+  private readonly installationService = inject(InstallationService);
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
+  private readonly playbackService = inject(PlaybackService);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+  @ViewChild('scrollElement', {static: true})
+  private scrollElement!: ElementRef<HTMLElement>;
+
+  @ViewChild('artistHeader', {static: true})
+  private artistHeader!: ElementRef<HTMLElement>;
+
+  @ViewChildren('albumLink')
+  private albumLinks!: QueryList<ElementRef<HTMLAnchorElement>>;
+  private scrollRestore: AfterRenderRef | undefined;
 
   protected get isAdmin(): boolean {
     return this.authenticationService.currentUser?.role === UserDto.Role.ADMIN;

@@ -27,22 +27,20 @@ import {PlaylistDto} from '../../../domain/library.dto';
 })
 export class DesktopPlaylistAddSongComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  @Input()
+  songs!: Song[];
+
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly LoadingState = LoadingState;
+  protected loadingState = LoadingState.LOADING;
+  protected savingState = LoadingState.EMPTY;
+  protected playlists: Playlist[] = [];
+  protected selectedPlaylist: Playlist | undefined;
 
   private readonly playlistService = inject(PlaylistService);
   private readonly translateService = inject(TranslateService);
   private readonly notificationService = inject(NotificationService);
   private readonly modal = inject(NgbModal);
-
-  readonly LoadingState = LoadingState;
-
-  @Input()
-  songs!: Song[];
-
-  loadingState = LoadingState.LOADING;
-  savingState = LoadingState.EMPTY;
-  playlists: Playlist[] = [];
-  selectedPlaylist: Playlist | undefined;
 
   ngOnInit(): void {
     this.reload();
@@ -60,7 +58,7 @@ export class DesktopPlaylistAddSongComponent implements OnInit {
     });
   }
 
-  save() {
+  protected save() {
     this.savingState = LoadingState.LOADING;
     this.playlistService.addSongsToPlaylist(this.selectedPlaylist!.id, this.songs.map(song => song.id)).subscribe({
       next: () => {
@@ -77,7 +75,7 @@ export class DesktopPlaylistAddSongComponent implements OnInit {
     });
   }
 
-  createPlaylist() {
+  protected createPlaylist() {
     const modalRef = this.modal.open(DesktopPlaylistEditComponent);
     const desktopPlaylistEditComponent: DesktopPlaylistEditComponent = modalRef.componentInstance;
     desktopPlaylistEditComponent.songs = this.songs;
@@ -88,7 +86,7 @@ export class DesktopPlaylistAddSongComponent implements OnInit {
     });
   }
 
-  selectPlaylist(playlist: Playlist) {
+  protected selectPlaylist(playlist: Playlist) {
     this.selectedPlaylist = playlist;
   }
 }

@@ -74,34 +74,30 @@ export const DESKTOP_DISCOVERY_TASKS_IMPORTS = [
 @Directive()
 export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  protected readonly activeModal = inject(NgbActiveModal);
 
   protected readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   protected readonly modal = inject(NgbModal);
+  protected readonly LoadingState = LoadingState;
+  protected readonly TaskStatus = DiscoveryTaskDto.Status;
+  protected readonly TaskResultFilter = DiscoveryTaskResultFilter;
+  protected readonly taskTypes = Object.values(DiscoveryTaskType);
+
+  protected abstract readonly titleKey: string;
+  protected readonly allTasksComponent: Type<DesktopAbstractDiscoveryTasksComponent> | undefined = undefined;
+  protected loadingState = LoadingState.LOADING;
+  protected taskResult: DiscoveryTaskResultFilter | undefined;
+  protected taskType: DiscoveryTaskType | undefined;
+  protected discoveryTasks: DiscoveryTaskRow[] = [];
+  protected page: PageDto | undefined;
+  protected discoveryEnabled = true;
 
   private readonly libraryService = inject(LibraryService);
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
-
-  readonly LoadingState = LoadingState;
-  readonly TaskStatus = DiscoveryTaskDto.Status;
-  readonly TaskResultFilter = DiscoveryTaskResultFilter;
-  readonly taskTypes = Object.values(DiscoveryTaskType);
-
-  abstract readonly titleKey: string;
-  readonly allTasksComponent: Type<DesktopAbstractDiscoveryTasksComponent> | undefined = undefined;
-
-  @ViewChild('scroller')
-  containerElement!: ElementRef;
-
-  loadingState = LoadingState.LOADING;
-  taskResult: DiscoveryTaskResultFilter | undefined;
-  taskType: DiscoveryTaskType | undefined;
-  discoveryTasks: DiscoveryTaskRow[] = [];
-  page: PageDto | undefined;
-  startingDiscovery = false;
-  discoveryEnabled = true;
-  discoveryRunning = false;
+  @ViewChild('scroller') private containerElement!: ElementRef;
+  private startingDiscovery = false;
+  private discoveryRunning = false;
 
   private pageToLoad: PageDto | undefined;
   private resetScrollOnLoad = false;
@@ -163,13 +159,13 @@ export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit {
     }
   }
 
-  get startDiscoveryDisabled(): boolean {
+  protected get startDiscoveryDisabled(): boolean {
     return this.startingDiscovery || this.discoveryRunning || !this.hasDiscoveryTarget;
   }
 
   protected abstract get hasDiscoveryTarget(): boolean;
 
-  startDiscovery() {
+  protected startDiscovery() {
     if (this.startDiscoveryDisabled) {
       return;
     }
@@ -189,29 +185,29 @@ export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit {
     this.activeModal.close();
   }
 
-  applyResultFilter(result?: DiscoveryTaskResultFilter) {
+  protected applyResultFilter(result?: DiscoveryTaskResultFilter) {
     this.taskResult = result;
     this.loadPage(0, this.pageToLoad?.pageSize ?? 30);
   }
 
-  applyTypeFilter(type?: DiscoveryTaskType) {
+  protected applyTypeFilter(type?: DiscoveryTaskType) {
     this.taskType = type;
     this.loadPage(0, this.pageToLoad?.pageSize ?? 30);
   }
 
-  loadPreviousPage() {
+  protected loadPreviousPage() {
     if (this.page && this.page.pageIndex > 0) {
       this.loadPage(this.page.pageIndex - 1, this.page.pageSize);
     }
   }
 
-  loadNextPage() {
+  protected loadNextPage() {
     if (this.page && this.page.pageIndex < this.page.totalPages - 1) {
       this.loadPage(this.page.pageIndex + 1, this.page.pageSize);
     }
   }
 
-  goToArtist(artistDto: ArtistDto, event?: MouseEvent) {
+  protected goToArtist(artistDto: ArtistDto, event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -222,7 +218,7 @@ export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit {
     this.modal.dismissAll();
   }
 
-  goToAlbum(albumDto: AlbumDto, artistDto: ArtistDto, event?: MouseEvent) {
+  protected goToAlbum(albumDto: AlbumDto, artistDto: ArtistDto, event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -233,7 +229,7 @@ export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit {
     this.modal.dismissAll();
   }
 
-  showAllTasks() {
+  protected showAllTasks() {
     if (this.allTasksComponent) {
       const modalRef = this.modal.open(this.allTasksComponent, {size: 'xl'});
       modalRef.closed.pipe(
@@ -243,7 +239,7 @@ export abstract class DesktopAbstractDiscoveryTasksComponent implements OnInit {
     }
   }
 
-  showDetails(task: DiscoveryTaskSummaryDto) {
+  protected showDetails(task: DiscoveryTaskSummaryDto) {
     const modalRef = this.modal.open(DesktopDiscoveryTaskComponent, {size: 'lg'});
     const component = modalRef.componentInstance as DesktopDiscoveryTaskComponent;
     component.discoveryTaskId = task.id;

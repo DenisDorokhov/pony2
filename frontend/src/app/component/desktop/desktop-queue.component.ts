@@ -19,7 +19,6 @@ import {PlaybackService} from '../../service/playback.service';
 import {fromEvent} from 'rxjs';
 import {Song} from '../../domain/library.model';
 import {LibraryService} from '../../service/library.service';
-import {LoadingState} from '../../domain/common.model';
 import {NoContentIndicatorComponent} from '../common/no-content-indicator.component';
 import {CdkDrag, CdkDragDrop, CdkDragStart, CdkDropList} from '@angular/cdk/drag-drop';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
@@ -46,7 +45,16 @@ import {DesktopLargeSongComponent} from './song/desktop-large-song.component';
 })
 export class DesktopQueueComponent implements OnInit, OnDestroy, AfterViewInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly rowHeight = DesktopLargeSongComponent.HEIGHT;
+  protected readonly viewPortPadding = 16;
+
+  protected queue: Song[] = [];
+  protected currentSongIndex = -1;
+  protected currentSongShown = false;
+  protected selectedIndex = -1;
+  protected duration: string | undefined;
+  protected dragEnabled = true;
 
   private readonly playbackService = inject(PlaybackService);
   private readonly libraryService = inject(LibraryService);
@@ -54,24 +62,12 @@ export class DesktopQueueComponent implements OnInit, OnDestroy, AfterViewInit {
   private readonly injector = inject(Injector);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
-
-  readonly LoadingState = LoadingState;
-
-  readonly rowHeight = DesktopLargeSongComponent.HEIGHT;
-  readonly viewPortPadding = 16;
-
-  queue: Song[] = [];
-  lastPlaybackEvent: PlaybackEvent | undefined;
-  currentSongIndex = -1;
-  currentSongShown = false;
-  selectedIndex = -1;
-  duration: string | undefined;
-  dragEnabled = true;
-
-  @ViewChild(CdkVirtualScrollViewport) viewPort!: CdkVirtualScrollViewport;
-  @ViewChildren(NgbDropdown) optionsDropDowns!: QueryList<NgbDropdown>;
+  private lastPlaybackEvent: PlaybackEvent | undefined;
+  @ViewChild(CdkVirtualScrollViewport) private viewPort!: CdkVirtualScrollViewport;
+  @ViewChildren(NgbDropdown) private optionsDropDowns!: QueryList<NgbDropdown>;
 
   private resumeScrollFrame: number | undefined;
+  private dragFromIndex: number | undefined;
 
   ngOnDestroy(): void {
     if (this.resumeScrollFrame !== undefined) {
@@ -158,11 +154,11 @@ export class DesktopQueueComponent implements OnInit, OnDestroy, AfterViewInit {
       rowTop + this.rowHeight > offset && rowTop < offset + this.viewPort.getViewportSize();
   }
 
-  playSongOnDoubleClick(index: number) {
+  protected playSongOnDoubleClick(index: number) {
     this.playbackService.play(index);
   }
 
-  onSongKeyDown(event: KeyboardEvent, index: number): void {
+  protected onSongKeyDown(event: KeyboardEvent, index: number): void {
     if (event.key !== 'Enter' || event.altKey ||
       (event.target instanceof Element && event.target.closest('button'))) {
       return;
@@ -172,14 +168,14 @@ export class DesktopQueueComponent implements OnInit, OnDestroy, AfterViewInit {
     this.playbackService.play(index);
   }
 
-  goToSong(song: Song) {
+  protected goToSong(song: Song) {
     this.libraryService.selectArtistAndMakeDefault(song.album.artist);
     this.libraryService.selectSong(song);
     this.libraryService.requestScrollToSong(song);
     this.activeModal.close();
   }
 
-  removeSong(index: number) {
+  protected removeSong(index: number) {
     this.playbackService.removeFromQueue(index);
     this.currentSongIndex = this.playbackService.currentSongIndex;
     if (this.selectedIndex === index) {
@@ -187,7 +183,7 @@ export class DesktopQueueComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
-  onDropListDropped(event: CdkDragDrop<any, any>) {
+  protected onDropListDropped(event: CdkDragDrop<any, any>) {
     const toIndex = this.dragFromIndex! - event.previousIndex + event.currentIndex;
     this.playbackService.moveInQueue(this.dragFromIndex!, toIndex);
     this.currentSongIndex = this.playbackService.currentSongIndex;
@@ -195,9 +191,7 @@ export class DesktopQueueComponent implements OnInit, OnDestroy, AfterViewInit {
     this.selectedIndex = toIndex;
   }
 
-  private dragFromIndex: number | undefined;
-
-  onDragStarted(event: CdkDragStart) {
+  protected onDragStarted(event: CdkDragStart) {
     this.dragFromIndex = this.resolveDragItemIndex(event.source.element.nativeElement.id);
   }
 
@@ -205,27 +199,27 @@ export class DesktopQueueComponent implements OnInit, OnDestroy, AfterViewInit {
     return Number(id.replaceAll('queueSong_', ''));
   }
 
-  onWheel(event: WheelEvent) {
+  protected onWheel(event: WheelEvent) {
     if (this.dragFromIndex !== undefined) {
       event.preventDefault();
     }
   }
 
-  onTouchmove(event: TouchEvent) {
+  protected onTouchmove(event: TouchEvent) {
     if (this.dragFromIndex !== undefined) {
       event.preventDefault();
     }
   }
 
-  onScroll() {
+  protected onScroll() {
     this.checkIfCurrentSongShown();
   }
 
-  selectIndex(i: number) {
+  protected selectIndex(i: number) {
     this.selectedIndex = i;
   }
 
-  onPlaybackClick(i: number) {
+  protected onPlaybackClick(i: number) {
     if (this.currentSongIndex === i) {
       this.playbackService.playOrPause();
     } else {
@@ -233,7 +227,7 @@ export class DesktopQueueComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
-  switchQueue(index: number) {
+  protected switchQueue(index: number) {
     this.playbackService.switchListQueueTail(this.queue, index);
   }
 }

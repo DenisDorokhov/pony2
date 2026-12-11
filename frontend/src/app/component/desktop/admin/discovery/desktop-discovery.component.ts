@@ -27,28 +27,26 @@ import {DesktopAllDiscoveryTasksComponent} from './desktop-all-discovery-tasks.c
 })
 export class DesktopDiscoveryComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected LoadingState = LoadingState;
+  protected Step = DiscoveryProgressDto.Step;
+  protected DiscoveryJobStatus = DiscoveryJobDto.Status;
+  protected DiscoveryType = DiscoveryType;
+
+  protected discoveryStatusLoadingState = LoadingState.LOADING;
+  protected discoveryJobsLoadingState = LoadingState.LOADING;
+
+  protected discoveryStatus: DiscoveryStatusDto | undefined;
+  protected discoveryJobs: DiscoveryJobDto[] = [];
+  protected currentPage: PageDto | undefined;
+  protected emptyDiscoveryJobRowCount = 5;
+  protected discoveryProgressValue: number | null | undefined;
 
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
-
-  LoadingState = LoadingState;
-  Step = DiscoveryProgressDto.Step;
-  DiscoveryJobStatus = DiscoveryJobDto.Status;
-  DiscoveryType = DiscoveryType;
-
-  discoveryStatusLoadingState = LoadingState.LOADING;
-  discoveryJobsLoadingState = LoadingState.LOADING;
-
-  discoveryStatus: DiscoveryStatusDto | undefined;
-  discoveryJobs: DiscoveryJobDto[] = [];
-  currentPage: PageDto | undefined;
-  pageToLoad: PageDto | undefined;
-  emptyDiscoveryJobRowCount = 5;
-  discoveryProgressValue: number | null | undefined;
-
+  private pageToLoad: PageDto | undefined;
   private discoveryJobsSubscription: Subscription | undefined;
 
   ngOnInit(): void {
@@ -93,7 +91,7 @@ export class DesktopDiscoveryComponent implements OnInit {
     });
   }
 
-  startFullDiscoveryJob() {
+  protected startFullDiscoveryJob() {
     // We will load first page next time to show the discovery job appeared.
     this.pageToLoad = {
       pageIndex: 0,
@@ -111,23 +109,23 @@ export class DesktopDiscoveryComponent implements OnInit {
     });
   }
 
-  loadDiscoveryJobsPreviousPage() {
+  protected loadDiscoveryJobsPreviousPage() {
     if (this.currentPage && this.currentPage.pageIndex > 0) {
       this.loadDiscoveryJobs(this.currentPage.pageIndex - 1);
     }
   }
 
-  loadDiscoveryJobsNextPage() {
+  protected loadDiscoveryJobsNextPage() {
     if (this.currentPage && this.currentPage.pageIndex < (this.currentPage.totalPages - 1)) {
       this.loadDiscoveryJobs(this.currentPage.pageIndex + 1);
     }
   }
 
-  showAllTasks() {
+  protected showAllTasks() {
     this.modal.open(DesktopAllDiscoveryTasksComponent, {size: 'xl'});
   }
 
-  showDetails(discoveryJob: DiscoveryJobDto) {
+  protected showDetails(discoveryJob: DiscoveryJobDto) {
     const modalRef = this.modal.open(DesktopDiscoveryJobComponent, {size: 'lg'});
     (modalRef.componentInstance as DesktopDiscoveryJobComponent).discoveryJobId = discoveryJob.id;
   }

@@ -11,12 +11,12 @@ import {TranslateModule} from '@ngx-translate/core';
 })
 export class ErrorComponent implements OnChanges {
 
-  private readonly errorTranslationService = inject(ErrorTranslationService);
-
   @Input() error: ErrorDto | undefined;
   @Input() ignoredCodes: string[] = [];
 
-  errorMessage: string | undefined;
+  protected errorMessage: string | undefined;
+
+  private readonly errorTranslationService = inject(ErrorTranslationService);
 
   ngOnChanges() {
     this.errorMessage = this.error ? this.errorTranslationService.translateError(this.error) : null;

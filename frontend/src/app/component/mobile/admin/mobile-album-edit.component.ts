@@ -24,27 +24,26 @@ import {MobileBackHeaderComponent} from '../mobile-back-header.component';
 })
 export class MobileAlbumEditComponent implements OnInit {
 
+  protected readonly albumId = inject(ActivatedRoute).snapshot.paramMap.get('albumId')!;
+
+  protected album: Album | undefined;
+
+  protected readonly LoadingState = LoadingState;
+  protected readonly releaseTypes = Object.values(AlbumDiscoveryDataDto.ReleaseType);
+  protected readonly form = new FormGroup({
+    overrideReleaseType: new FormControl<AlbumDiscoveryDataDto.ReleaseType | null>(null)
+  });
+
+  protected discovery: AlbumDiscoveryDto | undefined;
+  protected error: ErrorDto | undefined;
+  protected loadingState = LoadingState.LOADING;
+
   private readonly discoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private discoveryEnabled = false;
-
-  readonly albumId = this.route.snapshot.paramMap.get('albumId')!;
-
-  album: Album | undefined;
-
-  readonly LoadingState = LoadingState;
-  readonly releaseTypes = Object.values(AlbumDiscoveryDataDto.ReleaseType);
-  readonly form = new FormGroup({
-    overrideReleaseType: new FormControl<AlbumDiscoveryDataDto.ReleaseType | null>(null)
-  });
-
-  discovery: AlbumDiscoveryDto | undefined;
-  error: ErrorDto | undefined;
-  loadingState = LoadingState.LOADING;
 
   ngOnInit(): void {
     this.discoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(status => {
@@ -78,7 +77,7 @@ export class MobileAlbumEditComponent implements OnInit {
     return !this.discoveryEnabled || !this.discovery || this.loadingState === LoadingState.LOADING;
   }
 
-  save() {
+  protected save() {
     if (this.saveDisabled) {
       return;
     }

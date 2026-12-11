@@ -30,33 +30,30 @@ const JSON_DETAILS_MAX_LENGTH = 20_000;
 })
 export class DesktopDiscoveryTaskComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
-
-  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-  private readonly libraryService = inject(LibraryService);
-  private readonly modal = inject(NgbModal);
-  private readonly destroyRef = inject(DestroyRef);
-
-  readonly LoadingState = LoadingState;
-  readonly TaskStatus = DiscoveryTaskDto.Status;
-  readonly TaskType = DiscoveryTaskType;
-
   @Input()
   discoveryTaskId!: string;
 
   @Input()
   taskSummary: DiscoveryTaskSummaryDto | undefined;
 
-  discoveryTask: DiscoveryTaskDto | undefined;
-  loadingState = LoadingState.LOADING;
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly LoadingState = LoadingState;
+  protected readonly TaskStatus = DiscoveryTaskDto.Status;
+  protected readonly TaskType = DiscoveryTaskType;
+  protected discoveryTask: DiscoveryTaskDto | undefined;
+  protected loadingState = LoadingState.LOADING;
 
-  resultPreview = '—';
-  resultSize = '';
-  rawRequestsPreview = '—';
-  rawRequestsSize = '';
-  rawResponsesPreview = '—';
-  rawResponsesSize = '';
+  protected resultPreview = '—';
+  protected resultSize = '';
+  protected rawRequestsPreview = '—';
+  protected rawRequestsSize = '';
+  protected rawResponsesPreview = '—';
+  protected rawResponsesSize = '';
 
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly libraryService = inject(LibraryService);
+  private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
   private taskSubscription: Subscription | undefined;
   private refreshSubscription: Subscription | undefined;
 
@@ -98,7 +95,7 @@ export class DesktopDiscoveryTaskComponent implements OnInit {
     return formatFileSize(new Blob([value ?? '']).size);
   }
 
-  goToArtist(artistDto: ArtistDto, event?: MouseEvent): void {
+  protected goToArtist(artistDto: ArtistDto, event?: MouseEvent): void {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -109,7 +106,7 @@ export class DesktopDiscoveryTaskComponent implements OnInit {
     this.modal.dismissAll();
   }
 
-  goToAlbum(albumDto: AlbumDto, artistDto: ArtistDto, event?: MouseEvent): void {
+  protected goToAlbum(albumDto: AlbumDto, artistDto: ArtistDto, event?: MouseEvent): void {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -120,7 +117,7 @@ export class DesktopDiscoveryTaskComponent implements OnInit {
     this.modal.dismissAll();
   }
 
-  showDetails(value: string | undefined, title: string, field: string): void {
+  protected showDetails(value: string | undefined, title: string, field: string): void {
     if (value == null) {
       return;
     }

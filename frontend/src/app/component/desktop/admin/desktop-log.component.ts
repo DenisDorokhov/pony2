@@ -48,23 +48,19 @@ class LogWithException implements LogMessageDto {
 })
 export class DesktopLogComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly LoadingState = LoadingState;
+  protected loadingState: LoadingState = LoadingState.LOADING;
+
+  protected readonly logLevels: LogMessageDto.Level[] = [Level.INFO, Level.WARN, Level.ERROR];
+
+  protected logs: LogWithException[] = [];
+  protected page: LogMessagePageDto | undefined;
+  protected minLevel = LogMessageDto.Level.INFO;
 
   private readonly logService = inject(LogService);
   private readonly destroyRef = inject(DestroyRef);
-
-  readonly LoadingState = LoadingState;
-  readonly Level = LogMessageDto.Level;
-
-  loadingState: LoadingState = LoadingState.LOADING;
-
-  readonly logLevels: LogMessageDto.Level[] = [Level.INFO, Level.WARN, Level.ERROR];
-
-  logs: LogWithException[] = [];
-  page: LogMessagePageDto | undefined;
-  minLevel = LogMessageDto.Level.INFO;
-
-  @ViewChild('scroller') containerElement!: ElementRef;
+  @ViewChild('scroller') private containerElement!: ElementRef;
 
   private pageSubscription: Subscription | undefined;
 
@@ -90,19 +86,19 @@ export class DesktopLogComponent implements OnInit {
     });
   }
 
-  loadPreviousPage() {
+  protected loadPreviousPage() {
     if (this.page && this.page.pageIndex > 0) {
       this.loadPage(this.page.pageIndex - 1);
     }
   }
 
-  loadNextPage() {
+  protected loadNextPage() {
     if (this.page && this.page.pageIndex < (this.page.totalPages - 1)) {
       this.loadPage(this.page.pageIndex + 1);
     }
   }
 
-  applyFilter(level: LogMessageDto.Level) {
+  protected applyFilter(level: LogMessageDto.Level) {
     this.minLevel = level;
     this.loadPage(0, this.page?.pageSize);
   }

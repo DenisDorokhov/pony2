@@ -14,10 +14,10 @@ export class MobileOpenSubsonicApiKeyComponent {
   readonly apiKey = input.required<string>();
 
   protected readonly activeOffcanvas = inject(NgbActiveOffcanvas);
+  protected readonly canCopy = !!navigator.clipboard?.writeText;
+
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
-
-  protected readonly canCopy = !!navigator.clipboard?.writeText;
 
   protected async copyToClipboard(): Promise<void> {
     const title = this.translateService.instant('notification.generateApiKeyTitle');

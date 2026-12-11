@@ -37,6 +37,15 @@ module.exports = tseslint.config(
     },
   },
   {
+    files: ["src/app/component/**/*.component.ts"],
+    rules: {
+      "@typescript-eslint/member-ordering": ["error", {
+        default: "never",
+        classes: ["public-field", "protected-field", "private-field"],
+      }],
+    },
+  },
+  {
     files: ["**/*.html"],
     extends: [
       ...angular.configs.templateRecommended,

@@ -19,7 +19,16 @@ import {NotificationService} from '../../../service/notification.service';
 })
 export class DesktopArtistLikesComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  @Input()
+  artistSongs!: ArtistSongs;
+
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly rowHeight = DesktopLargeSongComponent.HEIGHT;
+  protected readonly viewPortPadding = 16;
+  protected songs: Song[] = [];
+  protected likeCount = 0;
+  protected lastPlaybackEvent: PlaybackEvent | undefined;
+  protected selectedIndex = -1;
 
   private readonly playlistService = inject(PlaylistService);
   private readonly playbackService = inject(PlaybackService);
@@ -28,17 +37,6 @@ export class DesktopArtistLikesComponent implements OnInit {
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly viewport = viewChild.required(CdkVirtualScrollViewport);
-
-  readonly rowHeight = DesktopLargeSongComponent.HEIGHT;
-  readonly viewPortPadding = 16;
-
-  @Input()
-  artistSongs!: ArtistSongs;
-
-  songs: Song[] = [];
-  likeCount = 0;
-  lastPlaybackEvent: PlaybackEvent | undefined;
-  selectedIndex = -1;
 
   constructor() {
     afterNextRender(() => {
@@ -73,7 +71,7 @@ export class DesktopArtistLikesComponent implements OnInit {
       .subscribe(playbackEvent => this.lastPlaybackEvent = playbackEvent);
   }
 
-  switchQueue(index: number) {
+  protected switchQueue(index: number) {
     this.playbackService.switchQueue(this.collectSongs(), index);
   }
 
@@ -84,15 +82,15 @@ export class DesktopArtistLikesComponent implements OnInit {
     return songs;
   }
 
-  switchQueueTail(index: number) {
+  protected switchQueueTail(index: number) {
     this.playbackService.switchListQueueTail(this.collectSongs(), index);
   }
 
-  selectIndex(i: number) {
+  protected selectIndex(i: number) {
     this.selectedIndex = i;
   }
 
-  onPlaybackClick(index: number) {
+  protected onPlaybackClick(index: number) {
     if (this.songs[index].id === this.lastPlaybackEvent?.song?.id) {
       this.playbackService.playOrPause();
     } else {
@@ -100,14 +98,14 @@ export class DesktopArtistLikesComponent implements OnInit {
     }
   }
 
-  goToSong(song: Song) {
+  protected goToSong(song: Song) {
     this.libraryService.selectArtistAndMakeDefault(song.album.artist);
     this.libraryService.selectSong(song);
     this.libraryService.requestScrollToSong(song);
     this.activeModal.close();
   }
 
-  onRemovalRequested(song: Song) {
+  protected onRemovalRequested(song: Song) {
     this.playlistService.unlikeSong(song.id).subscribe({
       error: () => {
         this.notificationService.error(

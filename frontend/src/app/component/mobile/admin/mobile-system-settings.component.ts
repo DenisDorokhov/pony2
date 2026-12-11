@@ -30,6 +30,14 @@ import {readMobileNavigationState} from '../mobile-navigation.model';
 })
 export class MobileSystemSettingsComponent implements OnInit {
 
+  protected readonly LoadingState = LoadingState;
+  protected config: ConfigDto | undefined;
+  protected error: ErrorDto | undefined;
+  protected loadingState = LoadingState.LOADING;
+
+  protected readonly formLibraryFolders;
+  protected readonly form;
+
   private readonly configService = inject(ConfigService);
   private readonly formBuilder = inject(FormBuilder).nonNullable;
   private readonly translateService = inject(TranslateService);
@@ -41,21 +49,18 @@ export class MobileSystemSettingsComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly LoadingState = LoadingState;
-  protected config: ConfigDto | undefined;
-  protected error: ErrorDto | undefined;
-  protected loadingState = LoadingState.LOADING;
-
-  protected readonly formLibraryFolders = this.formBuilder.array([
-    this.formBuilder.group({path: ''}),
-  ]);
-  protected readonly form = this.formBuilder.group({
-    libraryFolders: this.formLibraryFolders,
-    discoveryEnabled: false,
-    llmUrl: '',
-    llmModel: '',
-    llmApiKey: '',
-  });
+  constructor() {
+    this.formLibraryFolders = this.formBuilder.array([
+      this.formBuilder.group({path: ''}),
+    ]);
+    this.form = this.formBuilder.group({
+      libraryFolders: this.formLibraryFolders,
+      discoveryEnabled: false,
+      llmUrl: '',
+      llmModel: '',
+      llmApiKey: '',
+    });
+  }
 
   ngOnInit(): void {
     this.configService.getConfig().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

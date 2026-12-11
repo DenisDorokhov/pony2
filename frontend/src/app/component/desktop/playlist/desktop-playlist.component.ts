@@ -38,7 +38,26 @@ import {UnknownGenrePipe} from '../../common/unknown-genre.pipe';
 })
 export class DesktopPlaylistComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly LoadingState = LoadingState;
+  protected readonly PlaylistDto = PlaylistDto;
+
+  protected readonly rowHeight = DesktopLargeSongComponent.HEIGHT;
+  protected readonly viewPortPadding = 16;
+
+  protected playlists!: Playlist[];
+  protected selectedPlaylist: Playlist | undefined;
+  protected selectedPlaylistSongs: PlaylistSongs | undefined;
+  protected primaryLoadingState = LoadingState.LOADING;
+  protected secondaryLoadingState = LoadingState.LOADED;
+  protected selectedIndex = -1;
+  protected dragEnabled = true;
+  protected lastPlaybackEvent: PlaybackEvent | undefined;
+  protected duration: string | undefined;
+  protected genres: Genre[] = [];
+  protected selectedGenre: Genre | undefined;
+  protected genreCounter: Record<string, number> = {};
+  protected filteredSongs: PlaylistSong[] = [];
 
   private readonly playlistService = inject(PlaylistService);
   private readonly translateService = inject(TranslateService);
@@ -48,28 +67,8 @@ export class DesktopPlaylistComponent implements OnInit {
   private readonly modal = inject(NgbModal);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
-
-  readonly LoadingState = LoadingState;
-  readonly PlaylistDto = PlaylistDto;
-
-  readonly rowHeight = DesktopLargeSongComponent.HEIGHT;
-  readonly viewPortPadding = 16;
-
-  playlists!: Playlist[];
-  selectedPlaylist: Playlist | undefined;
-  selectedPlaylistSongs: PlaylistSongs | undefined;
-  primaryLoadingState = LoadingState.LOADING;
-  secondaryLoadingState = LoadingState.LOADED;
-  selectedIndex = -1;
-  dragEnabled = true;
-  lastPlaybackEvent: PlaybackEvent | undefined;
-  duration: string | undefined;
-  genres: Genre[] = [];
-  selectedGenre: Genre | undefined;
-  genreCounter: Record<string, number> = {};
-  filteredSongs: PlaylistSong[] = [];
-
-  @ViewChild(CdkVirtualScrollViewport) viewPort!: CdkVirtualScrollViewport;
+  @ViewChild(CdkVirtualScrollViewport) private viewPort!: CdkVirtualScrollViewport;
+  private dragFromIndex: number | undefined;
 
   ngOnInit(): void {
     this.dragEnabled = !isMobileBrowser();
@@ -134,13 +133,13 @@ export class DesktopPlaylistComponent implements OnInit {
     }
   }
 
-  edit() {
+  protected edit() {
     const modalRef = this.modal.open(DesktopPlaylistEditComponent);
     const desktopPlaylistEditComponent: DesktopPlaylistEditComponent = modalRef.componentInstance;
     desktopPlaylistEditComponent.playlist = this.selectedPlaylist;
   }
 
-  delete() {
+  protected delete() {
     if (window.confirm(this.translateService.instant('playlist.deletionConfirmation'))) {
       this.secondaryLoadingState = LoadingState.LOADING;
       this.playlistService.deleteNormalPlaylist(this.selectedPlaylist!.id).subscribe({
@@ -156,7 +155,7 @@ export class DesktopPlaylistComponent implements OnInit {
     }
   }
 
-  selectPlaylist(playlist: Playlist) {
+  protected selectPlaylist(playlist: Playlist) {
     if (this.selectedPlaylist?.id !== playlist.id) {
       this.selectedPlaylist = playlist;
       this.selectGenre(undefined);
@@ -164,7 +163,7 @@ export class DesktopPlaylistComponent implements OnInit {
     }
   }
 
-  selectGenre(genre: Genre | undefined) {
+  protected selectGenre(genre: Genre | undefined) {
     this.selectedGenre = genre;
     this.filterSongs();
     afterNextRender(() => {
@@ -185,7 +184,7 @@ export class DesktopPlaylistComponent implements OnInit {
     }
   }
 
-  playSongOnDoubleClick(index: number) {
+  protected playSongOnDoubleClick(index: number) {
     this.playbackService.switchQueue(this.collectFilteredSongs(), index);
   }
 
@@ -193,14 +192,14 @@ export class DesktopPlaylistComponent implements OnInit {
     return this.filteredSongs.map(next => next.song);
   }
 
-  goToSong(song: Song) {
+  protected goToSong(song: Song) {
     this.libraryService.selectArtistAndMakeDefault(song.album.artist);
     this.libraryService.selectSong(song);
     this.libraryService.requestScrollToSong(song);
     this.activeModal.close();
   }
 
-  removeSong(index: number) {
+  protected removeSong(index: number) {
     const command: PlaylistUpdateCommandDto = {
       id: this.selectedPlaylistSongs!.playlist.id,
       overrideName: this.selectedPlaylistSongs!.playlist.name!,
@@ -228,7 +227,7 @@ export class DesktopPlaylistComponent implements OnInit {
     });
   }
 
-  onDropListDropped(event: CdkDragDrop<any, any>) {
+  protected onDropListDropped(event: CdkDragDrop<any, any>) {
     const toIndex = this.dragFromIndex! - event.previousIndex + event.currentIndex;
     const songs = [...this.selectedPlaylistSongs!.songs];
     moveItemInArray(songs, this.dragFromIndex!, toIndex);
@@ -253,9 +252,7 @@ export class DesktopPlaylistComponent implements OnInit {
     });
   }
 
-  private dragFromIndex: number | undefined;
-
-  onDragStarted(event: CdkDragStart) {
+  protected onDragStarted(event: CdkDragStart) {
     this.dragFromIndex = this.resolveDragItemIndex(event.source.element.nativeElement.id);
   }
 
@@ -263,23 +260,23 @@ export class DesktopPlaylistComponent implements OnInit {
     return Number(id.replaceAll('playlistSong_', ''));
   }
 
-  onWheel(event: WheelEvent) {
+  protected onWheel(event: WheelEvent) {
     if (this.dragFromIndex !== undefined) {
       event.preventDefault();
     }
   }
 
-  onTouchmove(event: TouchEvent) {
+  protected onTouchmove(event: TouchEvent) {
     if (this.dragFromIndex !== undefined) {
       event.preventDefault();
     }
   }
 
-  selectIndex(i: number) {
+  protected selectIndex(i: number) {
     this.selectedIndex = i;
   }
 
-  onPlaybackClick(index: number) {
+  protected onPlaybackClick(index: number) {
     const playlistSong = this.filteredSongs[index];
     if (playlistSong.song.id === this.lastPlaybackEvent?.song?.id) {
       this.playbackService.playOrPause();
@@ -288,7 +285,7 @@ export class DesktopPlaylistComponent implements OnInit {
     }
   }
 
-  switchQueue(index: number) {
+  protected switchQueue(index: number) {
     this.playbackService.switchListQueueTail(this.collectFilteredSongs(), index);
   }
 }

@@ -18,11 +18,6 @@ import {MobileNavigationState, MobileSystemSection} from './mobile-navigation.mo
 })
 export class MobileSettingsComponent implements OnInit {
 
-  private readonly authenticationService = inject(AuthenticationService);
-  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-  private readonly libraryScanService = inject(LibraryScanService);
-  private readonly destroyRef = inject(DestroyRef);
-
   protected readonly themeService = inject(ThemeService);
   protected readonly adminRole = UserDto.Role.ADMIN;
   protected readonly systemSections = mobileSystemSections;
@@ -33,6 +28,11 @@ export class MobileSettingsComponent implements OnInit {
   protected scanRunning = false;
   protected discoveryEnabled = false;
   protected discoveryRunning = false;
+
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly libraryScanService = inject(LibraryScanService);
+  private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
     this.authenticationService.observeAuthentication().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(user => {

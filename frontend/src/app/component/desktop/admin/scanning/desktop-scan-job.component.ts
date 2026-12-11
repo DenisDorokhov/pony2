@@ -13,20 +13,18 @@ import {formatDuration, formatFileSize} from '../../../../utils/format.utils';
 })
 export class DesktopScanJobComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
-
-  private readonly translateService = inject(TranslateService);
-
-  ScanJobStatus = ScanJobDto.Status;
-  LogMessageLevel = LogMessageDto.Level;
-
   @Input()
   scanJob!: ScanJobDto;
 
-  result: string | undefined;
-  duration: string | undefined;
-  songSize: string | undefined;
-  exception: string | undefined;
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected ScanJobStatus = ScanJobDto.Status;
+  protected LogMessageLevel = LogMessageDto.Level;
+  protected result: string | undefined;
+  protected duration: string | undefined;
+  protected songSize: string | undefined;
+  protected exception: string | undefined;
+
+  private readonly translateService = inject(TranslateService);
 
   ngOnInit(): void {
     this.exception = LogMessageDto.extractException(this.scanJob.logMessage);
@@ -79,6 +77,4 @@ export class DesktopScanJobComponent implements OnInit {
       this.result = resultEntries.length > 0 ? resultEntries.join(', ') : 'none';
     }
   }
-
-  protected readonly LogMessageDto = LogMessageDto;
 }

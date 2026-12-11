@@ -76,6 +76,16 @@ function nullSafeNormalizedEquals(value1: string | undefined, value2: string | u
 })
 export class DesktopAlbumComponent implements OnInit, OnChanges {
 
+  @Input() albumSongs!: AlbumSongs;
+  @Output() switchQueueRequested = new EventEmitter<Song>();
+
+  protected ReleaseType = AlbumDiscoveryDataDto.ReleaseType;
+  protected discs: Disc[] = [];
+  protected duration: string | undefined;
+  protected showNewIndicator = false;
+  protected discoveryEnabled = true;
+  protected topPlaylists: Playlist[] = [];
+
   private readonly libraryService = inject(LibraryService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly translateService = inject(TranslateService);
@@ -86,18 +96,6 @@ export class DesktopAlbumComponent implements OnInit, OnChanges {
   private readonly authenticationService = inject(AuthenticationService);
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
-
-  @Input() albumSongs!: AlbumSongs;
-
-  ReleaseType = AlbumDiscoveryDataDto.ReleaseType;
-
-  @Output() switchQueueRequested = new EventEmitter<Song>();
-
-  discs: Disc[] = [];
-  duration: string | undefined;
-  showNewIndicator = false;
-  discoveryEnabled = true;
-  topPlaylists: Playlist[] = [];
 
   ngOnInit(): void {
     this.libraryDiscoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(discoveryStatus =>
@@ -138,11 +136,11 @@ export class DesktopAlbumComponent implements OnInit, OnChanges {
     (modalRef.componentInstance as DesktopAlbumEditComponent).album = this.albumSongs.album;
   }
 
-  download() {
+  protected download() {
     this.libraryService.downloadAlbum(this.albumSongs.album.id);
   }
 
-  trackByIndex(index: number) {
+  protected trackByIndex(index: number) {
     return index;
   }
 
@@ -177,7 +175,7 @@ export class DesktopAlbumComponent implements OnInit, OnChanges {
     this.discs.sort(compareDiscs);
   }
 
-  openArtwork(event?: MouseEvent) {
+  protected openArtwork(event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -189,30 +187,30 @@ export class DesktopAlbumComponent implements OnInit, OnChanges {
     }
   }
 
-  playNext() {
+  protected playNext() {
     this.playbackService.playListNext(this.albumSongs.songs);
   }
 
-  addToQueue() {
+  protected addToQueue() {
     this.playbackService.addListToQueue(this.albumSongs.songs);
   }
 
-  createQueue() {
+  protected createQueue() {
     this.playbackService.createListQueue(this.albumSongs.songs);
   }
 
-  switchQueue() {
+  protected switchQueue() {
     const firstSong = this.albumSongs.songs[0];
     if (firstSong) {
       this.switchQueueRequested.emit(firstSong);
     }
   }
 
-  switchQueueFromSong(song: Song) {
+  protected switchQueueFromSong(song: Song) {
     this.switchQueueRequested.emit(song);
   }
 
-  addToPlaylist(playlist: Playlist) {
+  protected addToPlaylist(playlist: Playlist) {
     this.playlistService.addSongsToPlaylist(playlist.id, this.albumSongs.songs.map(song => song.id)).subscribe({
       error: () => this.notificationService.error(
         this.translateService.instant('library.song.addToPlaylistNotificationTitle'),
@@ -221,7 +219,7 @@ export class DesktopAlbumComponent implements OnInit, OnChanges {
     });
   }
 
-  selectOrCreatePlaylist() {
+  protected selectOrCreatePlaylist() {
     if (this.topPlaylists.length > 0) {
       const modalRef = this.modal.open(DesktopPlaylistAddSongComponent);
       const desktopPlaylistAddSongComponent: DesktopPlaylistAddSongComponent = modalRef.componentInstance;

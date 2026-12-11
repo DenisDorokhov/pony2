@@ -22,6 +22,8 @@ export class MobilePlaylistsComponent implements OnInit, OnDestroy {
 
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
   protected readonly MobilePanelId = MobilePanelId;
+  protected readonly PlaylistType = PlaylistDto.Type;
+  protected playlists: Playlist[] = [];
 
   private readonly playlistService = inject(PlaylistService);
   private readonly router = inject(Router);
@@ -32,9 +34,6 @@ export class MobilePlaylistsComponent implements OnInit, OnDestroy {
   private scrollOffset = 0;
   private scrollFrame: number | undefined;
   private _active = false;
-
-  protected readonly PlaylistType = PlaylistDto.Type;
-  protected playlists: Playlist[] = [];
 
   @Input()
   get active(): boolean {

@@ -21,24 +21,22 @@ import {Subscription} from 'rxjs';
 })
 export class DesktopUserListComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
-  readonly authenticationService = inject(AuthenticationService);
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly authenticationService = inject(AuthenticationService);
+  protected LoadingState = LoadingState;
+  protected UserRole = UserDto.Role;
+
+  protected loadingState: LoadingState = LoadingState.LOADING;
+
+  protected users: UserDto[] = [];
+  protected page: UserPageDto | undefined;
+  protected emptyRowCount = 5;
 
   private readonly userService = inject(UserService);
   private readonly modal = inject(NgbModal);
   private readonly translateService = inject(TranslateService);
   private readonly notificationService = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
-
-  LoadingState = LoadingState;
-  UserRole = UserDto.Role;
-
-  loadingState: LoadingState = LoadingState.LOADING;
-
-  users: UserDto[] = [];
-  page: UserPageDto | undefined;
-  emptyRowCount = 5;
-
   private pageSubscription: Subscription | undefined;
 
   ngOnInit(): void {
@@ -60,19 +58,19 @@ export class DesktopUserListComponent implements OnInit {
     });
   }
 
-  loadPreviousPage() {
+  protected loadPreviousPage() {
     if (this.page && this.page.pageIndex > 0) {
       this.loadPage(this.page.pageIndex - 1);
     }
   }
 
-  loadNextPage() {
+  protected loadNextPage() {
     if (this.page && this.page.pageIndex < (this.page.totalPages - 1)) {
       this.loadPage(this.page.pageIndex + 1);
     }
   }
 
-  createUser() {
+  protected createUser() {
     this.modal.open(DesktopUserComponent).closed.subscribe(user => {
       if (user) {
         this.loadPage();
@@ -80,7 +78,7 @@ export class DesktopUserListComponent implements OnInit {
     });
   }
 
-  editUser(user: UserDto) {
+  protected editUser(user: UserDto) {
     const modalRef = this.modal.open(DesktopUserComponent);
     const desktopUserComponent: DesktopUserComponent = modalRef.componentInstance;
     desktopUserComponent.user = user;
@@ -94,7 +92,7 @@ export class DesktopUserListComponent implements OnInit {
     });
   }
 
-  deleteUser(user: UserDto) {
+  protected deleteUser(user: UserDto) {
     if (window.confirm(this.translateService.instant('userList.deletionConfirmation'))) {
       this.loadingState = LoadingState.LOADING;
       this.userService.deleteUser(user.id).subscribe({

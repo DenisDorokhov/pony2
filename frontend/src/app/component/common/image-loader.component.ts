@@ -20,17 +20,28 @@ enum ImageLoaderComponentState {
 })
 export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
 
+  @Input()
+  showNewIndicator = false;
+
+  @Input()
+  rounded = false;
+
+  @Input()
+  fit = false;
+
+  @Output() imageLoad = new EventEmitter<HTMLImageElement>();
+  @Output() imageError = new EventEmitter<void>();
+
+  protected readonly State = ImageLoaderComponentState;
+
+  protected state: ImageLoaderComponentState = ImageLoaderComponentState.EMPTY;
+  protected animate = true;
+
   private readonly ngZone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
 
   private static LOADED_URLS = new Set<string>();
-
-  readonly State = ImageLoaderComponentState;
-
-  state: ImageLoaderComponentState = ImageLoaderComponentState.EMPTY;
-  animate = true;
-
-  @ViewChild('container') containerElement!: ElementRef;
+  @ViewChild('container') private containerElement!: ElementRef;
 
   private _url: string | undefined;
 
@@ -64,18 +75,6 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
       }
     }
   }
-
-  @Input()
-  showNewIndicator = false;
-
-  @Input()
-  rounded = false;
-
-  @Input()
-  fit = false;
-
-  @Output() imageLoad = new EventEmitter<HTMLImageElement>();
-  @Output() imageError = new EventEmitter<void>();
 
   ngAfterViewInit(): void {
     this.scroller = this.findScroller();
@@ -154,18 +153,18 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
     clearTimeout(this.intersectionRetryTimeout);
   }
 
-  onLoaded(image: HTMLImageElement) {
+  protected onLoaded(image: HTMLImageElement) {
     this.state = ImageLoaderComponentState.LOADED;
     ImageLoaderComponent.LOADED_URLS.add(this._url!);
     this.imageLoad.emit(image);
   }
 
-  onError() {
+  protected onError() {
     this.state = ImageLoaderComponentState.ERROR;
     this.imageError.emit();
   }
 
-  onAnimationEnd() {
+  protected onAnimationEnd() {
     this.animate = false;
   }
 }

@@ -36,38 +36,11 @@ import {NoContentIndicatorComponent} from '../../common/no-content-indicator.com
 })
 export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
 
-  private readonly libraryService = inject(LibraryService);
-  private readonly countryService = inject(CountryService);
-  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly ngZone = inject(NgZone);
-  private readonly destroyRef = inject(DestroyRef);
-  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
-
   @Input({required: true}) artistId!: string;
 
   @Output() closeRequested = new EventEmitter<void>();
 
-  @ViewChild('scroller', {static: true}) private scroller!: ElementRef<HTMLElement>;
-  @ViewChild('topbar', {static: true}) private topbar!: ElementRef<HTMLElement>;
-  @ViewChild('article') private articleElement?: ElementRef<HTMLElement>;
-  @ViewChild('image') private imageElement?: ElementRef<HTMLImageElement>;
-  @ViewChild('similarArtists') private similarArtistsElement?: ElementRef<HTMLElement>;
-
-  @ViewChild('biographyContent')
-  private set biographyContent(element: ElementRef<HTMLElement> | undefined) {
-    this.textResizeObserver?.disconnect();
-    this.biographyContentElement = element;
-    if (element) {
-      this.textResizeObserver = new ResizeObserver(() => this.ngZone.run(() => {
-        const content = element.nativeElement;
-        const lineHeight = parseFloat(getComputedStyle(content).lineHeight);
-        this.biographyCanExpand = !!this.biography?.similarArtists.length &&
-          content.scrollHeight > lineHeight * 9 + 1;
-      }));
-      this.textResizeObserver.observe(element.nativeElement);
-    }
-  }
-
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
   protected readonly LoadingState = LoadingState;
   protected readonly similarArtistPreviewCount = 4;
   protected loadingState = LoadingState.LOADING;
@@ -83,10 +56,35 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   protected biographyExpanded = false;
   protected similarArtistsExpanded = false;
 
+  private readonly libraryService = inject(LibraryService);
+  private readonly countryService = inject(CountryService);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly ngZone = inject(NgZone);
+  private readonly destroyRef = inject(DestroyRef);
+  @ViewChild('scroller', {static: true}) private scroller!: ElementRef<HTMLElement>;
+  @ViewChild('topbar', {static: true}) private topbar!: ElementRef<HTMLElement>;
+  @ViewChild('article') private articleElement?: ElementRef<HTMLElement>;
+  @ViewChild('image') private imageElement?: ElementRef<HTMLImageElement>;
+  @ViewChild('similarArtists') private similarArtistsElement?: ElementRef<HTMLElement>;
   private biographySubscription: Subscription | undefined;
   private imageResizeObserver: ResizeObserver | undefined;
   private textResizeObserver: ResizeObserver | undefined;
   private biographyContentElement: ElementRef<HTMLElement> | undefined;
+
+  @ViewChild('biographyContent')
+  private set biographyContent(element: ElementRef<HTMLElement> | undefined) {
+    this.textResizeObserver?.disconnect();
+    this.biographyContentElement = element;
+    if (element) {
+      this.textResizeObserver = new ResizeObserver(() => this.ngZone.run(() => {
+        const content = element.nativeElement;
+        const lineHeight = parseFloat(getComputedStyle(content).lineHeight);
+        this.biographyCanExpand = !!this.biography?.similarArtists.length &&
+          content.scrollHeight > lineHeight * 9 + 1;
+      }));
+      this.textResizeObserver.observe(element.nativeElement);
+    }
+  }
 
   protected get visibleSimilarArtists(): Artist[] {
     const artists = this.biography?.similarArtists ?? [];

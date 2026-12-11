@@ -23,22 +23,21 @@ import {MobilePlaylistEditComponent} from './mobile-playlist-edit.component';
 })
 export class MobilePlaylistAddSongComponent implements OnInit {
 
+  @Input({required: true}) songs!: Song[];
+
   protected readonly activeOffcanvas = inject(NgbActiveOffcanvas);
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
   protected readonly MobilePanelId = MobilePanelId;
-
-  private readonly playlistService = inject(PlaylistService);
-  private readonly translateService = inject(TranslateService);
-  private readonly notificationService = inject(NotificationService);
-  private readonly destroyRef = inject(DestroyRef);
-
-  @Input({required: true}) songs!: Song[];
-
   protected readonly LoadingState = LoadingState;
   protected loadingState = LoadingState.LOADING;
   protected saving = false;
   protected playlists: Playlist[] = [];
   protected selectedPlaylist: Playlist | undefined;
+
+  private readonly playlistService = inject(PlaylistService);
+  private readonly translateService = inject(TranslateService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
     this.playlistService.requestPlaylists().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

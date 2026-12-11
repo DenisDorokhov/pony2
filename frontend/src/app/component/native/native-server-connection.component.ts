@@ -17,11 +17,6 @@ import {ErrorComponent} from '../common/error.component';
 })
 export class NativeServerConnectionComponent {
 
-  private readonly serverConnectionService = inject(ServerConnectionService);
-  private readonly translateService = inject(TranslateService);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
   protected readonly themeService = inject(ThemeService);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
@@ -30,6 +25,12 @@ export class NativeServerConnectionComponent {
     port: 443,
   });
   protected error: ErrorDto | undefined;
+
+  private readonly serverConnectionService = inject(ServerConnectionService);
+  private readonly translateService = inject(TranslateService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     if (this.route.snapshot.queryParamMap.has('startupError')) {

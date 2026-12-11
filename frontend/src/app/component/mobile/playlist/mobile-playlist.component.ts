@@ -37,6 +37,17 @@ export class MobilePlaylistComponent implements OnInit {
 
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
   protected readonly MobilePanelId = MobilePanelId;
+  protected readonly PlaylistType = PlaylistDto.Type;
+  protected readonly LoadingState = LoadingState;
+  protected loadingState = LoadingState.LOADING;
+  protected saving = false;
+  protected saveFailed = false;
+  protected playlistSongs: PlaylistSongs | undefined;
+  protected genres: Genre[] = [];
+  protected selectedGenre: Genre | undefined;
+  protected genreCounter: Record<string, number> = {};
+  protected filteredSongs: PlaylistSong[] = [];
+  protected duration = '';
 
   private readonly route = inject(ActivatedRoute);
   private readonly playlistService = inject(PlaylistService);
@@ -52,18 +63,6 @@ export class MobilePlaylistComponent implements OnInit {
   private readonly playlistRequests = new Subject<string>();
   private playlistId: string | undefined;
   private likePlaylist: PlaylistSongs | undefined;
-
-  protected readonly PlaylistType = PlaylistDto.Type;
-  protected readonly LoadingState = LoadingState;
-  protected loadingState = LoadingState.LOADING;
-  protected saving = false;
-  protected saveFailed = false;
-  protected playlistSongs: PlaylistSongs | undefined;
-  protected genres: Genre[] = [];
-  protected selectedGenre: Genre | undefined;
-  protected genreCounter: Record<string, number> = {};
-  protected filteredSongs: PlaylistSong[] = [];
-  protected duration = '';
 
   ngOnInit(): void {
     this.playlistRequests.pipe(

@@ -26,29 +26,27 @@ import {MobileBackHeaderComponent} from '../mobile-back-header.component';
 })
 export class MobileArtistEditComponent implements OnInit {
 
-  private readonly discoveryService = inject(LibraryDiscoveryService);
-  private readonly libraryService = inject(LibraryService);
-  private readonly countryService = inject(CountryService);
-  private readonly destroyRef = inject(DestroyRef);
+  protected readonly artistId = inject(ActivatedRoute).snapshot.paramMap.get('artistId')!;
 
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private discoveryEnabled = false;
+  protected artist: Artist | undefined;
 
-  readonly artistId = this.route.snapshot.paramMap.get('artistId')!;
-
-  artist: Artist | undefined;
-
-  readonly LoadingState = LoadingState;
-  readonly countries = this.countryService.getCountries();
-  readonly form = new FormGroup({
+  protected readonly LoadingState = LoadingState;
+  protected readonly countries = inject(CountryService).getCountries();
+  protected readonly form = new FormGroup({
     overrideCountryCode: new FormControl<CountryCode | null>(null)
   });
 
-  discovery: ArtistDiscoveryDto | undefined;
-  discoveredCountryLabel = '';
-  error: ErrorDto | undefined;
-  loadingState = LoadingState.LOADING;
+  protected discovery: ArtistDiscoveryDto | undefined;
+  protected discoveredCountryLabel = '';
+  protected error: ErrorDto | undefined;
+  protected loadingState = LoadingState.LOADING;
+
+  private readonly discoveryService = inject(LibraryDiscoveryService);
+  private readonly libraryService = inject(LibraryService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly router = inject(Router);
+  private discoveryEnabled = false;
 
   ngOnInit(): void {
     this.discoveryService.observeDiscoveryStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(status => {
@@ -84,7 +82,7 @@ export class MobileArtistEditComponent implements OnInit {
     return !this.discoveryEnabled || !this.discovery || this.loadingState === LoadingState.LOADING;
   }
 
-  save() {
+  protected save() {
     if (this.saveDisabled) {
       return;
     }

@@ -48,18 +48,7 @@ import {DesktopSelectableButtonDirective} from '../common/desktop-selectable-but
 })
 export class DesktopLargeSongComponent implements OnInit {
 
-  private readonly playlistService = inject(PlaylistService);
-  private readonly notificationService = inject(NotificationService);
-  private readonly translateService = inject(TranslateService);
-  private readonly playbackService = inject(PlaybackService);
-  private readonly libraryService = inject(LibraryService);
-  private readonly modal = inject(NgbModal);
-  private readonly destroyRef = inject(DestroyRef);
-
   static readonly HEIGHT = 76;
-
-  readonly PlaybackState = PlaybackState;
-
   @Input()
   index!: number;
   @Input()
@@ -70,21 +59,6 @@ export class DesktopLargeSongComponent implements OnInit {
   isCurrentSong = false;
   @Input()
   removable = true;
-
-  get isTopTrack(): boolean {
-    return this.libraryService.isTopTrack(this.song);
-  }
-
-  get song(): Song {
-    return this._song;
-  }
-
-  @Input()
-  set song(song: Song) {
-    this._song = song;
-    this.refreshLikeState();
-  }
-
   @Output()
   selectionRequested = new EventEmitter<number>();
 
@@ -99,12 +73,34 @@ export class DesktopLargeSongComponent implements OnInit {
   @Output()
   switchQueueRequested = new EventEmitter<number>();
 
-  playbackState: PlaybackState | undefined;
-  isMouseOver = false;
-  isLikedSong = false;
-  topPlaylists: Playlist[] = [];
+  protected readonly PlaybackState = PlaybackState;
+  protected playbackState: PlaybackState | undefined;
+  protected isMouseOver = false;
+  protected isLikedSong = false;
+  protected topPlaylists: Playlist[] = [];
 
+  private readonly playlistService = inject(PlaylistService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly translateService = inject(TranslateService);
+  private readonly playbackService = inject(PlaybackService);
+  private readonly libraryService = inject(LibraryService);
+  private readonly modal = inject(NgbModal);
+  private readonly destroyRef = inject(DestroyRef);
   private _song!: Song;
+
+  protected get isTopTrack(): boolean {
+    return this.libraryService.isTopTrack(this.song);
+  }
+
+  get song(): Song {
+    return this._song;
+  }
+
+  @Input()
+  set song(song: Song) {
+    this._song = song;
+    this.refreshLikeState();
+  }
 
   ngOnInit(): void {
     this.playbackService.observePlaybackEvent()
@@ -122,31 +118,31 @@ export class DesktopLargeSongComponent implements OnInit {
     this.isLikedSong = !this.song || this.playlistService.isLikedSong(this.song.id);
   }
 
-  onMouseMove() {
+  protected onMouseMove() {
     this.isMouseOver = true;
   }
 
-  onMouseLeave() {
+  protected onMouseLeave() {
     this.isMouseOver = false;
   }
 
-  onPlaybackClick() {
+  protected onPlaybackClick() {
     this.playOrPauseRequested.emit(this.index);
   }
 
-  goToSong() {
+  protected goToSong() {
     this.goToSongRequested.emit(this.index);
   }
 
-  removeSong() {
+  protected removeSong() {
     this.removalRequested.emit(this.index);
   }
 
-  select() {
+  protected select() {
     this.selectionRequested.emit(this.index);
   }
 
-  onDoubleClick(event: MouseEvent) {
+  protected onDoubleClick(event: MouseEvent) {
     let checkElement: Node | null = event.target as Node;
     let isButtonClick = false;
     do {
@@ -158,7 +154,7 @@ export class DesktopLargeSongComponent implements OnInit {
     }
   }
 
-  onMouseDown(event: MouseEvent) {
+  protected onMouseDown(event: MouseEvent) {
     if (event.altKey) {
       event.stopPropagation();
       return;
@@ -173,7 +169,7 @@ export class DesktopLargeSongComponent implements OnInit {
     }
   }
 
-  onLikeClick() {
+  protected onLikeClick() {
     if (this.isLikedSong) {
       this.isLikedSong = false;
       this.playlistService.unlikeSong(this.song.id).subscribe({
@@ -199,23 +195,23 @@ export class DesktopLargeSongComponent implements OnInit {
     }
   }
 
-  playNext() {
+  protected playNext() {
     this.playbackService.playNext(this.song);
   }
 
-  addToQueue() {
+  protected addToQueue() {
     this.playbackService.addToQueue(this.song);
   }
 
-  createQueue() {
+  protected createQueue() {
     this.playbackService.createQueue(this.song);
   }
 
-  switchQueue() {
+  protected switchQueue() {
     this.switchQueueRequested.emit(this.index);
   }
 
-  addToPlaylist(playlist: Playlist) {
+  protected addToPlaylist(playlist: Playlist) {
     this.playlistService.addSongToPlaylist(playlist.id, this.song.id).subscribe({
       error: () => this.notificationService.error(
         this.translateService.instant('library.song.addToPlaylistNotificationTitle'),
@@ -224,7 +220,7 @@ export class DesktopLargeSongComponent implements OnInit {
     });
   }
 
-  selectOrCreatePlaylist() {
+  protected selectOrCreatePlaylist() {
     if (this.topPlaylists.length > 0) {
       const modalRef = this.modal.open(DesktopPlaylistAddSongComponent);
       const desktopPlaylistAddSongComponent: DesktopPlaylistAddSongComponent = modalRef.componentInstance;
@@ -236,7 +232,7 @@ export class DesktopLargeSongComponent implements OnInit {
     }
   }
 
-  download() {
+  protected download() {
     this.libraryService.downloadSong(this.song!.id);
   }
 }

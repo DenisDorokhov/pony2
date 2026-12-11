@@ -11,8 +11,8 @@ import {ImageLoaderComponent} from '../common/image-loader.component';
 })
 export class MobileArtworkComponent {
 
-  readonly activeModal = inject(NgbActiveModal);
-
   @Input()
   url: string | undefined;
+
+  protected readonly activeModal = inject(NgbActiveModal);
 }

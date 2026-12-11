@@ -13,19 +13,19 @@ import {NotificationService} from '../../../service/notification.service';
 })
 export class DesktopOpenSubsonicApiKeyComponent {
 
-  readonly activeModal = inject(NgbActiveModal);
+  @Input()
+  apiKey!: string;
+
+  protected readonly activeModal = inject(NgbActiveModal);
 
   private readonly notificationService = inject(NotificationService);
   private readonly translateService = inject(TranslateService);
 
-  @Input()
-  apiKey!: string;
-
-  isCopyToClipboardAvailable() {
+  protected isCopyToClipboardAvailable() {
     return navigator?.clipboard?.writeText;
   }
 
-  copyToClipboard() {
+  protected copyToClipboard() {
     navigator.clipboard.writeText(this.apiKey).then(
       () => {
         this.notificationService.success(

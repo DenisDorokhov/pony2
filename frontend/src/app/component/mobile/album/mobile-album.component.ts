@@ -50,7 +50,27 @@ interface AlbumDisc {
 })
 export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
 
+  @Input({required: true}) albumSongs: AlbumSongs | undefined;
+  @Input() initialAlbum: Album | undefined;
+  @Input() loadingState = LoadingState.LOADING;
+  @Input() scrollSongId: string | null = null;
+  @Input() navigationId = 0;
+
+  @Output() playRequested = new EventEmitter<Song>();
+  @Output() switchQueueRequested = new EventEmitter<Song>();
+
   protected readonly backState: MobileNavigationState = {mobileTransitionBack: true};
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
+  protected readonly LoadingState = LoadingState;
+  protected readonly releaseTypes = AlbumDiscoveryDataDto.ReleaseType;
+  protected readonly pendingFavorites = new Map<string, boolean>();
+  protected currentSong: Song | undefined;
+  protected actionSong: Song | undefined;
+  protected isPlaying = false;
+  protected discs: AlbumDisc[] = [];
+  protected duration = '';
+  protected isNew = false;
 
   private readonly injector = inject(Injector);
   private readonly libraryService = inject(LibraryService);
@@ -61,10 +81,6 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
-
-  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
-  protected readonly MobilePanelId = MobilePanelId;
-
   @ViewChild('scroller', {static: true})
   private scroller!: ElementRef<HTMLElement>;
 
@@ -73,25 +89,6 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   private favoriteIds = new Set<string>();
   private scrollNavigationId: number | undefined;
   private scrollRestore: AfterRenderRef | undefined;
-
-  @Input({required: true}) albumSongs: AlbumSongs | undefined;
-  @Input() initialAlbum: Album | undefined;
-  @Input() loadingState = LoadingState.LOADING;
-  @Input() scrollSongId: string | null = null;
-  @Input() navigationId = 0;
-
-  @Output() playRequested = new EventEmitter<Song>();
-  @Output() switchQueueRequested = new EventEmitter<Song>();
-
-  protected readonly LoadingState = LoadingState;
-  protected readonly releaseTypes = AlbumDiscoveryDataDto.ReleaseType;
-  protected readonly pendingFavorites = new Map<string, boolean>();
-  protected currentSong: Song | undefined;
-  protected actionSong: Song | undefined;
-  protected isPlaying = false;
-  protected discs: AlbumDisc[] = [];
-  protected duration = '';
-  protected isNew = false;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['albumSongs']) {

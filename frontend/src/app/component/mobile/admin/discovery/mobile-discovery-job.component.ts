@@ -25,22 +25,19 @@ import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
 })
 export class MobileDiscoveryJobComponent implements OnInit {
 
+  protected DiscoveryJobStatus = DiscoveryJobDto.Status;
+  protected DiscoveryType = DiscoveryType;
+  protected LogMessageLevel = LogMessageDto.Level;
+  protected LoadingState = LoadingState;
+  protected discoveryJobDetails: DiscoveryJobDetailsDto | undefined;
+  protected exception: string | undefined;
+  protected loadingState = LoadingState.LOADING;
+
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-
-  DiscoveryJobStatus = DiscoveryJobDto.Status;
-  DiscoveryType = DiscoveryType;
-  LogMessageLevel = LogMessageDto.Level;
-  LoadingState = LoadingState;
-
-  readonly discoveryJobId = inject(ActivatedRoute).snapshot.paramMap.get('discoveryJobId')!;
-
-  discoveryJobDetails: DiscoveryJobDetailsDto | undefined;
-  exception: string | undefined;
-  loadingState = LoadingState.LOADING;
-
+  private readonly discoveryJobId = inject(ActivatedRoute).snapshot.paramMap.get('discoveryJobId')!;
   private discoveryJobSubscription: Subscription | undefined;
   private refreshSubscription: Subscription | undefined;
 
@@ -68,7 +65,7 @@ export class MobileDiscoveryJobComponent implements OnInit {
     });
   }
 
-  goToSong(songDto: SongDto) {
+  protected goToSong(songDto: SongDto) {
     this.libraryService.getSongs([songDto.id]).subscribe(songs => {
       if (songs.length > 0) {
         this.router.navigate(['/library/m/album', songs[0].album.id], {info: songs[0]});

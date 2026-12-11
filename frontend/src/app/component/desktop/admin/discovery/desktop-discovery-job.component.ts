@@ -26,25 +26,22 @@ import {UnknownSongPipe} from '../../../common/unknown-song.pipe';
 })
 export class DesktopDiscoveryJobComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  @Input()
+  discoveryJobId!: string;
+
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected DiscoveryJobStatus = DiscoveryJobDto.Status;
+  protected DiscoveryType = DiscoveryType;
+  protected LogMessageLevel = LogMessageDto.Level;
+  protected LoadingState = LoadingState;
+  protected discoveryJobDetails: DiscoveryJobDetailsDto | undefined;
+  protected exception: string | undefined;
+  protected loadingState = LoadingState.LOADING;
 
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
-
-  DiscoveryJobStatus = DiscoveryJobDto.Status;
-  DiscoveryType = DiscoveryType;
-  LogMessageLevel = LogMessageDto.Level;
-  LoadingState = LoadingState;
-
-  @Input()
-  discoveryJobId!: string;
-
-  discoveryJobDetails: DiscoveryJobDetailsDto | undefined;
-  exception: string | undefined;
-  loadingState = LoadingState.LOADING;
-
   private discoveryJobSubscription: Subscription | undefined;
   private refreshSubscription: Subscription | undefined;
 
@@ -72,7 +69,7 @@ export class DesktopDiscoveryJobComponent implements OnInit {
     });
   }
 
-  goToArtist(artistDto: ArtistDto, event?: MouseEvent) {
+  protected goToArtist(artistDto: ArtistDto, event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -83,7 +80,7 @@ export class DesktopDiscoveryJobComponent implements OnInit {
     this.modal.dismissAll();
   }
 
-  goToAlbum(albumDto: AlbumDto, artistDto: ArtistDto, event?: MouseEvent) {
+  protected goToAlbum(albumDto: AlbumDto, artistDto: ArtistDto, event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -94,7 +91,7 @@ export class DesktopDiscoveryJobComponent implements OnInit {
     this.modal.dismissAll();
   }
 
-  goToGenre(genreDto: GenreDto, event?: MouseEvent) {
+  protected goToGenre(genreDto: GenreDto, event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -103,7 +100,7 @@ export class DesktopDiscoveryJobComponent implements OnInit {
     this.modal.dismissAll();
   }
 
-  goToSong(songDto: SongDto, event?: MouseEvent) {
+  protected goToSong(songDto: SongDto, event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -116,7 +113,7 @@ export class DesktopDiscoveryJobComponent implements OnInit {
     });
   }
 
-  showTasks() {
+  protected showTasks() {
     const modalRef = this.modal.open(DesktopJobDiscoveryTasksComponent, {size: 'xl'});
     (modalRef.componentInstance as DesktopJobDiscoveryTasksComponent).jobId = this.discoveryJobId;
     modalRef.closed.pipe(

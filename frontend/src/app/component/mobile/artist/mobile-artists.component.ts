@@ -49,6 +49,23 @@ interface ArtistFilterOption {
 })
 export class MobileArtistsComponent implements OnInit, AfterViewInit {
 
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
+
+  protected readonly ArtistSortingOrder = ArtistSortingOrder;
+  protected readonly LoadingState = LoadingState;
+  protected readonly rowHeight = 51;
+  protected loadingState = LoadingState.LOADING;
+  protected scanStatistics: ScanStatisticsDto | null | undefined;
+  protected commonOptions: ArtistFilterOption[] = [];
+  protected selectedFilter: ArtistFilterOption | undefined;
+  protected filteredArtists: Artist[] = [];
+  protected currentArtistId: string | undefined;
+  protected isPlaying = false;
+  protected filterQuery = '';
+  protected draftFilterId = ALL_ARTISTS;
+  protected draftSortingOrder = ArtistSortingOrder.NAME_ASCENDING;
+
   private readonly libraryService = inject(LibraryService);
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly countryService = inject(CountryService);
@@ -57,14 +74,6 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-
-  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
-  protected readonly MobilePanelId = MobilePanelId;
-
-  protected readonly ArtistSortingOrder = ArtistSortingOrder;
-  protected readonly LoadingState = LoadingState;
-  protected readonly rowHeight = 51;
-
   @ViewChild(CdkVirtualScrollViewport, {static: true})
   private viewport!: CdkVirtualScrollViewport;
 
@@ -77,19 +86,8 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
   private scrollToCurrentArtistPending = true;
   private _active = true;
   private pendingFilter: string | undefined;
-
-  protected loadingState = LoadingState.LOADING;
-  protected scanStatistics: ScanStatisticsDto | null | undefined;
-  protected commonOptions: ArtistFilterOption[] = [];
-  protected genreOptions: ArtistFilterOption[] = [];
-  protected countryOptions: ArtistFilterOption[] = [];
-  protected selectedFilter: ArtistFilterOption | undefined;
-  protected filteredArtists: Artist[] = [];
-  protected currentArtistId: string | undefined;
-  protected isPlaying = false;
-  protected filterQuery = '';
-  protected draftFilterId = ALL_ARTISTS;
-  protected draftSortingOrder = ArtistSortingOrder.NAME_ASCENDING;
+  private genreOptions: ArtistFilterOption[] = [];
+  private countryOptions: ArtistFilterOption[] = [];
 
   @Input()
   get active(): boolean {

@@ -23,12 +23,12 @@ export class MobilePlaylistEditComponent implements OnInit {
   readonly songs = input<readonly Song[]>();
 
   protected readonly activeOffcanvas = inject(NgbActiveOffcanvas);
-  private readonly playlistService = inject(PlaylistService);
-
   protected readonly form = inject(FormBuilder).nonNullable.group({name: ''});
   protected readonly LoadingState = LoadingState;
   protected loadingState = LoadingState.LOADED;
   protected error: ErrorDto | undefined;
+
+  private readonly playlistService = inject(PlaylistService);
 
   ngOnInit(): void {
     this.form.controls.name.setValue(this.playlist()?.name ?? '');

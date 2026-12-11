@@ -23,7 +23,19 @@ import {DesktopDiscoveryComponent} from '../discovery/desktop-discovery.componen
 })
 export class DesktopScanningComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected LoadingState = LoadingState;
+  protected Step = ScanProgressDto.Step;
+  protected ScanJobStatus = ScanJobDto.Status;
+
+  protected scanJobProgressLoadingState = LoadingState.LOADING;
+  protected scanJobsLoadingState = LoadingState.LOADING;
+
+  protected scanJobProgress: ScanJobProgressDto | undefined | null;
+  protected scanJobs: ScanJobDto[] = [];
+  protected currentPage: PageDto | undefined;
+  protected emptyScanJobRowCount = 5;
+  protected scanProgressValue: number | null | undefined;
 
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
@@ -31,21 +43,7 @@ export class DesktopScanningComponent implements OnInit {
   private readonly libraryService = inject(LibraryService);
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
-
-  LoadingState = LoadingState;
-  Step = ScanProgressDto.Step;
-  ScanJobStatus = ScanJobDto.Status;
-
-  scanJobProgressLoadingState = LoadingState.LOADING;
-  scanJobsLoadingState = LoadingState.LOADING;
-
-  scanJobProgress: ScanJobProgressDto | undefined | null;
-  scanJobs: ScanJobDto[] = [];
-  currentPage: PageDto | undefined;
-  pageToLoad: PageDto | undefined;
-  emptyScanJobRowCount = 5;
-  scanProgressValue: number | null | undefined;
-
+  private pageToLoad: PageDto | undefined;
   private scanJobsSubscription: Subscription | undefined;
   private discoveryRunning = false;
   private discoveryEnabled = false;
@@ -84,7 +82,7 @@ export class DesktopScanningComponent implements OnInit {
     this.loadScanJobs();
   }
 
-  get scanProgressPercentage(): number | null | undefined {
+  protected get scanProgressPercentage(): number | null | undefined {
     if (this.scanProgressValue === null || this.scanProgressValue === undefined) {
       return this.scanProgressValue;
     }
@@ -107,7 +105,7 @@ export class DesktopScanningComponent implements OnInit {
     });
   }
 
-  startScanJob() {
+  protected startScanJob() {
     if (this.discoveryRunning && !window.confirm(this.translateService.instant('scanning.stopDiscoveryConfirmation'))) {
       return;
     }
@@ -128,19 +126,19 @@ export class DesktopScanningComponent implements OnInit {
     });
   }
 
-  loadScanJobsPreviousPage() {
+  protected loadScanJobsPreviousPage() {
     if (this.currentPage && this.currentPage.pageIndex > 0) {
       this.loadScanJobs(this.currentPage.pageIndex - 1);
     }
   }
 
-  loadScanJobsNextPage() {
+  protected loadScanJobsNextPage() {
     if (this.currentPage && this.currentPage.pageIndex < (this.currentPage.totalPages - 1)) {
       this.loadScanJobs(this.currentPage.pageIndex + 1);
     }
   }
 
-  showDetails(scanJob: ScanJobDto) {
+  protected showDetails(scanJob: ScanJobDto) {
     const modalRef = this.modal.open(DesktopScanJobComponent, {size: 'lg'});
     (modalRef.componentInstance as DesktopScanJobComponent).scanJob = scanJob;
   }

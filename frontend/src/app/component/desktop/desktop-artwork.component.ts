@@ -11,8 +11,8 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 })
 export class DesktopArtworkComponent {
 
-  readonly activeModal = inject(NgbActiveModal);
-
   @Input()
   url: string | undefined;
+
+  protected readonly activeModal = inject(NgbActiveModal);
 }

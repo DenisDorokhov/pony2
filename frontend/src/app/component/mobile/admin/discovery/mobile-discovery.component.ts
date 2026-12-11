@@ -28,6 +28,20 @@ import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
 })
 export class MobileDiscoveryComponent implements OnInit {
 
+  protected LoadingState = LoadingState;
+  protected Step = DiscoveryProgressDto.Step;
+  protected DiscoveryJobStatus = DiscoveryJobDto.Status;
+  protected DiscoveryType = DiscoveryType;
+
+  protected discoveryStatusLoadingState = LoadingState.LOADING;
+  protected discoveryJobsLoadingState = LoadingState.LOADING;
+
+  protected discoveryStatus: DiscoveryStatusDto | undefined;
+  protected discoveryJobs: DiscoveryJobDto[] = [];
+  protected currentPage: PageDto | undefined;
+  protected emptyDiscoveryJobRowCount = 5;
+  protected discoveryProgressValue: number | null | undefined;
+
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly libraryService = inject(LibraryService);
   private readonly route = inject(ActivatedRoute);
@@ -36,22 +50,7 @@ export class MobileDiscoveryComponent implements OnInit {
   private readonly injector = inject(Injector);
   private readonly scroller = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
-
-  LoadingState = LoadingState;
-  Step = DiscoveryProgressDto.Step;
-  DiscoveryJobStatus = DiscoveryJobDto.Status;
-  DiscoveryType = DiscoveryType;
-
-  discoveryStatusLoadingState = LoadingState.LOADING;
-  discoveryJobsLoadingState = LoadingState.LOADING;
-
-  discoveryStatus: DiscoveryStatusDto | undefined;
-  discoveryJobs: DiscoveryJobDto[] = [];
-  currentPage: PageDto | undefined;
-  pageToLoad: PageDto | undefined;
-  emptyDiscoveryJobRowCount = 5;
-  discoveryProgressValue: number | null | undefined;
-
+  private pageToLoad: PageDto | undefined;
   private discoveryJobsSubscription: Subscription | undefined;
   private restoredOffset: number | undefined;
 
@@ -114,7 +113,7 @@ export class MobileDiscoveryComponent implements OnInit {
     });
   }
 
-  startFullDiscoveryJob() {
+  protected startFullDiscoveryJob() {
     // We will load first page next time to show the discovery job appeared.
     this.pageToLoad = {
       pageIndex: 0,
@@ -132,13 +131,13 @@ export class MobileDiscoveryComponent implements OnInit {
     });
   }
 
-  loadDiscoveryJobsPreviousPage() {
+  protected loadDiscoveryJobsPreviousPage() {
     if (this.currentPage && this.currentPage.pageIndex > 0) {
       this.changePage(this.currentPage.pageIndex - 1);
     }
   }
 
-  loadDiscoveryJobsNextPage() {
+  protected loadDiscoveryJobsNextPage() {
     if (this.currentPage && this.currentPage.pageIndex < (this.currentPage.totalPages - 1)) {
       this.changePage(this.currentPage.pageIndex + 1);
     }

@@ -39,6 +39,22 @@ import {DesktopArtistEditComponent} from '../admin/desktop-artist-edit.component
 })
 export class DesktopAlbumListComponent implements OnInit {
 
+  protected LoadingState = LoadingState;
+  protected AlbumSortingOrder = AlbumSortingOrder;
+
+  protected loadingState = LoadingState.LOADING;
+  protected discoveryEnabled = true;
+  protected artistSongs!: ArtistSongs;
+  protected genreNamesAsString = '';
+  protected countryFlagCode: string | undefined;
+  protected countryName: string | undefined;
+  protected sortingOrder: AlbumSortingOrder | undefined = undefined;
+
+  protected albumCount = 0;
+  protected songCount = 0;
+  protected likeCount = 0;
+  protected likedAndTopTrackCount = 0;
+
   private readonly libraryService = inject(LibraryService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly countryService = inject(CountryService);
@@ -48,25 +64,8 @@ export class DesktopAlbumListComponent implements OnInit {
   private readonly authenticationService = inject(AuthenticationService);
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
-
-  LoadingState = LoadingState;
-  AlbumSortingOrder = AlbumSortingOrder;
-
-  loadingState = LoadingState.LOADING;
-  discoveryEnabled = true;
-  artistSongs!: ArtistSongs;
-  genreNames: string[] = [];
-  genreNamesAsString = '';
-  countryFlagCode: string | undefined;
-  countryName: string | undefined;
-  sortingOrder: AlbumSortingOrder | undefined = undefined;
-
-  albumCount = 0;
-  songCount = 0;
-  likeCount = 0;
-  likedAndTopTrackCount = 0;
-
-  @ViewChild('scrollerElement') scrollerElement!: ElementRef;
+  private genreNames: string[] = [];
+  @ViewChild('scrollerElement') private scrollerElement!: ElementRef;
 
   private likePlaylist: PlaylistSongs | undefined;
   private artistSongsSubscription: Subscription | undefined;
@@ -143,7 +142,7 @@ export class DesktopAlbumListComponent implements OnInit {
     this.likedAndTopTrackCount = new Set([...likedSongs, ...topSongs].map(song => song.id)).size;
   }
 
-  trackByIndex(index: number) {
+  protected trackByIndex(index: number) {
     return index;
   }
 
@@ -194,7 +193,7 @@ export class DesktopAlbumListComponent implements OnInit {
       });
   }
 
-  switchQueue(song: Song) {
+  protected switchQueue(song: Song) {
     const songs = this.collectArtistSongs();
     const index = songs.findIndex(nextSong => nextSong.id === song.id);
     this.playbackService.switchListQueueTail(songs, index);
@@ -233,12 +232,12 @@ export class DesktopAlbumListComponent implements OnInit {
     (modalRef.componentInstance as DesktopArtistEditComponent).artist = this.artistSongs.artist;
   }
 
-  openArtistBiography() {
+  protected openArtistBiography() {
     const modalRef = this.modal.open(DesktopArtistBiographyComponent, {size: 'lg', scrollable: true, centered: true});
     (modalRef.componentInstance as DesktopArtistBiographyComponent).artistId = this.artistSongs.artist.id;
   }
 
-  openArtistLikes() {
+  protected openArtistLikes() {
     const modalRef = this.modal.open(DesktopArtistLikesComponent, {size: 'lg'});
     const desktopArtistLikesComponent: DesktopArtistLikesComponent = modalRef.componentInstance;
     desktopArtistLikesComponent.artistSongs = this.artistSongs;

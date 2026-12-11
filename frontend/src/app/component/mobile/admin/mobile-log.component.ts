@@ -56,6 +56,17 @@ import {MobileBackHeaderComponent} from '../mobile-back-header.component';
 })
 export class MobileLogComponent implements OnInit {
 
+  protected readonly LoadingState = LoadingState;
+  protected readonly MobilePanelId = MobilePanelId;
+
+  protected loadingState: LoadingState = LoadingState.LOADING;
+
+  protected readonly logLevels: LogMessageDto.Level[] = [Level.INFO, Level.WARN, Level.ERROR];
+
+  protected logs: LogWithException[] = [];
+  protected page: LogMessagePageDto | undefined;
+  protected minLevel = LogMessageDto.Level.INFO;
+
   private readonly logService = inject(LogService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -63,18 +74,6 @@ export class MobileLogComponent implements OnInit {
   private readonly injector = inject(Injector);
   private readonly mobileViewOverlayService = inject(MobileViewOverlayService);
   private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
-
-  readonly LoadingState = LoadingState;
-  protected readonly MobilePanelId = MobilePanelId;
-
-  loadingState: LoadingState = LoadingState.LOADING;
-
-  readonly logLevels: LogMessageDto.Level[] = [Level.INFO, Level.WARN, Level.ERROR];
-
-  logs: LogWithException[] = [];
-  page: LogMessagePageDto | undefined;
-  minLevel = LogMessageDto.Level.INFO;
-
   @ViewChild('scroller') private containerElement!: ElementRef<HTMLElement>;
 
   private pageSubscription: Subscription | undefined;
@@ -172,19 +171,19 @@ export class MobileLogComponent implements OnInit {
     this.router.navigate([], {relativeTo: this.route, queryParamsHandling: 'preserve', replaceUrl: true});
   }
 
-  loadPreviousPage() {
+  protected loadPreviousPage() {
     if (this.page && this.page.pageIndex > 0) {
       this.changePage(this.page.pageIndex - 1, this.minLevel);
     }
   }
 
-  loadNextPage() {
+  protected loadNextPage() {
     if (this.page && this.page.pageIndex < (this.page.totalPages - 1)) {
       this.changePage(this.page.pageIndex + 1, this.minLevel);
     }
   }
 
-  applyFilter(level: LogMessageDto.Level) {
+  protected applyFilter(level: LogMessageDto.Level) {
     this.changePage(0, level, true);
   }
 

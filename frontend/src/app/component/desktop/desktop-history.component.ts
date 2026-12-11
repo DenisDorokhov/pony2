@@ -34,23 +34,22 @@ import {formatTimeDifference} from '../../utils/format.utils';
 })
 export class DesktopHistoryComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly LoadingState = LoadingState;
+
+  protected readonly rowHeight = DesktopLargeSongComponent.HEIGHT;
+  protected readonly viewPortPadding = 16;
+
+  protected loadingState: LoadingState = LoadingState.LOADING;
+  protected playbackHistory: PlaybackHistory | undefined;
+  protected selectedIndex = -1;
+  protected lastPlaybackEvent: PlaybackEvent | undefined;
 
   private readonly playbackHistoryService = inject(PlaybackHistoryService);
   private readonly libraryService = inject(LibraryService);
   private readonly playbackService = inject(PlaybackService);
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
-
-  readonly LoadingState = LoadingState;
-
-  readonly rowHeight = DesktopLargeSongComponent.HEIGHT;
-  readonly viewPortPadding = 16;
-
-  loadingState: LoadingState = LoadingState.LOADING;
-  playbackHistory: PlaybackHistory | undefined;
-  selectedIndex = -1;
-  lastPlaybackEvent: PlaybackEvent | undefined;
 
   ngOnInit(): void {
     this.playbackHistoryService.getHistory().subscribe({
@@ -65,7 +64,7 @@ export class DesktopHistoryComponent implements OnInit {
       .subscribe(playbackEvent => this.lastPlaybackEvent = playbackEvent);
   }
 
-  onSongDoubleClick(index: number) {
+  protected onSongDoubleClick(index: number) {
     this.switchQueue(index);
   }
 
@@ -77,15 +76,15 @@ export class DesktopHistoryComponent implements OnInit {
     return this.playbackHistory!.songs.map(next => next.song);
   }
 
-  switchQueueTail(index: number) {
+  protected switchQueueTail(index: number) {
     this.playbackService.switchListQueueTail(this.collectSongs(), index);
   }
 
-  selectIndex(i: number) {
+  protected selectIndex(i: number) {
     this.selectedIndex = i;
   }
 
-  onPlaybackClick(index: number) {
+  protected onPlaybackClick(index: number) {
     const playlistSong = this.playbackHistory!.songs[index];
     if (playlistSong.song.id === this.lastPlaybackEvent?.song?.id) {
       this.playbackService.playOrPause();
@@ -94,14 +93,14 @@ export class DesktopHistoryComponent implements OnInit {
     }
   }
 
-  goToSong(song: Song) {
+  protected goToSong(song: Song) {
     this.libraryService.selectArtistAndMakeDefault(song.album.artist);
     this.libraryService.selectSong(song);
     this.libraryService.requestScrollToSong(song);
     this.activeModal.close();
   }
 
-  formatTimeDifference(song: PlaybackHistorySong) {
+  protected formatTimeDifference(song: PlaybackHistorySong) {
     const difference = new Date().getTime() / 1000 - song.creationDate.getTime() / 1000;
     return formatTimeDifference(difference, this.translateService);
   }

@@ -27,14 +27,6 @@ import {MobileNavigationState, readMobileNavigationState} from '../../mobile-nav
 })
 export class MobileUserComponent implements OnInit {
 
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly location = inject(Location);
-  private readonly formBuilder = inject(FormBuilder);
-  private readonly authenticationService = inject(AuthenticationService);
-  private readonly userService = inject(UserService);
-  private readonly destroyRef = inject(DestroyRef);
-
   protected readonly LoadingState = LoadingState;
   protected readonly UserDto = UserDto;
   protected titleKey = 'user.createHeader';
@@ -43,6 +35,14 @@ export class MobileUserComponent implements OnInit {
   protected user: UserDto | undefined;
   protected form: FormGroup | undefined;
   protected error: ErrorDto | undefined;
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly userService = inject(UserService);
+  private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
     this.route.paramMap.pipe(

@@ -17,10 +17,6 @@ import {DiscoveryTaskLoader, MobileDiscoveryTasksComponent} from './mobile-disco
 })
 export class MobileJobDiscoveryTasksComponent {
 
-  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-  private readonly jobId = inject(ActivatedRoute).snapshot.paramMap.get('discoveryJobId')!;
-  private readonly discoveryJob = signal<DiscoveryJobDto | undefined>(undefined);
-
   protected readonly loadTasks: DiscoveryTaskLoader = (result, type, pageIndex, pageSize) =>
     this.libraryDiscoveryService.getDiscoveryJob(this.jobId).pipe(
       mergeMap(job => this.libraryDiscoveryService.getDiscoveryTasks(this.jobId, result, type, pageIndex, pageSize).pipe(
@@ -58,4 +54,8 @@ export class MobileJobDiscoveryTasksComponent {
         return EMPTY;
     }
   };
+
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly jobId = inject(ActivatedRoute).snapshot.paramMap.get('discoveryJobId')!;
+  private readonly discoveryJob = signal<DiscoveryJobDto | undefined>(undefined);
 }

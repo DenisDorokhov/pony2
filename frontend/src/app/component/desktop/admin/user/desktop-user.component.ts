@@ -21,21 +21,19 @@ import {ErrorIndicatorComponent} from '../../../common/error-indicator.component
 })
 export class DesktopUserComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
+  @Input()
+  user: UserDto | undefined;
+
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected LoadingState = LoadingState;
+  protected UserDto = UserDto;
+  protected form!: FormGroup;
+  protected error: ErrorDto | undefined;
+  protected loadingState = LoadingState.LOADED;
 
   private readonly formBuilder = inject(FormBuilder);
   private readonly userService = inject(UserService);
   private readonly authenticationService = inject(AuthenticationService);
-
-  LoadingState = LoadingState;
-  UserDto = UserDto;
-
-  @Input()
-  user: UserDto | undefined;
-
-  form!: FormGroup;
-  error: ErrorDto | undefined;
-  loadingState = LoadingState.LOADED;
 
   ngOnInit(): void {
     this.form = this.formBuilder.group({
@@ -53,7 +51,7 @@ export class DesktopUserComponent implements OnInit {
     }
   }
 
-  save() {
+  protected save() {
     const formValue = this.form.value;
     let observable: Observable<UserDto>;
     if (this.user) {

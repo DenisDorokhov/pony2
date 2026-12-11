@@ -9,13 +9,13 @@ import {ErrorTranslationService} from '../../service/error-translation.service';
 })
 export class ErrorContainerComponent implements OnChanges {
 
-  private readonly errorTranslationService = inject(ErrorTranslationService);
-
   @Input() error: ErrorDto | undefined;
   @Input() field: string | undefined;
-
-  errorMessages: string[] = [];
   hasErrors = false;
+
+  protected errorMessages: string[] = [];
+
+  private readonly errorTranslationService = inject(ErrorTranslationService);
 
   ngOnChanges() {
     this.errorMessages = this.fetchErrorMessages().sort();

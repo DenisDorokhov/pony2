@@ -45,20 +45,18 @@ class NavigationItem {
 })
 export class DesktopFastSearchComponent implements OnInit, AfterViewInit {
 
+  protected open = false;
+  protected searchResult: SearchResult | undefined;
+  protected idToNavigationItem: Record<string, NavigationItem> = {};
+
   private readonly libraryService = inject(LibraryService);
   private readonly playlistService = inject(PlaylistService);
   private readonly destroyRef = inject(DestroyRef);
-
-  open = false;
-  searchResult: SearchResult | undefined;
-
-  navigationItems: NavigationItem[] = [];
-  idToNavigationItem: Record<string, NavigationItem> = {};
-
-  @ViewChild('container') containerElement!: ElementRef;
-  @ViewChild('input') inputElement!: ElementRef;
-  @ViewChild('searchResults') searchResultsElement!: ElementRef;
-  @ViewChildren('links') linkElements!: QueryList<ElementRef>;
+  private navigationItems: NavigationItem[] = [];
+  @ViewChild('container') private containerElement!: ElementRef;
+  @ViewChild('input') private inputElement!: ElementRef;
+  @ViewChild('searchResults') private searchResultsElement!: ElementRef;
+  @ViewChildren('links') private linkElements!: QueryList<ElementRef>;
 
   private inputChangeSubject = new Subject<string>();
   private searchRequestSubject = new Subject<string>();
@@ -162,18 +160,18 @@ export class DesktopFastSearchComponent implements OnInit, AfterViewInit {
     requestAnimationFrame(() => this.searchResultsElement.nativeElement.scrollTop = 0);
   }
 
-  onInputChange(event: Event) {
+  protected onInputChange(event: Event) {
     this.inputChangeSubject.next((event.target as any).value);
   }
 
-  onFocusIn() {
+  protected onFocusIn() {
     if (!this.open && this.lastSearchQuery) {
       this.searchRequestSubject.next(this.lastSearchQuery);
     }
     this.open = true;
   }
 
-  onInputKeyDown(event: KeyboardEvent) {
+  protected onInputKeyDown(event: KeyboardEvent) {
     switch (event.key) {
       case 'ArrowDown':
         this.moveNavigationIndex(1, true);
@@ -247,18 +245,18 @@ export class DesktopFastSearchComponent implements OnInit, AfterViewInit {
     }
   }
 
-  isTopTrack(song: Song): boolean {
+  protected isTopTrack(song: Song): boolean {
     return this.libraryService.isTopTrack(song);
   }
 
-  selectSong(song: Song, event?: MouseEvent) {
+  protected selectSong(song: Song, event?: MouseEvent) {
     if (event && (event.altKey || event.button !== 0)) {
       return;
     }
     this.selectNavigationItem(this.navigationItems.indexOf(this.idToNavigationItem[song.id]));
   }
 
-  goToSong(song: Song, event?: MouseEvent) {
+  protected goToSong(song: Song, event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -269,14 +267,14 @@ export class DesktopFastSearchComponent implements OnInit, AfterViewInit {
     this.close();
   }
 
-  selectAlbum(album: Album, event?: MouseEvent) {
+  protected selectAlbum(album: Album, event?: MouseEvent) {
     if (event && (event.altKey || event.button !== 0)) {
       return;
     }
     this.selectNavigationItem(this.navigationItems.indexOf(this.idToNavigationItem[album.id]));
   }
 
-  goToAlbum(album: Album, event?: MouseEvent) {
+  protected goToAlbum(album: Album, event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -286,14 +284,14 @@ export class DesktopFastSearchComponent implements OnInit, AfterViewInit {
     this.close();
   }
 
-  selectArtist(artist: Artist, event?: MouseEvent) {
+  protected selectArtist(artist: Artist, event?: MouseEvent) {
     if (event && (event.altKey || event.button !== 0)) {
       return;
     }
     this.selectNavigationItem(this.navigationItems.indexOf(this.idToNavigationItem[artist.id]));
   }
 
-  goToArtist(artist: Artist, event?: MouseEvent) {
+  protected goToArtist(artist: Artist, event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;

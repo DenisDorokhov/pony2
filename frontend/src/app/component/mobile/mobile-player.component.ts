@@ -34,24 +34,10 @@ import {MobilePanelId} from './mobile-navigation.model';
 })
 export class MobilePlayerComponent implements OnInit {
 
-  private readonly playbackService = inject(PlaybackService);
-  private readonly libraryService = inject(LibraryService);
-  private readonly playlistService = inject(PlaylistService);
-  private readonly notificationService = inject(NotificationService);
-  private readonly translateService = inject(TranslateService);
-  private readonly pageTitleService = inject(PageTitleService);
-  private readonly destroyRef = inject(DestroyRef);
-
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
   protected readonly MobilePanelId = MobilePanelId;
-
-  private queue: Song[] = [];
-  private state = PlaybackState.STOPPED;
-  private seekProgress: number | undefined;
-  private seekTouchId: number | undefined;
-
   protected readonly PlaybackMode = PlaybackMode;
-  protected playbackMode = this.playbackService.mode;
+  protected playbackMode: PlaybackMode;
   protected song: Song | undefined;
   protected artworkColor: string | undefined;
   protected miniArtworkColor: string | undefined;
@@ -59,6 +45,22 @@ export class MobilePlayerComponent implements OnInit {
   protected progress = 0;
   protected isLikedSong = false;
   protected favoritePending = false;
+
+  private readonly playbackService = inject(PlaybackService);
+  private readonly libraryService = inject(LibraryService);
+  private readonly playlistService = inject(PlaylistService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly translateService = inject(TranslateService);
+  private readonly pageTitleService = inject(PageTitleService);
+  private readonly destroyRef = inject(DestroyRef);
+  private queue: Song[] = [];
+  private state = PlaybackState.STOPPED;
+  private seekProgress: number | undefined;
+  private seekTouchId: number | undefined;
+
+  constructor() {
+    this.playbackMode = this.playbackService.mode;
+  }
 
   protected get isPlaying(): boolean {
     return this.state === PlaybackState.PLAYING;

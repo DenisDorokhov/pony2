@@ -18,6 +18,10 @@ import {MobileSongListComponent} from './mobile-song-list.component';
 })
 export class MobileHistoryComponent implements OnInit {
 
+  protected readonly LoadingState = LoadingState;
+  protected loadingState = LoadingState.LOADING;
+  protected playbackHistory: PlaybackHistory | undefined;
+
   private readonly playbackHistoryService = inject(PlaybackHistoryService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -26,10 +30,6 @@ export class MobileHistoryComponent implements OnInit {
   private historyRequest: Subscription | undefined;
   private scrollOffset = 0;
   private _active = false;
-
-  protected readonly LoadingState = LoadingState;
-  protected loadingState = LoadingState.LOADING;
-  protected playbackHistory: PlaybackHistory | undefined;
 
   @Input()
   get active(): boolean {

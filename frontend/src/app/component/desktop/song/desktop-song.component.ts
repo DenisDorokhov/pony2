@@ -12,6 +12,7 @@ import {
   OnInit,
   Output,
   signal,
+  Signal,
   ViewChild
 } from '@angular/core';
 import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
@@ -51,7 +52,27 @@ import {DesktopSelectableButtonDirective} from '../common/desktop-selectable-but
 })
 export class DesktopSongComponent implements OnInit, AfterViewInit {
 
-  PlaybackState = PlaybackState;
+  readonly song = input.required<Song>();
+  readonly showArtist = input(false);
+
+  @Output() switchQueueRequested = new EventEmitter<Song>();
+
+  protected PlaybackState = PlaybackState;
+  protected readonly isMouseOver = signal(false);
+  protected readonly topPlaylists: Signal<Playlist[]>;
+  protected readonly isLikedSong = linkedSignal({
+    source: () => ({song: this.song(), likePlaylist: this.likePlaylist()}),
+    computation: ({song}) => this.playlistService.isLikedSong(song.id),
+  });
+  protected readonly isTopTrack = computed(() => {
+    this.artists();
+    return this.libraryService.isTopTrack(this.song());
+  });
+  protected readonly selected = computed(() => this.selectedSong()?.id === this.song().id);
+  protected readonly lastPlaybackEvent = computed<PlaybackEvent | undefined>(() => {
+    const playbackEvent = this.playbackEvent();
+    return playbackEvent.song?.id === this.song().id ? playbackEvent : undefined;
+  });
 
   private readonly libraryService = inject(LibraryService);
   private readonly playbackService = inject(PlaybackService);
@@ -60,14 +81,8 @@ export class DesktopSongComponent implements OnInit, AfterViewInit {
   private readonly translateService = inject(TranslateService);
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
-
-  readonly song = input.required<Song>();
-  readonly showArtist = input(false);
-
-  @Output() switchQueueRequested = new EventEmitter<Song>();
-
-  @ViewChild('container') containerElement!: ElementRef;
-  @ViewChild('menuDropdown') menuDropdown!: NgbDropdown;
+  @ViewChild('container') private containerElement!: ElementRef;
+  @ViewChild('menuDropdown') private menuDropdown!: NgbDropdown;
 
   private readonly selectedSong = signal(this.libraryService.selectedSong);
   private readonly playbackEvent = toSignal(this.playbackService.observePlaybackEvent(), {requireSync: true});
@@ -78,23 +93,11 @@ export class DesktopSongComponent implements OnInit, AfterViewInit {
   });
   private readonly artists = toSignal(this.libraryService.observeArtists(), {requireSync: true});
 
-  readonly isMouseOver = signal(false);
-  readonly topPlaylists = toSignal(this.playlistService.observePlaylists().pipe(
-    map(() => this.playlistService.getTopPlaylists(PlaylistDto.Type.NORMAL)),
-  ), {requireSync: true});
-  readonly isLikedSong = linkedSignal({
-    source: () => ({song: this.song(), likePlaylist: this.likePlaylist()}),
-    computation: ({song}) => this.playlistService.isLikedSong(song.id),
-  });
-  readonly isTopTrack = computed(() => {
-    this.artists();
-    return this.libraryService.isTopTrack(this.song());
-  });
-  readonly selected = computed(() => this.selectedSong()?.id === this.song().id);
-  readonly lastPlaybackEvent = computed<PlaybackEvent | undefined>(() => {
-    const playbackEvent = this.playbackEvent();
-    return playbackEvent.song?.id === this.song().id ? playbackEvent : undefined;
-  });
+  constructor() {
+    this.topPlaylists = toSignal(this.playlistService.observePlaylists().pipe(
+      map(() => this.playlistService.getTopPlaylists(PlaylistDto.Type.NORMAL)),
+    ), {requireSync: true});
+  }
 
   ngOnInit(): void {
     this.libraryService.observeSelectedSong()
@@ -140,7 +143,7 @@ export class DesktopSongComponent implements OnInit, AfterViewInit {
       });
   }
 
-  select(event?: MouseEvent) {
+  protected select(event?: MouseEvent) {
     if (event?.altKey) {
       event.preventDefault();
       return;
@@ -148,7 +151,7 @@ export class DesktopSongComponent implements OnInit, AfterViewInit {
     this.libraryService.selectSong(this.song());
   }
 
-  onDoubleClick(event: MouseEvent) {
+  protected onDoubleClick(event: MouseEvent) {
     let checkElement: Element | undefined = event.target as Element;
     let buttonClick = false;
     do {
@@ -160,7 +163,7 @@ export class DesktopSongComponent implements OnInit, AfterViewInit {
     }
   }
 
-  onMouseDown(event: MouseEvent) {
+  protected onMouseDown(event: MouseEvent) {
     if (event.button !== 0 || event.altKey) {
       return;
     }
@@ -171,31 +174,31 @@ export class DesktopSongComponent implements OnInit, AfterViewInit {
     }
   }
 
-  onMouseMove() {
+  protected onMouseMove() {
     this.isMouseOver.set(true);
   }
 
-  onMouseLeave() {
+  protected onMouseLeave() {
     this.isMouseOver.set(false);
   }
 
-  playNext() {
+  protected playNext() {
     this.playbackService.playNext(this.song());
   }
 
-  addToQueue() {
+  protected addToQueue() {
     this.playbackService.addToQueue(this.song());
   }
 
-  createQueue() {
+  protected createQueue() {
     this.playbackService.createQueue(this.song());
   }
 
-  switchQueue() {
+  protected switchQueue() {
     this.switchQueueRequested.emit(this.song());
   }
 
-  onPlaybackClick() {
+  protected onPlaybackClick() {
     if (this.lastPlaybackEvent()?.song?.id === this.song().id) {
       this.playbackService.playOrPause();
     } else {
@@ -203,7 +206,7 @@ export class DesktopSongComponent implements OnInit, AfterViewInit {
     }
   }
 
-  selectOrCreatePlaylist() {
+  protected selectOrCreatePlaylist() {
     if (this.topPlaylists().length > 0) {
       const modalRef = this.modal.open(DesktopPlaylistAddSongComponent);
       const desktopPlaylistAddSongComponent: DesktopPlaylistAddSongComponent = modalRef.componentInstance;
@@ -215,7 +218,7 @@ export class DesktopSongComponent implements OnInit, AfterViewInit {
     }
   }
 
-  addToPlaylist(playlist: Playlist) {
+  protected addToPlaylist(playlist: Playlist) {
     this.playlistService.addSongToPlaylist(playlist.id, this.song().id).subscribe({
       error: () => this.notificationService.error(
         this.translateService.instant('library.song.addToPlaylistNotificationTitle'),
@@ -224,7 +227,7 @@ export class DesktopSongComponent implements OnInit, AfterViewInit {
     });
   }
 
-  onLikeClick() {
+  protected onLikeClick() {
     if (this.isLikedSong()) {
       this.isLikedSong.set(false);
       this.playlistService.unlikeSong(this.song().id).subscribe({
@@ -250,7 +253,7 @@ export class DesktopSongComponent implements OnInit, AfterViewInit {
     }
   }
 
-  download() {
+  protected download() {
     this.libraryService.downloadSong(this.song().id);
   }
 }

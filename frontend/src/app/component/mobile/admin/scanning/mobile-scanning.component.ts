@@ -24,17 +24,6 @@ import {MobileBackHeaderComponent} from '../../mobile-back-header.component';
 })
 export class MobileScanningComponent implements OnInit {
 
-  private readonly libraryScanService = inject(LibraryScanService);
-  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-  private readonly translateService = inject(TranslateService);
-  private readonly libraryService = inject(LibraryService);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly injector = inject(Injector);
-  private readonly scroller = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
-
   protected readonly LoadingState = LoadingState;
   protected readonly Step = ScanProgressDto.Step;
   protected readonly ScanJobStatus = ScanJobDto.Status;
@@ -48,6 +37,16 @@ export class MobileScanningComponent implements OnInit {
   protected emptyScanJobRowCount = 5;
   protected scanProgressValue: number | null | undefined;
 
+  private readonly libraryScanService = inject(LibraryScanService);
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly translateService = inject(TranslateService);
+  private readonly libraryService = inject(LibraryService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly scroller = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
   private pageToLoad: PageDto | undefined;
   private scanJobsSubscription: Subscription | undefined;
   private discoveryRunning = false;

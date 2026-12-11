@@ -23,20 +23,20 @@ import {MobilePanelId} from '../mobile-navigation.model';
 })
 export class MobileAlbumActionsComponent implements OnInit {
 
-  private readonly authenticationService = inject(AuthenticationService);
-  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-  private readonly libraryService = inject(LibraryService);
-  private readonly playbackService = inject(PlaybackService);
-  private readonly destroyRef = inject(DestroyRef);
+  @Input({required: true})
+  albumSongs!: AlbumSongs;
+
+  @Output() switchQueueRequested = new EventEmitter<Song>();
 
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
   protected readonly MobilePanelId = MobilePanelId;
   protected discoveryEnabled = true;
 
-  @Input({required: true})
-  albumSongs!: AlbumSongs;
-
-  @Output() switchQueueRequested = new EventEmitter<Song>();
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
+  private readonly libraryService = inject(LibraryService);
+  private readonly playbackService = inject(PlaybackService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected get isAdmin(): boolean {
     return this.authenticationService.currentUser?.role === UserDto.Role.ADMIN;

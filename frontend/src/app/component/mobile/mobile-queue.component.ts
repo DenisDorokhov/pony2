@@ -37,6 +37,18 @@ import {MobilePanelId} from './mobile-navigation.model';
 })
 export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
 
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
+  protected readonly rowHeight = 52;
+  protected readonly dragDelay = {touch: 250, mouse: 0};
+  protected readonly pendingFavorites = new Map<string, boolean>();
+  protected readonly PlaybackMode = PlaybackMode;
+  protected playbackMode: PlaybackMode;
+  protected queue: Song[] = [];
+  protected songActions: {song: Song; index: number} | undefined;
+  protected duration = '';
+  protected currentSongVisible = false;
+
   private readonly playbackService = inject(PlaybackService);
   private readonly playlistService = inject(PlaylistService);
   private readonly libraryService = inject(LibraryService);
@@ -45,10 +57,6 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
-
-  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
-  protected readonly MobilePanelId = MobilePanelId;
-
   @ViewChild(CdkVirtualScrollViewport) private viewport!: CdkVirtualScrollViewport;
   @ViewChild('scroller') private scroller!: ElementRef<HTMLElement>;
 
@@ -58,15 +66,9 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   private state = PlaybackState.STOPPED;
   private favoriteIds = new Set<string>();
 
-  protected readonly rowHeight = 52;
-  protected readonly dragDelay = {touch: 250, mouse: 0};
-  protected readonly pendingFavorites = new Map<string, boolean>();
-  protected readonly PlaybackMode = PlaybackMode;
-  protected playbackMode = this.playbackService.mode;
-  protected queue: Song[] = [];
-  protected songActions: {song: Song; index: number} | undefined;
-  protected duration = '';
-  protected currentSongVisible = false;
+  constructor() {
+    this.playbackMode = this.playbackService.mode;
+  }
 
   protected get currentIndex(): number {
     const index = this.playbackService.currentSongIndex;

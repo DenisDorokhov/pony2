@@ -30,7 +30,24 @@ import {dominantImageColor} from '../../../utils/image-color.utils';
 })
 export class DesktopArtistBiographyComponent implements OnInit, OnDestroy {
 
-  readonly activeModal = inject(NgbActiveModal);
+  @Input() artistId!: string;
+
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly LoadingState = LoadingState;
+  protected loadingState = LoadingState.LOADING;
+  protected biography: ArtistBiography | undefined;
+  protected countryName: string | undefined;
+  protected countryFlagCode: string | undefined;
+  protected paragraphs: ArtistBiographyTextPart[][] = [];
+  protected links: {url: string; label: string; icon: string}[] = [];
+  protected crop: ArtistBiographyImageCrop | undefined;
+  protected imageLoaded = false;
+  protected imageFailed = false;
+  protected imageGradient = '';
+  protected biographyCanExpand = false;
+  protected biographyExpanded = false;
+  protected similarArtistsExpanded = false;
+  protected readonly similarArtistPreviewCount = 4;
 
   private readonly libraryService = inject(LibraryService);
   private readonly countryService = inject(CountryService);
@@ -38,13 +55,14 @@ export class DesktopArtistBiographyComponent implements OnInit, OnDestroy {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ngZone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
-
-  @Input() artistId!: string;
-
   @ViewChild('hero') private heroElement?: ElementRef<HTMLElement>;
   @ViewChild('image') private imageElement?: ElementRef<HTMLImageElement>;
   @ViewChild('body') private bodyElement?: ElementRef<HTMLElement>;
   @ViewChild('similarArtists') private similarArtistsElement?: ElementRef<HTMLElement>;
+  private resizeObserver: ResizeObserver | undefined;
+  private textResizeObserver: ResizeObserver | undefined;
+  private biographyContentElement: ElementRef<HTMLElement> | undefined;
+  private imageColor: number[] | undefined;
 
   @ViewChild('biographyContent')
   private set biographyContent(element: ElementRef<HTMLElement> | undefined) {
@@ -60,33 +78,12 @@ export class DesktopArtistBiographyComponent implements OnInit, OnDestroy {
     }
   }
 
-  readonly LoadingState = LoadingState;
-  loadingState = LoadingState.LOADING;
-  biography: ArtistBiography | undefined;
-  countryName: string | undefined;
-  countryFlagCode: string | undefined;
-  paragraphs: ArtistBiographyTextPart[][] = [];
-  links: {url: string; label: string; icon: string}[] = [];
-  crop: ArtistBiographyImageCrop | undefined;
-  imageLoaded = false;
-  imageFailed = false;
-  imageGradient = '';
-  biographyCanExpand = false;
-  biographyExpanded = false;
-  similarArtistsExpanded = false;
-  readonly similarArtistPreviewCount = 4;
-
-  private resizeObserver: ResizeObserver | undefined;
-  private textResizeObserver: ResizeObserver | undefined;
-  private biographyContentElement: ElementRef<HTMLElement> | undefined;
-  private imageColor: number[] | undefined;
-
-  get visibleSimilarArtists(): Artist[] {
+  protected get visibleSimilarArtists(): Artist[] {
     const artists = this.biography?.similarArtists ?? [];
     return this.similarArtistsExpanded ? artists : artists.slice(0, this.similarArtistPreviewCount);
   }
 
-  toggleBiography(): void {
+  protected toggleBiography(): void {
     this.biographyExpanded = !this.biographyExpanded;
     if (!this.biographyExpanded) {
       this.scrollBackTo(this.biographyContentElement?.nativeElement);
@@ -101,14 +98,14 @@ export class DesktopArtistBiographyComponent implements OnInit, OnDestroy {
     }
   }
 
-  toggleSimilarArtists(): void {
+  protected toggleSimilarArtists(): void {
     this.similarArtistsExpanded = !this.similarArtistsExpanded;
     if (!this.similarArtistsExpanded) {
       this.scrollBackTo(this.similarArtistsElement?.nativeElement);
     }
   }
 
-  goToArtist(artist: Artist, event: MouseEvent): void {
+  protected goToArtist(artist: Artist, event: MouseEvent): void {
     if (event.altKey) {
       event.preventDefault();
       return;
@@ -150,7 +147,7 @@ export class DesktopArtistBiographyComponent implements OnInit, OnDestroy {
     this.element.nativeElement.style.setProperty('--biography-background-rgb', mixed.join(','));
   }
 
-  onImageLoaded(image: HTMLImageElement): void {
+  protected onImageLoaded(image: HTMLImageElement): void {
     this.imageColor = dominantImageColor(image);
     this.updateBackground();
     this.updateCrop();
@@ -192,7 +189,7 @@ export class DesktopArtistBiographyComponent implements OnInit, OnDestroy {
     }
   }
 
-  onImageError(): void {
+  protected onImageError(): void {
     this.imageFailed = true;
     this.resizeObserver?.disconnect();
   }

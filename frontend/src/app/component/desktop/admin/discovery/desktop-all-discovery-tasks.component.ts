@@ -11,7 +11,7 @@ import {DesktopAbstractDiscoveryTasksComponent, DESKTOP_DISCOVERY_TASKS_IMPORTS}
 })
 export class DesktopAllDiscoveryTasksComponent extends DesktopAbstractDiscoveryTasksComponent {
 
-  override readonly titleKey = 'discoveryTasks.allHeader';
+  protected override readonly titleKey = 'discoveryTasks.allHeader';
 
   protected override get hasDiscoveryTarget(): boolean {
     return true;

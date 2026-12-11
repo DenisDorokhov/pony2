@@ -27,6 +27,12 @@ import {NoContentIndicatorComponent} from '../common/no-content-indicator.compon
 })
 export class MobileSearchComponent implements OnInit {
 
+  protected readonly LoadingState = LoadingState;
+  protected query = '';
+  protected loadingState: LoadingState | undefined;
+  protected searchResult: SearchResult | undefined;
+  protected likedSongIds = new Set<string>();
+
   private readonly libraryService = inject(LibraryService);
   private readonly playlistService = inject(PlaylistService);
   private readonly destroyRef = inject(DestroyRef);
@@ -36,12 +42,6 @@ export class MobileSearchComponent implements OnInit {
 
   @ViewChild('results', {static: true})
   private results!: ElementRef<HTMLElement>;
-
-  protected readonly LoadingState = LoadingState;
-  protected query = '';
-  protected loadingState: LoadingState | undefined;
-  protected searchResult: SearchResult | undefined;
-  protected likedSongIds = new Set<string>();
 
   @Input()
   get active(): boolean {

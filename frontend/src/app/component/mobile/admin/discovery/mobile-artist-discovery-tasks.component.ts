@@ -14,8 +14,6 @@ import {DiscoveryTaskLoader, MobileDiscoveryTasksComponent} from './mobile-disco
 })
 export class MobileArtistDiscoveryTasksComponent {
 
-  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
-
   protected readonly artistId = inject(ActivatedRoute).snapshot.paramMap.get('artistId')!;
 
   protected readonly loadTasks: DiscoveryTaskLoader = (result, type, pageIndex, pageSize) =>
@@ -23,4 +21,6 @@ export class MobileArtistDiscoveryTasksComponent {
 
   protected readonly startDiscoveryJob = () =>
     this.libraryDiscoveryService.startArtistDiscoveryJob(this.artistId);
+
+  private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
 }

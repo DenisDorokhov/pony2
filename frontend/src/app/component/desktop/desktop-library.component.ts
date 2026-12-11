@@ -22,17 +22,18 @@ import {ThemeService} from '../../service/theme.service';
 })
 export class DesktopLibraryComponent implements OnInit {
 
+  protected readonly themeService = inject(ThemeService);
+
+  protected scanStatistics: ScanStatisticsDto | undefined | null;
+  protected size: string | undefined;
+  protected duration: string | undefined;
+
   private readonly router = inject(Router);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly translateService = inject(TranslateService);
   private readonly browserNotificationService = inject(BrowserNotificationService);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly themeService = inject(ThemeService);
-
-  scanStatistics: ScanStatisticsDto | undefined | null;
-  size: string | undefined;
-  duration: string | undefined;
 
   ngOnInit(): void {
     this.authenticationService.observeLogout()

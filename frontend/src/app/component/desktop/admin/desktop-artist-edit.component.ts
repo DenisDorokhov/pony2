@@ -24,25 +24,23 @@ import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 })
 export class DesktopArtistEditComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
-
-  private readonly discoveryService = inject(LibraryDiscoveryService);
-  private readonly libraryService = inject(LibraryService);
-  private readonly countryService = inject(CountryService);
-  private readonly destroyRef = inject(DestroyRef);
-
   @Input() artist!: Artist;
 
-  readonly LoadingState = LoadingState;
-  readonly countries = this.countryService.getCountries();
-  readonly form = new FormGroup({
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly LoadingState = LoadingState;
+  protected readonly countries = inject(CountryService).getCountries();
+  protected readonly form = new FormGroup({
     overrideCountryCode: new FormControl<CountryCode | null>(null)
   });
 
-  discovery: ArtistDiscoveryDto | undefined;
-  discoveredCountryLabel = '';
-  error: ErrorDto | undefined;
-  loadingState = LoadingState.LOADING;
+  protected discovery: ArtistDiscoveryDto | undefined;
+  protected discoveredCountryLabel = '';
+  protected error: ErrorDto | undefined;
+  protected loadingState = LoadingState.LOADING;
+
+  private readonly discoveryService = inject(LibraryDiscoveryService);
+  private readonly libraryService = inject(LibraryService);
+  private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
     this.discoveryService.getArtistDiscovery(this.artist.id)
@@ -62,7 +60,7 @@ export class DesktopArtistEditComponent implements OnInit {
       });
   }
 
-  save() {
+  protected save() {
     if (!this.discovery || this.loadingState === LoadingState.LOADING) {
       return;
     }

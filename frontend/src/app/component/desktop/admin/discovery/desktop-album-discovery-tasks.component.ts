@@ -13,11 +13,11 @@ import {DesktopDiscoveryComponent} from './desktop-discovery.component';
 })
 export class DesktopAlbumDiscoveryTasksComponent extends DesktopAbstractDiscoveryTasksComponent {
 
-  override readonly titleKey = 'discoveryTasks.albumHeader';
-  override readonly allTasksComponent = DesktopAllDiscoveryTasksComponent;
-
   @Input()
   albumId!: string;
+
+  protected override readonly titleKey = 'discoveryTasks.albumHeader';
+  protected override readonly allTasksComponent = DesktopAllDiscoveryTasksComponent;
 
   protected override get hasDiscoveryTarget(): boolean {
     return !!this.albumId;

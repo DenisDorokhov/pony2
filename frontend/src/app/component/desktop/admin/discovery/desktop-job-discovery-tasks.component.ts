@@ -13,15 +13,15 @@ import {DesktopAllDiscoveryTasksComponent} from './desktop-all-discovery-tasks.c
 })
 export class DesktopJobDiscoveryTasksComponent extends DesktopAbstractDiscoveryTasksComponent {
 
-  override readonly titleKey = 'discoveryTasks.jobHeader';
-  override readonly allTasksComponent = DesktopAllDiscoveryTasksComponent;
-
   @Input()
   jobId!: string;
 
+  protected override readonly titleKey = 'discoveryTasks.jobHeader';
+  protected override readonly allTasksComponent = DesktopAllDiscoveryTasksComponent;
+
   private discoveryJob: DiscoveryJobDto | undefined;
 
-  override get startDiscoveryDisabled(): boolean {
+  protected override get startDiscoveryDisabled(): boolean {
     return super.startDiscoveryDisabled ||
       !this.discoveryJob ||
       this.discoveryJob.status === DiscoveryJobDto.Status.STARTING ||

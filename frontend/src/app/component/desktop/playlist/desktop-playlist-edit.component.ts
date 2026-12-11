@@ -22,21 +22,19 @@ import SongId = PlaylistUpdateCommandDto.SongId;
 })
 export class DesktopPlaylistEditComponent implements OnInit {
 
-  readonly activeModal = inject(NgbActiveModal);
-
-  private readonly formBuilder = inject(FormBuilder);
-  private readonly playlistService = inject(PlaylistService);
-
-  readonly LoadingState = LoadingState;
-
   @Input()
   playlist: Playlist | undefined;
   @Input()
   songs: Song[] | undefined;
 
-  form!: FormGroup;
-  error: ErrorDto | undefined;
-  loadingState = LoadingState.LOADED;
+  protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly LoadingState = LoadingState;
+  protected form!: FormGroup;
+  protected error: ErrorDto | undefined;
+  protected loadingState = LoadingState.LOADED;
+
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly playlistService = inject(PlaylistService);
 
   ngOnInit(): void {
     this.form = this.formBuilder.group({
@@ -45,7 +43,7 @@ export class DesktopPlaylistEditComponent implements OnInit {
     });
   }
 
-  save() {
+  protected save() {
     const formValue = this.form.value;
     let observable: Observable<PlaylistSongs>;
     if (this.playlist) {
