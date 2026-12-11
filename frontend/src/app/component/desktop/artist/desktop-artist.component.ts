@@ -4,8 +4,9 @@ import {Artist} from '../../../domain/library.model';
 import {LibraryService} from '../../../service/library.service';
 import {PlaybackService} from '../../../service/playback.service';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateModule} from '@ngx-translate/core';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
+import {ArtistSubtitlePipe} from '../../common/artist-subtitle.pipe';
 import {PlaybackState} from '../../../service/audio-player.service';
 import {shouldShowNewIndicator} from '../../../utils/indicator.utils';
 import {InstallationService} from '../../../service/installation.service';
@@ -14,7 +15,7 @@ import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {DesktopArtworkComponent} from '../desktop-artwork.component';
 
 @Component({
-  imports: [DesktopSelectableButtonDirective, TranslateModule, ImageLoaderComponent, UnknownArtistPipe],
+  imports: [DesktopSelectableButtonDirective, TranslateModule, ImageLoaderComponent, UnknownArtistPipe, ArtistSubtitlePipe],
   selector: 'pony-desktop-artist',
   templateUrl: './desktop-artist.component.html',
   styleUrls: ['./desktop-artist.component.scss'],
@@ -27,7 +28,6 @@ export class DesktopArtistComponent implements OnInit {
 
   private readonly libraryService = inject(LibraryService);
   private readonly playbackService = inject(PlaybackService);
-  private readonly translateService = inject(TranslateService);
   private readonly installationService = inject(InstallationService);
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
@@ -35,8 +35,6 @@ export class DesktopArtistComponent implements OnInit {
   static readonly HEIGHT = 69;
 
   PlaybackState = PlaybackState;
-
-  genreNames: string[] = [];
 
   showNewIndicator = false;
 
@@ -53,13 +51,6 @@ export class DesktopArtistComponent implements OnInit {
 
     this.showNewIndicator = shouldShowNewIndicator(artist.updateDate, this.installationService.installationStatus) ||
       shouldShowNewIndicator(artist.creationDate, this.installationService.installationStatus);
-
-    this.genreNames = this.artist.genres.map(genre => {
-      if (genre.name) {
-        return genre.name;
-      }
-      return this.translateService.instant('library.genre.unknownLabel');
-    });
 
     this.selected = this.libraryService.selectedArtist?.id === this.artist.id;
 

@@ -46,12 +46,21 @@
     margin: -3px 0 -3px -3px;
   }
 
+  .artist-label {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+
   .artist-title {
     display: flex;
     align-items: baseline;
     gap: 6px;
-    flex: 1;
-    min-width: 0;
+  }
+
+  .artist-details {
+    opacity: 0.8;
   }
 
   .artist-name {

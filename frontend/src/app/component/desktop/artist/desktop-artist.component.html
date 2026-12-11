@@ -2,20 +2,25 @@
    (click)="select($event)">
   <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
                      [rounded]="artist.discoveryData !== undefined" (click)="openArtwork($event)"></pony-image-loader>
-  <span class="artist-title">
-    <span class="artist-name">{{ artist.name | ponyUnknownArtist }}</span>
-    @if (showNewIndicator) {
-      <span class="new-indicator-container">
-        <span class="new-indicator">{{ 'shared.newLabel' | translate }}</span>
-      </span>
-    }
-    <span class="playback-indicator">
-      @if (playbackState === PlaybackState.PLAYING) {
-        <i class="bi bi-volume-up-fill"></i>
-      }
-      @if (playbackState === PlaybackState.LOADING || playbackState === PlaybackState.PAUSED) {
-        <i class="bi bi-volume-off-fill"></i>
+  <span class="artist-label">
+    <span class="artist-title">
+      <span class="artist-name">{{ artist.name | ponyUnknownArtist }}</span>
+      @if (showNewIndicator) {
+        <span class="new-indicator-container">
+          <span class="new-indicator">{{ 'shared.newLabel' | translate }}</span>
+        </span>
       }
     </span>
+    @if (artist | ponyArtistSubtitle; as details) {
+      <span class="artist-details small text-truncate" [title]="details">{{ details }}</span>
+    }
+  </span>
+  <span class="playback-indicator">
+    @if (playbackState === PlaybackState.PLAYING) {
+      <i class="bi bi-volume-up-fill"></i>
+    }
+    @if (playbackState === PlaybackState.LOADING || playbackState === PlaybackState.PAUSED) {
+      <i class="bi bi-volume-off-fill"></i>
+    }
   </span>
 </button>

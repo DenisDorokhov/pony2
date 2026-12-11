@@ -3,6 +3,7 @@ export default {
   songTitlePrefix: 'Pony | ',
   songTitleBody: '{artistName} - {songName} | ',
   country: {
+    gb: 'UK',
     us: 'USA',
     tr: 'Turkey'
   },

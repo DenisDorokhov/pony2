@@ -10,6 +10,7 @@ import {LoadingState} from '../../../domain/common.model';
 import {ScanStatisticsDto} from '../../../domain/library.dto';
 import {Artist, Genre} from '../../../domain/library.model';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
+import {ArtistSubtitlePipe} from '../../common/artist-subtitle.pipe';
 import {PlaybackState} from '../../../service/audio-player.service';
 import {CountryService} from '../../../service/country.service';
 import {InstallationService} from '../../../service/installation.service';
@@ -39,7 +40,8 @@ interface ArtistFilterOption {
 @Component({
   imports: [
     CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport, FormsModule, TranslateModule,
-    ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobilePanelDirective, NoContentIndicatorComponent, RouterLink, UnknownArtistPipe
+    ArtistSubtitlePipe, ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobilePanelDirective,
+    NoContentIndicatorComponent, RouterLink, UnknownArtistPipe
   ],
   selector: 'pony-mobile-artists',
   templateUrl: './mobile-artists.component.html',
@@ -183,10 +185,6 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
 
   protected trackByArtist(_: number, artist: Artist): string {
     return artist.id;
-  }
-
-  protected artistCountry(artist: Artist): string | undefined {
-    return this.countryService.getName(this.artistCountryCode(artist));
   }
 
   private artistCountryCode(artist: Artist): string | undefined {
