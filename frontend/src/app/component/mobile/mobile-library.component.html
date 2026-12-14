@@ -16,14 +16,14 @@
 
     <ng-template #librarySections>
       <nav class="library-sections">
-        <a class="btn" routerLink="/library/m" [class.active]="section === MobileLibrarySection.ARTISTS">
+        <a class="btn" routerLink="/library/m" [state]="tabNavigationState" [class.active]="section === MobileLibrarySection.ARTISTS">
           {{ 'fastSearch.foundArtistsHeader' | translate }}
         </a>
-        <a class="btn" [routerLink]="['/library/m', MobileLibrarySection.PLAYLISTS]"
+        <a class="btn" [routerLink]="['/library/m', MobileLibrarySection.PLAYLISTS]" [state]="tabNavigationState"
            [class.active]="section === MobileLibrarySection.PLAYLISTS">
           {{ 'mobile.playlist' | translate }}
         </a>
-        <a class="btn" [routerLink]="['/library/m', MobileLibrarySection.HISTORY]"
+        <a class="btn" [routerLink]="['/library/m', MobileLibrarySection.HISTORY]" [state]="tabNavigationState"
            [class.active]="section === MobileLibrarySection.HISTORY">
           {{ 'library.toolbar.historyButton' | translate }}
         </a>

@@ -1,5 +1,5 @@
 import {DatePipe} from '@angular/common';
-import {Component, inject, input, OnInit} from '@angular/core';
+import {afterNextRender, Component, ElementRef, inject, input, OnInit, viewChild} from '@angular/core';
 import {FormBuilder, ReactiveFormsModule} from '@angular/forms';
 import {NgbActiveOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule} from '@ngx-translate/core';
@@ -29,6 +29,11 @@ export class MobilePlaylistEditComponent implements OnInit {
   protected error: ErrorDto | undefined;
 
   private readonly playlistService = inject(PlaylistService);
+  private readonly nameInput = viewChild.required<ElementRef<HTMLInputElement>>('nameInput');
+
+  constructor() {
+    afterNextRender(() => this.nameInput().nativeElement.focus());
+  }
 
   ngOnInit(): void {
     this.form.controls.name.setValue(this.playlist()?.name ?? '');

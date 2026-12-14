@@ -8,7 +8,7 @@
     <fieldset [disabled]="loadingState === LoadingState.LOADING">
       <pony-error-container #nameContainer [error]="error" field="name">
         <label for="mobile-playlist-name" class="form-label small text-body-secondary">{{ 'playlistEdit.nameLabel' | translate }}</label>
-        <input id="mobile-playlist-name" type="text" class="form-control" formControlName="name"
+        <input #nameInput id="mobile-playlist-name" type="text" class="form-control" formControlName="name"
                [class.is-invalid]="nameContainer.hasErrors">
       </pony-error-container>
     </fieldset>
