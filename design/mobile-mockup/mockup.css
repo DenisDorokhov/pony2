@@ -44,10 +44,11 @@ body:not([data-platform="android"]) .android-note { display: none; }
   --divider: #495057;
   --accent: #6ea8fe;
   --brand: #428bca;
+  --playback-progress: var(--brand);
   --like: #ffd24d;
   --new-badge: #d95f2b;
   --top-track: #ff8c33;
-  --current: rgba(66, 139, 202, .15);
+  --current-text: var(--text);
   --selection: #428bca80;
   --selection-text: #fff;
   --danger: #ff9c9c;
@@ -88,10 +89,11 @@ body:not([data-platform="android"]) .android-note { display: none; }
   --muted: #626262;
   --divider: #dadada;
   --accent: #245d96;
+  --playback-progress: var(--selection);
   --like: #fcba03;
   --new-badge: #ff5900;
   --top-track: #f57c00;
-  --current: rgba(66, 139, 202, .10);
+  --current-text: var(--selection-text);
   --selection: rgba(66, 139, 202, .92);
   --selection-text: rgba(255, 255, 255, .9);
   --danger: #a12027;
@@ -204,7 +206,7 @@ form > .request-state { margin-bottom: 8px; }
   font-size: 15px;
   font-weight: 650;
 }
-.library-tab.active::after { position: absolute; inset: auto 0 2px; height: 2px; border-radius: 1px; background: var(--accent); content: ''; }
+.library-tab.active::after { position: absolute; inset: auto 0 2px; height: 2px; border-radius: 1px; background: var(--playback-progress); content: ''; }
 .library-count { min-height: 21px; }
 .library-content { flex: 1; min-height: 0; margin-inline: calc(-1 * var(--view-padding-inline)); }
 .library-scroll { height: 100%; padding: var(--view-padding-inline) var(--view-padding-inline) var(--content-fade-height); }
@@ -286,11 +288,12 @@ form > .request-state { margin-bottom: 8px; }
 .track-row, .object-row { display: flex; gap: 2px; align-items: center; min-height: 51px; border-radius: 9px; }
 .library-scroll .object-row { gap: 10px; padding-inline: 4.5px; --bs-list-group-action-active-bg: var(--raised); }
 .artist-window .catalog-badge, .artist-head .catalog-badge { font-size: 10px; }
-.track-row.current, .artist-window .object-row.current { background: var(--current); }
-.artist-window .object-row.current:focus-visible { background: var(--bs-list-group-action-hover-bg); }
+.track-row.current, .artist-window .object-row.current { background: var(--selection); color: var(--current-text); }
+.artist-window .object-row.current:focus-visible { background: var(--bs-list-group-action-hover-bg); color: var(--text); }
 .track-row.selected { background: var(--selection); color: var(--selection-text); }
-.track-row:has(> .row-main:active), .artist-window .object-row:active { background: var(--raised); }
-.track-row.selected :is(.row-body small, .row-tail, .ordinal, .icon-button:not(.liked)) { color: var(--selection-text); }
+.track-row:has(> .row-main:active), .artist-window .object-row:active { background: var(--raised); color: var(--text); }
+.track-row:is(.current, .selected):not(:has(> .row-main:active)) :is(.row-body small, .row-tail, .ordinal, .icon-button:not(.liked)),
+.artist-window .object-row.current:not(:active, :focus-visible) .row-body small { color: inherit; }
 .row-main { --bs-btn-color: inherit; --bs-btn-hover-color: inherit; --bs-btn-active-color: inherit; display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0; border: 0; background: transparent; padding: 4px 2px; border-radius: 9px; text-align: left; }
 .row-main .art { width: 42px; flex-shrink: 0; }
 .row-body { min-width: 0; flex: 1; }
@@ -332,7 +335,7 @@ form > .request-state { margin-bottom: 8px; }
 .album-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; padding: 0; margin: 0; list-style: none; }
 .album-tile { display: flex; flex-direction: column; min-width: 0; }
 .album-link { display: flex; flex: 1; flex-direction: column; gap: 7px; padding: 0; border: 0; border-radius: 8px; color: var(--text); text-align: start; }
-.album-link.current { background: var(--current); box-shadow: 0 0 0 5px var(--current); }
+.album-link.current { background: var(--selection); box-shadow: 0 0 0 5px var(--selection); color: var(--current-text); }
 .phone .album-link:is(:active, :focus-visible) { color: var(--text); background: var(--raised); box-shadow: 0 0 0 5px var(--raised); }
 .album-link .art { border-radius: inherit; }
 .album-label { display: flex; flex: 1; gap: 4px; padding: 0 3px 4px; }
@@ -449,11 +452,11 @@ form > .request-state { margin-bottom: 8px; }
 .mini .row-body small { margin-top: 1px; }
 .mini .icon-button { width: 38px; height: 38px; }
 .mini-progress { position: absolute; inset: auto 4px 0; height: 2px; background: var(--divider); pointer-events: none; }
-.mini-progress::before { content: ''; display: block; width: var(--progress); height: 100%; background: var(--accent); }
+.mini-progress::before { content: ''; display: block; width: var(--progress); height: 100%; background: var(--playback-progress); }
 .bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 3px 6px 2px; }
 .bottom-nav .nav-link { --bs-nav-link-color: var(--muted); --bs-nav-link-hover-color: var(--text); --bs-nav-link-padding-x: 0; --bs-nav-link-padding-y: 0; min-height: 49px; border-radius: 8px; display: grid; gap: 2px; align-content: center; justify-items: center; font-size: 11px; font-weight: 650; }
-.bottom-nav .nav-link[aria-current="page"] { color: var(--accent); }
-.bottom-nav .nav-link:hover { background: var(--surface); }
+.bottom-nav .nav-link[aria-current="page"] { color: var(--playback-progress); }
+.bottom-nav .nav-link:active { background: var(--surface); }
 .player-panel { --bs-offcanvas-zindex: 3; --bs-offcanvas-height: 100%; --bs-offcanvas-border-width: 0; --bs-offcanvas-bg: var(--background); }
 .player-panel .view { display: flex; flex-direction: column; }
 .player-panel .topbar { flex-shrink: 0; }
@@ -559,11 +562,13 @@ form > .request-state { margin-bottom: 8px; }
   .sheet.show:not(.hiding):has(.artist-filter-picker) { animation: artist-filter-picker-in .3s ease-in-out; }
 }
 @media (hover: hover) {
+  .bottom-nav .nav-link:hover { background: var(--surface); }
   .artist-filter-option:not(.selected):hover { background: var(--raised); }
   .track-row:not(.current, .selected):hover { background: var(--surface); }
   .phone .album-link:hover { color: var(--text); background: var(--raised); box-shadow: 0 0 0 5px var(--raised); }
 }
 @media (hover: none) {
+  .bottom-nav .nav-link:not(:focus-visible) { --bs-nav-link-hover-color: var(--bs-nav-link-color); }
   [data-platform="android"] :is(.auth, .auth-screen) .btn:hover:not(:active, :focus-visible) {
     color: var(--bs-btn-color);
     background-color: var(--bs-btn-bg);

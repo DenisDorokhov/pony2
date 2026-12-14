@@ -63,6 +63,15 @@
     background-color: var(--color-selection-background);
     --bs-secondary-color: var(--bs-body-color);
     --color-text-muted: var(--bs-body-color);
+
+    &:where([data-bs-theme="light"] *):not(:has(> .artist-likes-song:active)) {
+      --bs-secondary-color: var(--color-selection-text);
+      --color-text-muted: var(--color-selection-text);
+
+      > .artist-likes-song {
+        color: var(--color-selection-text);
+      }
+    }
   }
 
   &:has(> .artist-likes-song:active) {

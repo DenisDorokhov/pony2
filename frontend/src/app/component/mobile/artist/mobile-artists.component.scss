@@ -70,6 +70,11 @@
   &.current {
     background-color: var(--color-selection-background);
     --bs-secondary-color: var(--bs-body-color);
+
+    &:where([data-bs-theme="light"] *):not(:active) {
+      color: var(--color-selection-text);
+      --bs-secondary-color: var(--color-selection-text);
+    }
   }
 
   &:active {

@@ -50,7 +50,7 @@
   --bs-progress-height: 2px;
   --bs-progress-border-radius: 0;
   --bs-progress-bg: var(--bs-border-color);
-  --bs-progress-bar-bg: var(--color-playback-progress-background);
+  --bs-progress-bar-bg: var(--mobile-accent-color, var(--color-playback-progress-background));
   --bs-progress-bar-transition: none;
   pointer-events: none;
 }

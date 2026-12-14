@@ -163,6 +163,11 @@
   &.current {
     background-color: var(--color-selection-background);
     --track-secondary-color: var(--bs-body-color);
+
+    &:where([data-bs-theme="light"] *):not(:has(> .album-song:active)) {
+      color: var(--color-selection-text);
+      --track-secondary-color: currentColor;
+    }
   }
 
   &:has(> .album-song:active) {

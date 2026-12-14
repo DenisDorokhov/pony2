@@ -2,9 +2,14 @@
   --side-padding: 17px;
   --mobile-top-padding: calc(16px + env(safe-area-inset-top, 0px));
   --content-fade-height: 24px;
+  --mobile-accent-color: var(--color-playback-progress-background);
   display: flex;
   flex-direction: column;
   height: 100dvh;
+
+  :host-context([data-bs-theme="light"]) & {
+    --mobile-accent-color: var(--color-link);
+  }
 
   @media (max-width: 350px) {
     --side-padding: 12px;
@@ -94,7 +99,7 @@ pony-mobile-artists, pony-mobile-playlists, pony-mobile-history {
       inset: auto 0 2px;
       height: 2px;
       border-radius: 1px;
-      background-color: var(--color-link);
+      background-color: var(--mobile-accent-color);
       content: '';
     }
   }
@@ -122,7 +127,11 @@ pony-mobile-artists, pony-mobile-playlists, pony-mobile-history {
     --bs-nav-link-hover-color: var(--bs-body-color);
 
     &.active {
-      color: var(--color-link);
+      color: var(--mobile-accent-color);
+    }
+
+    :host-context([data-bs-theme="dark"]) & {
+      --bs-nav-link-color: var(--bs-gray-500);
     }
 
     .bi {

@@ -94,6 +94,15 @@
     background-color: var(--color-selection-background);
     --bs-secondary-color: var(--bs-body-color);
     --color-text-muted: var(--bs-body-color);
+
+    &:where([data-bs-theme="light"] *):not(:has(> .queue-song:active)) {
+      --bs-secondary-color: var(--color-selection-text);
+      --color-text-muted: var(--color-selection-text);
+
+      > .queue-song {
+        color: var(--color-selection-text);
+      }
+    }
   }
 
   &:has(> .queue-song:active) {
