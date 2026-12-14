@@ -42,13 +42,17 @@
 
           <div class="now-playing-controls">
             <div class="song-heading">
-              <a class="song-info text-decoration-none"
+              <button type="button" class="btn icon-button favorite-button" [class.liked]="isLikedSong"
+                      [disabled]="favoritePending" (click)="toggleFavorite(currentSong)">
+                <i class="bi" [class.bi-star-fill]="isLikedSong" [class.bi-star]="!isLikedSong"></i>
+              </button>
+              <a class="song-info text-center text-decoration-none"
                  [href]="albumHref"
                  (click)="mobileViewOverlayService.followLink($event, albumRoute, {initialData: currentSong})">
                 <h2 class="mb-1 text-body text-truncate">
                   {{ currentSong.name | ponyUnknownSong }}
                 </h2>
-                <div class="d-flex align-items-center gap-1 text-body-secondary">
+                <div class="d-flex align-items-center justify-content-center gap-1 text-body-secondary">
                   <span class="text-truncate">{{ currentSong.displayArtistName | ponyUnknownArtist }} ·
                     {{ currentSong.album.name | ponyUnknownAlbum }}{{ currentSong.album.year ? ' (' + currentSong.album.year + ')' : '' }}</span>
                   @if (isTopTrack) {
@@ -56,10 +60,6 @@
                   }
                 </div>
               </a>
-              <button type="button" class="btn icon-button favorite-button" [class.liked]="isLikedSong"
-                      [disabled]="favoritePending" (click)="toggleFavorite(currentSong)">
-                <i class="bi" [class.bi-star-fill]="isLikedSong" [class.bi-star]="!isLikedSong"></i>
-              </button>
             </div>
 
             <div class="seek">

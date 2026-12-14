@@ -164,22 +164,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 13px;
-  margin-bottom: 13px;
+  margin-bottom: 8px;
 }
 
 .song-heading {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.song-info {
-  flex: 1;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 5px;
 }
 
 .favorite-button {
-  flex-shrink: 0;
+  justify-self: center;
   font-size: 22px;
   color: var(--bs-secondary-color);
 
