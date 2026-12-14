@@ -194,8 +194,9 @@
   text-decoration: none;
 
   &.current {
-    background-color: var(--color-current-item-background);
-    box-shadow: 0 0 0 5px var(--color-current-item-background);
+    background-color: var(--color-selection-background);
+    box-shadow: 0 0 0 5px var(--color-selection-background);
+    --bs-secondary-color: var(--bs-body-color);
   }
 
   &:active {

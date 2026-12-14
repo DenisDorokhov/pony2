@@ -161,7 +161,8 @@
   --track-secondary-color: var(--color-text-muted);
 
   &.current {
-    background-color: var(--color-current-item-background);
+    background-color: var(--color-selection-background);
+    --track-secondary-color: var(--bs-body-color);
   }
 
   &:has(> .album-song:active) {

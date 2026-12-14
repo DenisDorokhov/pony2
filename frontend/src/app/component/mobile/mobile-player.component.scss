@@ -205,7 +205,24 @@
 }
 
 .playback-time {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  align-items: center;
   font-variant-numeric: tabular-nums;
+
+  > :last-child {
+    justify-self: end;
+  }
+}
+
+.playback-error {
+  color: var(--color-error-text);
+  font-weight: 500;
+  text-align: center;
+
+  .bi {
+    line-height: 1;
+  }
 }
 
 .transport {

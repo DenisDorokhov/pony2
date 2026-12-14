@@ -60,7 +60,9 @@
   border-radius: 9px;
 
   &.current {
-    background-color: var(--color-current-item-background);
+    background-color: var(--color-selection-background);
+    --bs-secondary-color: var(--bs-body-color);
+    --color-text-muted: var(--bs-body-color);
   }
 
   &:has(> .artist-likes-song:active) {

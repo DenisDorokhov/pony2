@@ -63,8 +63,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
   protected currentArtistId: string | undefined;
   protected isPlaying = false;
   protected filterQuery = '';
-  protected draftFilterId = ALL_ARTISTS;
-  protected draftSortingOrder = ArtistSortingOrder.NAME_ASCENDING;
+  protected sortingOrder = ArtistSortingOrder.NAME_ASCENDING;
 
   private readonly libraryService = inject(LibraryService);
   private readonly libraryScanService = inject(LibraryScanService);
@@ -81,7 +80,6 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
   private artistScroll!: CdkVirtualScrollableElement;
 
   private artists: Artist[] = [];
-  private sortingOrder = ArtistSortingOrder.NAME_ASCENDING;
   private scrollOffset = 0;
   private scrollToCurrentArtistPending = true;
   private _active = true;
@@ -122,10 +120,6 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
       || this.sortingOrder === ArtistSortingOrder.MODIFICATION_ASCENDING;
   }
 
-  protected get draftFilter(): ArtistFilterOption | undefined {
-    return this.findFilterOption(this.draftFilterId);
-  }
-
   protected get visibleFilterGroups() {
     const query = this.filterQuery.trim().toLocaleLowerCase();
     return [
@@ -145,7 +139,8 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(({state, song}) => {
       this.isPlaying = state === PlaybackState.PLAYING;
-      this.currentArtistId = state === PlaybackState.LOADING || this.isPlaying || state === PlaybackState.PAUSED
+      this.currentArtistId = state === PlaybackState.LOADING || this.isPlaying ||
+        state === PlaybackState.PAUSED || state === PlaybackState.ERROR
         ? song?.album.artist.id
         : undefined;
     });
@@ -191,43 +186,28 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
     return shouldShowNewIndicator(artist.updateDate, status) || shouldShowNewIndicator(artist.creationDate, status);
   }
 
-  protected initializeFilters(): void {
-    this.draftFilterId = this.selectedFilter?.id ?? ALL_ARTISTS;
-    this.draftSortingOrder = this.sortingOrder;
-  }
-
-  protected applyFilters(panel: NgbActiveOffcanvas): void {
-    const filterChanged = this.draftFilterId !== this.selectedFilter?.id;
-    const sortingChanged = this.draftSortingOrder !== this.sortingOrder;
-    if (filterChanged || sortingChanged) {
-      this.selectFilter(this.draftFilterId);
-      this.libraryService.updateArtistSortingOrder(this.draftSortingOrder);
-      if (filterChanged || this.draftSortingOrder !== ArtistSortingOrder.MODIFICATION_DESCENDING) {
-        this.scrollToCurrentArtist();
-      } else {
-        this.resetScrollPosition();
-      }
+  protected changeSorting(order: ArtistSortingOrder): void {
+    if (order === this.sortingOrder) {
+      return;
     }
-    panel.close();
+    this.libraryService.updateArtistSortingOrder(order);
+    if (order === ArtistSortingOrder.MODIFICATION_DESCENDING) {
+      this.resetScrollPosition();
+    } else {
+      this.scrollToCurrentArtist();
+    }
   }
 
   protected chooseFilter(id: string, panel?: NgbActiveOffcanvas): void {
-    this.draftFilterId = id;
+    if (id !== this.selectedFilter?.id) {
+      this.selectFilter(id);
+      this.scrollToCurrentArtist();
+    }
     panel?.close();
   }
 
   protected resetFilter(panel?: NgbActiveOffcanvas): void {
     this.chooseFilter(ALL_ARTISTS, panel);
-  }
-
-  protected clearFilter(): void {
-    this.selectFilter(ALL_ARTISTS);
-    this.scrollToCurrentArtist();
-  }
-
-  protected clearSorting(): void {
-    this.libraryService.updateArtistSortingOrder(ArtistSortingOrder.NAME_ASCENDING);
-    this.scrollToCurrentArtist();
   }
 
   private reloadFilterOptions(genres: Genre[]): void {

@@ -16,7 +16,6 @@ import {PageTitleService} from '../../service/page-title.service';
 import {PlaybackMode, PlaybackService} from '../../service/playback.service';
 import {PlaylistService} from '../../service/playlist.service';
 import {dominantImageColor} from '../../utils/image-color.utils';
-import {ErrorIndicatorComponent} from '../common/error-indicator.component';
 import {ImageLoaderComponent} from '../common/image-loader.component';
 import {MobileMenuButtonComponent} from './mobile-menu-button.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
@@ -25,7 +24,7 @@ import {MobilePanelId} from './mobile-navigation.model';
 
 @Component({
   imports: [
-    ErrorIndicatorComponent, ImageLoaderComponent, MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NgTemplateOutlet,
+    ImageLoaderComponent, MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NgTemplateOutlet,
     TranslateModule, UnknownAlbumPipe, UnknownArtistPipe, UnknownSongPipe
   ],
   selector: 'pony-mobile-player',

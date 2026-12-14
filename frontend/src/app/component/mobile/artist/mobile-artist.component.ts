@@ -105,7 +105,8 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(({state, song}) => {
       this.isPlaying = state === PlaybackState.PLAYING;
-      this.currentAlbumId = state === PlaybackState.LOADING || this.isPlaying || state === PlaybackState.PAUSED
+      this.currentAlbumId = state === PlaybackState.LOADING || this.isPlaying ||
+        state === PlaybackState.PAUSED || state === PlaybackState.ERROR
         ? song?.album.id
         : undefined;
     });
