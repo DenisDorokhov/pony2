@@ -222,7 +222,8 @@
 </div>
 
 @if (topTracksOpen && artistSongs) {
-  <div class="artist-detail-panel top-tracks-panel" animate.enter="top-tracks-enter"
+  <div class="artist-detail-panel top-tracks-panel"
+       [animate.enter]="mobileViewOverlayService.restoringBrowserReload() ? '' : 'top-tracks-enter'"
        [animate.leave]="mobileViewOverlayService.linkNavigationPending() ? '' : 'top-tracks-leave'">
     <pony-mobile-artist-likes [artistSongs]="artistSongs" [songs]="likedAndTopSongs" [likeCount]="likeCount"
                              [(actionSong)]="topTrackActionSong"

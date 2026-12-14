@@ -146,6 +146,15 @@ $dropdown-min-width: 100px;
 @import 'ngx-toastr/toastr';
 @import 'ngx-toastr/toastr-bs5-alert';
 
+// ng-bootstrap renders these elements outside the mobile components' styles.
+ngb-offcanvas-panel.pony-skip-panel-enter.showing,
+ngb-offcanvas-backdrop.pony-skip-panel-enter.show,
+ngb-modal-window.pony-skip-panel-enter.show,
+ngb-modal-window.pony-skip-panel-enter.show > .modal-dialog,
+ngb-modal-backdrop.pony-skip-panel-enter.show {
+  transition: none;
+}
+
 // Set global colors.
 [data-bs-theme="light"] {
   --bs-body-color: #202020;

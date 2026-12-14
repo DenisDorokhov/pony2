@@ -34,8 +34,24 @@ export class MobilePanelDirective implements OnDestroy {
   constructor() {
     afterNextRender(() => this.ngZone.run(() => {
       this.panelOpened.emit();
-      const panel = this.modalOptions ? this.modal.open(this.template, this.modalOptions) :
-        this.offcanvas.open(this.template, {position: 'bottom', panelClass: 'h-auto rounded-top-4', ...this.panelOptions});
+      const restoring = this.mobileViewOverlayService.restoringBrowserReload();
+      const skipEnterClass = 'pony-skip-panel-enter';
+      const defaultPanelClass = 'h-auto rounded-top-4';
+      const panel = this.modalOptions ? this.modal.open(this.template, {
+        ...this.modalOptions,
+        ...(restoring && {
+          windowClass: `${this.modalOptions.windowClass ?? ''} ${skipEnterClass}`,
+          backdropClass: `${this.modalOptions.backdropClass ?? ''} ${skipEnterClass}`,
+        }),
+      }) : this.offcanvas.open(this.template, {
+        position: 'bottom',
+        panelClass: defaultPanelClass,
+        ...this.panelOptions,
+        ...(restoring && {
+          panelClass: `${this.panelOptions?.panelClass ?? defaultPanelClass} ${skipEnterClass}`,
+          backdropClass: `${this.panelOptions?.backdropClass ?? ''} ${skipEnterClass}`,
+        }),
+      });
       this.panel = panel;
       const {name, panelItemId} = this;
       this.mobileViewOverlayService.dialogOpened(name, panelItemId);

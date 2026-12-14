@@ -18,6 +18,14 @@ export class MobileViewOverlayService {
   private readonly dialogsHidden = new Subject<void>();
   private readonly followingLink = signal(false);
   readonly linkNavigationPending = this.followingLink.asReadonly();
+  readonly restoringBrowserReload = computed(() => {
+    const navigation = this.router.lastSuccessfulNavigation();
+    if (navigation?.previousNavigation !== null || navigation.trigger !== 'imperative') {
+      return false;
+    }
+    const pageLoad = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    return pageLoad?.type === 'reload';
+  });
   private readonly fragments = computed(() => this.router.lastSuccessfulNavigation()?.finalUrl?.fragment?.split('/') ?? []);
   private readonly availableFragments = computed(() => {
     if (this.linkNavigationPending()) {
