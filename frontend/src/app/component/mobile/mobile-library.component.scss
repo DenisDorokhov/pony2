@@ -8,7 +8,7 @@
   height: 100dvh;
 
   :host-context([data-bs-theme="light"]) & {
-    --mobile-accent-color: var(--color-link);
+    --mobile-accent-color: #2e73ad;
   }
 
   @media (max-width: 350px) {

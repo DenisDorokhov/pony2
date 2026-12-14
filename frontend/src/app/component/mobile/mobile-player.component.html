@@ -64,7 +64,7 @@
 
             <div class="seek">
               <input #seekRange class="form-range" type="range" min="0" max="1" step="0.001" [value]="rangeProgress"
-                     [style.--seek-fill]="(rangeProgress * 100) + '%'" [disabled]="isLoading || isError"
+                     [style.--seek-progress]="rangeProgress" [disabled]="isLoading || isError"
                      (input)="previewSeek(seekRange.valueAsNumber)" (change)="seek(seekRange.valueAsNumber)"
                      (touchstart)="seekByTouch($event, seekRange)" (touchmove)="seekByTouch($event, seekRange)"
                      (touchend)="seekByTouch($event, seekRange)" (touchcancel)="cancelSeekPreview()"

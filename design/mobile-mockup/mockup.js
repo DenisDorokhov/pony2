@@ -124,7 +124,7 @@ const time = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padS
 const countOf = (count, noun) => `${count.toLocaleString('en')} ${noun}${count === 1 ? '' : 's'}`;
 const escapeText = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const labelList = values => values.filter(Boolean).join(' · ');
-const progressPercent = (elapsed, duration) => duration > 0 ? 100 * elapsed / duration : 0;
+const progressFraction = (elapsed, duration) => duration > 0 ? elapsed / duration : 0;
 
 function sortedLabels(values) {
   return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -688,7 +688,7 @@ function nowScreen(state) {
       <div class="now-controls">
         <div class="now-title"><div class="spacer"><h2><button class="btn btn-link border-0 p-0 text-start" type="button" data-action="go-song:${song.id}">${escapeText(song.title)}</button></h2><p class="sub">${escapeText(artist.name)} · ${escapeText(albums[song.album].name)}</p></div>${favoriteButton(state, song.id)}</div>
         ${state.previewState === 'error' ? requestState(state) : ''}
-        <label class="seek"><input class="form-range"${state.previewState === 'ready' ? '' : ' disabled'} type="range" min="0" max="${song.duration}" value="${state.progress}" style="--seek-fill: ${progressPercent(state.progress, song.duration)}%" data-field="seek" aria-label="Playback position"><span class="time"><span class="elapsed">${time(state.progress)}</span><span>${time(song.duration)}</span></span></label>
+        <label class="seek"><input class="form-range"${state.previewState === 'ready' ? '' : ' disabled'} type="range" min="0" max="${song.duration}" value="${state.progress}" style="--seek-progress: ${progressFraction(state.progress, song.duration)}" data-field="seek" aria-label="Playback position"><span class="time"><span class="elapsed">${time(state.progress)}</span><span>${time(song.duration)}</span></span></label>
         <div class="transport">${iconButton(modes[state.mode][0], `Mode: ${modes[state.mode][1]}`, 'sheet:modes')}${iconButton('skip-backward-fill', 'Previous song', 'previous', { className: 'btn btn-light' })}${inlinePlay(state, state.current, 'transport')}${iconButton('skip-forward-fill', 'Next song', 'next', { className: 'btn btn-light', disabled: !hasNextSong(state) })}${iconButton('list-ol', 'Queue', 'go:queue')}</div>
       </div>
     </div>`;
@@ -989,7 +989,7 @@ function mediaScreen(state) {
       <p>${escapeText(artists[song.artist].name)}</p><p class="sub">${escapeText(albums[song.album].name)}</p>
     </div></div>
     <label class="seek"><span class="visually-hidden">Playback position</span>
-      <input class="form-range" type="range" min="0" max="${song.duration}" value="${state.progress}" style="--seek-fill: ${progressPercent(state.progress, song.duration)}%" data-field="seek">
+      <input class="form-range" type="range" min="0" max="${song.duration}" value="${state.progress}" style="--seek-progress: ${progressFraction(state.progress, song.duration)}" data-field="seek">
       <span class="time"><span class="elapsed">${time(state.progress)}</span><span>${time(song.duration)}</span></span>
     </label>
     <div class="media-transport">
@@ -1221,7 +1221,7 @@ function bottomBar(state) {
   if (['now', 'login', 'install', 'server', 'media', 'artwork'].includes(screen)) return '';
   const track = tracks[state.current];
   const trackTitle = track ? `<button class="btn row-main" type="button" data-action="go:now" aria-haspopup="dialog" aria-label="Open player: ${escapeText(track.title)}">${albumArt(track.album)}<span class="row-body"><strong>${escapeText(track.title)}</strong><small>${escapeText(artists[track.artist].name)}</small></span></button>` : `<div class="row-main"><span class="row-body"><strong>${appTitle}</strong></span></div>`;
-  const progress = progressPercent(state.progress, track?.duration);
+  const progress = progressFraction(state.progress, track?.duration) * 100;
   return `<div class="bottom"><div class="mini">${trackTitle}
     ${iconButton(state.playing ? 'pause-fill' : 'play-fill', state.playing ? 'Pause' : 'Play', 'transport', { disabled: !track })}${iconButton('skip-forward-fill', 'Next song', 'next', { disabled: !hasNextSong(state) })}
     <div class="mini-progress" style="--progress: ${progress}%" aria-hidden="true"></div></div>
@@ -2133,7 +2133,7 @@ function createPhone(panel, regularState) {
     }
     if (event.target.dataset.field === 'seek') {
       state.progress = Number(event.target.value);
-      event.target.style.setProperty('--seek-fill', `${progressPercent(state.progress, Number(event.target.max))}%`);
+      event.target.style.setProperty('--seek-progress', progressFraction(state.progress, Number(event.target.max)));
       panel.querySelector('.elapsed').textContent = time(state.progress);
     }
   });

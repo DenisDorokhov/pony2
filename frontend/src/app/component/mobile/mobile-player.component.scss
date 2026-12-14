@@ -50,9 +50,13 @@
   --bs-progress-height: 2px;
   --bs-progress-border-radius: 0;
   --bs-progress-bg: var(--bs-border-color);
-  --bs-progress-bar-bg: var(--mobile-accent-color, var(--color-playback-progress-background));
+  --bs-progress-bar-bg: var(--color-playback-progress-background);
   --bs-progress-bar-transition: none;
   pointer-events: none;
+
+  :host-context([data-bs-theme="light"]) & {
+    --bs-progress-bar-bg: var(--color-link);
+  }
 }
 
 .icon-button {
@@ -190,9 +194,15 @@
 
 .seek {
   input {
+    // The center of Bootstrap's 1rem thumb travels over the track minus the thumb width.
+    --seek-fill: calc(.5rem + (100% - 1rem) * clamp(0, var(--seek-progress, 0), 1));
     display: block;
     margin: 0;
     touch-action: none;
+
+    &:where([data-bs-theme="light"] *) {
+      --bs-secondary-bg: var(--bs-gray-500);
+    }
   }
 
   input::-webkit-slider-runnable-track {

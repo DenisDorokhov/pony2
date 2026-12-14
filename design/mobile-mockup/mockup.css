@@ -45,6 +45,7 @@ body:not([data-platform="android"]) .android-note { display: none; }
   --accent: #6ea8fe;
   --brand: #428bca;
   --playback-progress: var(--brand);
+  --navigation-accent: var(--playback-progress);
   --like: #ffd24d;
   --new-badge: #d95f2b;
   --top-track: #ff8c33;
@@ -90,6 +91,7 @@ body:not([data-platform="android"]) .android-note { display: none; }
   --divider: #dadada;
   --accent: #245d96;
   --playback-progress: var(--selection);
+  --navigation-accent: #2e73ad;
   --like: #fcba03;
   --new-badge: #ff5900;
   --top-track: #f57c00;
@@ -206,7 +208,7 @@ form > .request-state { margin-bottom: 8px; }
   font-size: 15px;
   font-weight: 650;
 }
-.library-tab.active::after { position: absolute; inset: auto 0 2px; height: 2px; border-radius: 1px; background: var(--playback-progress); content: ''; }
+.library-tab.active::after { position: absolute; inset: auto 0 2px; height: 2px; border-radius: 1px; background: var(--navigation-accent); content: ''; }
 .library-count { min-height: 21px; }
 .library-content { flex: 1; min-height: 0; margin-inline: calc(-1 * var(--view-padding-inline)); }
 .library-scroll { height: 100%; padding: var(--view-padding-inline) var(--view-padding-inline) var(--content-fade-height); }
@@ -455,7 +457,7 @@ form > .request-state { margin-bottom: 8px; }
 .mini-progress::before { content: ''; display: block; width: var(--progress); height: 100%; background: var(--playback-progress); }
 .bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 3px 6px 2px; }
 .bottom-nav .nav-link { --bs-nav-link-color: var(--muted); --bs-nav-link-hover-color: var(--text); --bs-nav-link-padding-x: 0; --bs-nav-link-padding-y: 0; min-height: 49px; border-radius: 8px; display: grid; gap: 2px; align-content: center; justify-items: center; font-size: 11px; font-weight: 650; }
-.bottom-nav .nav-link[aria-current="page"] { color: var(--playback-progress); }
+.bottom-nav .nav-link[aria-current="page"] { color: var(--navigation-accent); }
 .bottom-nav .nav-link:active { background: var(--surface); }
 .player-panel { --bs-offcanvas-zindex: 3; --bs-offcanvas-height: 100%; --bs-offcanvas-border-width: 0; --bs-offcanvas-bg: var(--background); }
 .player-panel .view { display: flex; flex-direction: column; }
@@ -468,11 +470,21 @@ form > .request-state { margin-bottom: 8px; }
 .now-title .btn-link { max-width: 100%; font: inherit; }
 .now-title .sub { margin-top: 4px; }
 .seek { display: grid; gap: 3px; }
-.seek input { display: block; width: 100%; margin: 0; height: 26px; touch-action: none; }
-.seek input::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--accent) var(--seek-fill), var(--raised) var(--seek-fill)); }
-.seek input::-moz-range-track { background: linear-gradient(to right, var(--accent) var(--seek-fill), var(--raised) var(--seek-fill)); }
-.seek input::-webkit-slider-thumb { background-color: var(--accent); }
-.seek input::-moz-range-thumb { background-color: var(--accent); }
+.seek input {
+  --seek-fill: calc(.5rem + (100% - 1rem) * clamp(0, var(--seek-progress, 0), 1));
+  --seek-color: var(--accent);
+  display: block;
+  width: 100%;
+  margin: 0;
+  height: 26px;
+  touch-action: none;
+}
+.now .seek input { --seek-color: var(--brand); }
+.phone[data-bs-theme="light"] .now .seek input { --bs-secondary-bg: var(--bs-gray-500); }
+.seek input::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--seek-color) var(--seek-fill), var(--bs-secondary-bg) var(--seek-fill)); }
+.seek input::-moz-range-track { background: linear-gradient(to right, var(--seek-color) var(--seek-fill), var(--bs-secondary-bg) var(--seek-fill)); }
+.seek input::-webkit-slider-thumb { background-color: var(--seek-color); }
+.seek input::-moz-range-thumb { background-color: var(--seek-color); }
 .time { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .transport { display: flex; align-items: center; justify-content: space-between; gap: 3px; }
 .transport .play-button { width: 62px; height: 62px; }
