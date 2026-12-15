@@ -69,42 +69,31 @@ export class MobileViewTransitionService {
     if (this.isPathPrefix(source.path, target.path) && source.path.length === target.path.length) {
       return undefined;
     }
+    if (source.path.length <= 1 && target.path.length <= 1) {
+      return 'mobile-tab-fade';
+    }
 
     const navigation = this.router.currentNavigation();
     const nextEntry = readMobileNavigationState(navigation?.extras.state);
-    let historyDelta = 0;
     if (navigation?.trigger === 'popstate') {
       const currentPosition = this.currentEntry.mobileHistoryPosition;
       const nextPosition = nextEntry.mobileHistoryPosition;
-      // History entries created before view transitions have no known direction.
-      if (currentPosition === undefined || nextPosition === undefined) {
+      if (currentPosition === undefined || nextPosition === undefined || currentPosition === nextPosition) {
         return undefined;
       }
-      historyDelta = nextPosition - currentPosition;
-    }
-    const goingBack = historyDelta < 0;
-    // The tab or back control describes only the step that created its history entry.
-    const singleStep = Math.abs(historyDelta) <= 1;
-    const state = goingBack ? this.currentEntry : nextEntry;
-    const sameTab = source.mobileTab === target.mobileTab;
-    if ((singleStep && state.mobileTabNavigation) ||
-      (!sameTab && source.path.length <= 1 && target.path.length <= 1)) {
-      return 'mobile-tab-fade';
-    }
-    if (source.sectionOrder !== undefined && target.sectionOrder !== undefined && source.sectionOrder !== target.sectionOrder) {
-      return source.sectionOrder < target.sectionOrder ? 'mobile-tab-forward' : 'mobile-tab-back';
+      // A bottom tab tap is recorded on the newer of two adjacent history entries.
+      const delta = nextPosition - currentPosition;
+      const newerEntry = delta < 0 ? this.currentEntry : nextEntry;
+      if (Math.abs(delta) === 1 && newerEntry.mobileTabNavigation) {
+        return 'mobile-tab-fade';
+      }
+      return delta < 0 ? 'mobile-screen-back' : 'mobile-screen-forward';
     }
 
-    if (singleStep && state.mobileTransitionBack) {
-      return goingBack ? 'mobile-screen-forward' : 'mobile-screen-back';
+    if (nextEntry.mobileTabNavigation) {
+      return 'mobile-tab-fade';
     }
-    if (this.isParentScreen(target, source)) {
-      return 'mobile-screen-back';
-    }
-    if (this.isParentScreen(source, target)) {
-      return 'mobile-screen-forward';
-    }
-    return goingBack ? 'mobile-screen-back' : 'mobile-screen-forward';
+    return nextEntry.mobileTransitionBack || this.isParentScreen(target, source) ? 'mobile-screen-back' : 'mobile-screen-forward';
   }
 
   private isParentScreen(parent: LibraryScreen, child: LibraryScreen): boolean {
@@ -124,7 +113,7 @@ export class MobileViewTransitionService {
       path.push(...route.url.map(segment => segment.path));
     }
     const data: MobileLibraryRouteData | undefined = page?.routeConfig?.data;
-    return {path, mobileTab: data?.mobileTab, parentSection: data?.parentSection, sectionOrder: page ? data?.sectionOrder : 0};
+    return {path, ...data};
   }
 
   private isMobileRoute(root: ActivatedRouteSnapshot): boolean {

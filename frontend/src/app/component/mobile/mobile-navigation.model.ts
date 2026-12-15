@@ -23,7 +23,6 @@ export enum MobileSystemSection {
 
 export interface MobileLibraryRouteData {
   mobileTab?: MobileLibrarySection;
-  sectionOrder?: number;
   parentSection?: MobileLibrarySection;
   discoveryScreen?: boolean;
 }

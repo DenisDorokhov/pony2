@@ -17,9 +17,7 @@
 @media (prefers-reduced-motion: no-preference) {
   :root:is(
     :active-view-transition-type(mobile-screen-forward),
-    :active-view-transition-type(mobile-screen-back),
-    :active-view-transition-type(mobile-tab-forward),
-    :active-view-transition-type(mobile-tab-back)
+    :active-view-transition-type(mobile-screen-back)
   ) {
     --mobile-screen-view-transition-name: mobile-screen;
 
@@ -55,26 +53,6 @@
 
     &::view-transition-new(mobile-screen) {
       --mobile-screen-slide-start: -25%;
-    }
-  }
-
-  :root:active-view-transition-type(mobile-tab-forward) {
-    &::view-transition-old(mobile-screen) {
-      --mobile-screen-slide-end: -100%;
-    }
-
-    &::view-transition-new(mobile-screen) {
-      --mobile-screen-slide-start: 100%;
-    }
-  }
-
-  :root:active-view-transition-type(mobile-tab-back) {
-    &::view-transition-old(mobile-screen) {
-      --mobile-screen-slide-end: 100%;
-    }
-
-    &::view-transition-new(mobile-screen) {
-      --mobile-screen-slide-start: -100%;
     }
   }
 

@@ -31,7 +31,6 @@ export const mobileLibraryRoutes: Routes = [
       {
         path: MobileLibrarySection.PLAYLISTS,
         children: [],
-        data: {sectionOrder: 1} satisfies MobileLibraryRouteData,
       },
       {
         path: `${MobileLibrarySection.PLAYLIST}/:playlistId`,
@@ -41,7 +40,6 @@ export const mobileLibraryRoutes: Routes = [
       {
         path: MobileLibrarySection.HISTORY,
         children: [],
-        data: {sectionOrder: 2} satisfies MobileLibraryRouteData,
       },
       {
         path: MobileLibrarySection.SEARCH,

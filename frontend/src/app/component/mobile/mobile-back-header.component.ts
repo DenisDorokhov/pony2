@@ -1,4 +1,4 @@
-import {Component, computed, input} from '@angular/core';
+import {Component, input} from '@angular/core';
 import {QueryParamsHandling, RouterLink, UrlTree} from '@angular/router';
 import {MobileNavigationState} from './mobile-navigation.model';
 
@@ -14,8 +14,4 @@ export class MobileBackHeaderComponent {
   readonly backLink = input.required<string | UrlTree>();
   readonly queryParamsHandling = input<QueryParamsHandling>();
   readonly navigationState = input<MobileNavigationState>();
-
-  protected readonly backState = computed<MobileNavigationState>(() => ({
-    ...this.navigationState(), mobileTransitionBack: true,
-  }));
 }
