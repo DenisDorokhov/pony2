@@ -54,7 +54,7 @@ const mainTabs = [
 const demoScreens = [
   ...(androidPreview ? [['server', 'Server Connection']] : []),
   ['library', 'Library'], ['search', 'Search'], [`artist:${firstArtistWithAlbums}`, 'Artist'], [`album:${previewAlbum}`, 'Album'],
-  ['now', 'Player'], ['queue', 'Queue'], ['playlist:liked', 'Playlist'], ['profile', 'Profile'],
+  ['now', 'Player'], ['queue', 'Queue'], ['playlist:liked', 'Playlist'], ['profile', 'Settings'],
   ...(androidPreview ? [['media', 'System media controls']] : []),
 ];
 
@@ -66,7 +66,7 @@ const moreScreens = [
   [`artist-likes:${firstArtistWithAlbums}`, 'Top Tracks'], [`artwork:${previewAlbum}`, 'Album Artwork'],
   [`artwork:${firstArtistWithAlbums}:artist`, 'Artist Artwork'],
   [`artist-edit:${firstArtistWithAlbums}`, 'Edit Artist'], [`album-edit:${previewAlbum}`, 'Edit Album'],
-  ['profile-edit', 'Edit Profile'], ...(androidPreview ? [] : [['login', 'Sign In'], ['install', 'Installation']]),
+  ['profile-edit', 'Profile'], ...(androidPreview ? [] : [['login', 'Sign In']]), ['install', 'Installation'],
   ['scanning', 'Scanning'], ['admin-details:scanning:0', 'Scan Job'],
   ['discovery', 'Discovery'], ['admin-details:discovery:0', 'Discovery Job'],
   ['admin-tasks', 'All Discovery Tasks'], ['admin-tasks:0', 'Job Discovery Tasks'],
@@ -109,18 +109,18 @@ const logRecords = [
   ['2026-05-13 18:40:06', 'ERROR', systemJobs.scanning[1].message],
 ];
 const discoveryTasks = [
-  { job: 0, artistId: firstArtistWithAlbums, target: artists[firstArtistWithAlbums].name, type: 'MUSICBRAINZ_ARTIST_DATA', status: 'COMPLETE', date: '2026-05-14 18:41:01', result: { name: artists[firstArtistWithAlbums].name, country: artists[firstArtistWithAlbums].country } },
-  { job: 0, artistId: firstArtistWithAlbums, albumId: previewAlbum, target: `${artists[firstArtistWithAlbums].name} - ${albums[previewAlbum].name}`, type: 'MUSICBRAINZ_ALBUM_DATA', status: 'COMPLETE', date: '2026-05-14 18:41:10', result: null },
-  { job: 1, target: 'Another sample artist', type: 'MUSICBRAINZ_ARTIST_DATA', status: 'COMPLETE', date: '2026-05-13 18:42:00', result: { name: 'Another sample artist', country: 'Germany' } },
-  { job: 1, target: 'Another sample artist', type: 'MUSICBRAINZ_ARTIST_DATA', status: 'FAILED', date: '2026-05-13 18:42:02', result: null },
-  { job: 2, target: 'Another sample album', type: 'MUSICBRAINZ_ALBUM_DATA', status: 'FAILED', date: '2026-05-13 18:41:02', result: null },
+  { job: 0, artistId: firstArtistWithAlbums, target: artists[firstArtistWithAlbums].name, type: 'MUSICBRAINZ_ARTIST_DATA', status: 'COMPLETE', date: '2026-05-14 18:41:01', updated: '2026-05-14 18:41:02', result: { name: artists[firstArtistWithAlbums].name, country: artists[firstArtistWithAlbums].country } },
+  { job: 0, artistId: firstArtistWithAlbums, albumId: previewAlbum, target: `${artists[firstArtistWithAlbums].name} - ${albums[previewAlbum].name}`, type: 'MUSICBRAINZ_ALBUM_DATA', status: 'COMPLETE', date: '2026-05-14 18:41:10', updated: '2026-05-14 18:41:11', result: null },
+  { job: 1, target: 'Another sample artist', type: 'MUSICBRAINZ_ARTIST_DATA', status: 'COMPLETE', date: '2026-05-13 18:42:00', updated: '2026-05-13 18:42:01', result: { name: 'Another sample artist', country: 'Germany' } },
+  { job: 1, target: 'Another sample artist', type: 'MUSICBRAINZ_ARTIST_DATA', status: 'FAILED', date: '2026-05-13 18:42:02', updated: '2026-05-13 18:42:03', result: null },
+  { job: 2, target: 'Another sample album', type: 'MUSICBRAINZ_ALBUM_DATA', status: 'FAILED', date: '2026-05-13 18:41:02', updated: '2026-05-13 18:41:03', result: null },
 ];
 
 const icon = name => `<i class="icon bi-${name}" aria-hidden="true"></i>`;
 const art = (path, round = false) => `<span class="art${round ? ' art-round' : ''}${path ? '' : ' art-placeholder'}" aria-hidden="true"><img src="${escapeText(path ?? 'artwork-placeholder.png')}" alt="" loading="lazy" decoding="async"></span>`;
-const appTitle = 'Pony · Music Streamer';
+const emptyQueueMessage = 'Your playback queue is currently empty.';
 const brand = `<img src="logo-light.svg" data-logo-theme="light" alt=""><img src="logo-dark.svg" data-logo-theme="dark" alt="">`;
-const time = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+const time = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 const countOf = (count, noun) => `${count.toLocaleString('en')} ${noun}${count === 1 ? '' : 's'}`;
 const escapeText = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const labelList = values => values.filter(Boolean).join(' · ');
@@ -153,27 +153,24 @@ function albumArt(id) {
 function compareAlbumTracks(left, right) {
   const a = tracks[left];
   const b = tracks[right];
-  return (a.disc ?? 1) - (b.disc ?? 1) || (a.track ?? Infinity) - (b.track ?? Infinity) || left - right;
+  return Math.max(1, a.disc ?? 1) - Math.max(1, b.disc ?? 1) || (a.track ?? 0) - (b.track ?? 0) ||
+    (a.title > b.title ? 1 : a.title < b.title ? -1 : 0);
 }
 
 function iconButton(name, label, action, options = {}) {
   const pressed = options.pressed === undefined ? '' : ` aria-pressed="${options.pressed}"`;
-  const classes = options.className ?? 'btn btn-sm btn-light';
+  const classes = options.className ?? (name === 'three-dots-vertical' ? 'btn border-0 menu-button' : 'btn btn-light');
   return `<button type="button" class="${classes} icon-button" data-action="${action}" aria-label="${escapeText(label)}" title="${escapeText(label)}"${pressed}${options.disabled ? ' disabled' : ''}>${icon(name)}</button>`;
 }
 
-function chip(label, action, pressed, className = 'btn-sm btn-light chip') {
+function chip(label, action, pressed, className) {
   return `<button type="button" class="btn ${className}${pressed ? ' active' : ''}" data-action="${action}"${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${escapeText(label)}</button>`;
-}
-
-function textButton(label, action, className = 'text-button', glyph = '') {
-  const variant = className === 'primary' ? 'btn-primary' : className === 'minor' ? 'btn-link' : 'btn-light';
-  return `<button type="button" class="btn ${variant} ${className}" data-action="${action}">${glyph ? icon(glyph) : ''}${label}</button>`;
 }
 
 function menuRow(glyph, title, action, tail = '', className = '') {
   const actionAttribute = action ? `data-action="${action}"` : 'disabled';
-  return `<button type="button" class="list-group-item list-group-item-action menu-row ${className}" ${actionAttribute}>${icon(glyph)}<span>${escapeText(title)}</span>${tail ? `<span class="row-tail">${escapeText(tail)}</span>` : ''}</button>`;
+  const suffix = tail === 'Selected' ? icon('check-lg') : escapeText(tail);
+  return `<button type="button" class="list-group-item list-group-item-action menu-row ${className}" ${actionAttribute}>${icon(glyph)}<span class="text-truncate">${escapeText(title)}</span>${tail ? `<span class="row-tail">${suffix}</span>` : ''}</button>`;
 }
 
 function topbar(title, trailing = '', back = 'back', year) {
@@ -199,19 +196,20 @@ function section(title, content, action = '') {
 
 function field(label, type = 'text', name = '', value = '', { required = false, placeholder = '' } = {}) {
   const hint = placeholder ? ` placeholder="${escapeText(placeholder)}"` : '';
-  return `<label class="field"><span class="form-label small text-body-secondary">${label}</span><input class="form-control control" type="${type}" name="${name}" value="${escapeText(value)}"${hint}${required ? ' required' : ''}></label>`;
+  return `<label class="d-block mb-3"><span class="form-label d-block">${label}:</span><input class="form-control" type="${type}" name="${name}" value="${escapeText(value)}"${hint}${required ? ' required' : ''}></label>`;
 }
 
 function selectField(label, name, entries, selected = '') {
-  return `<label class="field"><span class="form-label small text-body-secondary">${label}</span><select class="form-select control" name="${name}">${entries.map(entry => `<option value="${escapeText(entry)}"${entry === selected ? ' selected' : ''}>${escapeText(entry)}</option>`).join('')}</select></label>`;
+  return `<label><span class="form-label d-block">${label}</span><select class="form-select" name="${name}">${entries.map(entry => `<option value="${escapeText(entry)}"${entry === selected ? ' selected' : ''}>${escapeText(entry)}</option>`).join('')}</select></label>`;
 }
 
-function submit(label) {
-  return `<button type="submit" class="btn btn-primary primary mt-1">${label}</button>`;
-}
-
-function shellHeader() {
-  return `<header class="topbar"><h1 class="app-brand h6 mb-0">${brand}</h1></header>`;
+function shellHeader(state) {
+  const discovering = state?.jobs.get('discovery') === 'STARTED';
+  const busy = discovering || state?.jobs.get('scanning') === 'STARTED';
+  const refresh = state?.admin && (state.config.discovery || !discovering)
+    ? iconButton('arrow-clockwise', 'Re-scan', 'refresh-library', { className: `btn btn-light ms-auto${busy ? ' spin' : ''}` })
+    : '';
+  return `<header class="topbar"><h1 class="app-brand h6 mb-0">${brand}</h1>${refresh}</header>`;
 }
 
 function objectRow(image, title, subtitle, action, { trail = '', badges = '', current = false } = {}) {
@@ -223,12 +221,13 @@ function newBadge(show) {
   return show ? '<span class="catalog-badge new-badge">NEW</span>' : '';
 }
 
-function albumBadges(state, index) {
+function albumBadges(state, index, releaseFirst = false) {
   const type = state.albumTypes.get(index) ?? albums[index].releaseType;
   const releaseBadge = Object.hasOwn(releaseLabels, type)
     ? `<span class="catalog-badge release-type-badge" data-release-type="${type}">${releaseLabels[type]}</span>`
     : '';
-  return newBadge(newAlbums.has(index)) + releaseBadge;
+  const updated = newBadge(newAlbums.has(index));
+  return releaseFirst ? releaseBadge + updated : updated + releaseBadge;
 }
 
 function playlistIcon(id) {
@@ -236,15 +235,17 @@ function playlistIcon(id) {
 }
 
 function inlinePlay(state, trackId, action) {
-  const className = 'btn btn-light btn-lg play-button';
-  if (action === 'transport' && state.route === 'now') {
-    if (state.previewState === 'loading') {
-      return `<button type="button" class="${className}" disabled><span class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></span></button>`;
+  const transport = action === 'transport';
+  const className = 'btn btn-light play-button';
+  if (transport && trackId !== null) {
+    if (state.playbackState === 'loading') {
+      return `<button type="button" class="${className} icon-button" disabled><span class="spinner-border spinner-border-sm"></span></button>`;
     }
-    if (state.previewState === 'error') return iconButton('arrow-clockwise', 'Retry playback', action, { className });
+    if (state.playbackState === 'error') return iconButton('arrow-clockwise', 'Retry playback', action, { className });
   }
-  const active = state.playing && state.current === trackId;
-  return iconButton(active ? 'pause-fill' : 'play-fill', active ? 'Pause' : 'Play', action, { className, disabled: trackId === undefined });
+  const active = transport && state.playing;
+  const disabled = transport ? trackId === null && !hasNextSong(state) : trackId === undefined;
+  return iconButton(active ? 'pause-fill' : 'play-fill', active ? 'Pause' : 'Play', action, { className, disabled });
 }
 
 function favoriteButton(state, id) {
@@ -266,7 +267,7 @@ function trackRow(state, id, index, source = '') {
   const numbered = inQueue || source === 'album';
   const artist = artists[song.artist].name;
   const album = albums[song.album];
-  const subtitle = inHistory ? `${artist} ${album.name}${album.year ? ` (${album.year})` : ''}` : artist;
+  const subtitle = inHistory ? `${artist} · ${album.name}${album.year ? ` (${album.year})` : ''}` : artist;
   const badge = topTrackBadge(song);
   const playback = inQueue ? `queue-play:${index}` : `play:${id}:${source}:${index}`;
   let position = index + 1;
@@ -275,7 +276,13 @@ function trackRow(state, id, index, source = '') {
   const playbackIndicator = isCurrent ? icon(state.playing ? 'volume-up-fill' : 'volume-off-fill') : position;
   const ordinal = numbered || inHistory ? `<span class="ordinal${inHistory ? ' history-age' : ''}">${playbackIndicator}</span>` : '';
   const image = numbered ? '' : albumArt(song.album);
-  return `<div class="track-row${isCurrent ? ' current' : ''}${isSelected ? ' selected' : ''}"><button class="btn row-main" type="button" data-action="${playback}"${inQueue && isCurrent ? ' aria-current="true"' : ''}>${ordinal}${image}<span class="row-body"><strong>${escapeText(song.title)}</strong><small>${escapeText(subtitle)}${badge}</small></span></button>${favoriteButton(state, id)}<span class="row-tail">${time(song.duration)}</span>${iconButton('three-dots-vertical', `Actions for ${song.title}`, `sheet:track:${id}:${source}:${index}`, { className: 'btn border-0 bg-transparent' })}</div>`;
+  return `<div class="track-row${isCurrent ? ' current' : ''}${isSelected ? ' selected' : ''}">
+    <button class="btn row-main stretched-link" type="button" data-action="${playback}">${ordinal}${image}
+      <span class="row-body"><strong>${escapeText(song.title)}</strong><small class="d-flex align-items-center gap-1"><span class="text-truncate">${escapeText(subtitle)}</span>${badge}</small></span>
+    </button>
+    ${favoriteButton(state, id)}<span class="row-tail">${time(song.duration)}</span>
+    ${iconButton('three-dots-vertical', `Actions for ${song.title}`, `sheet:track:${id}:${source}:${index}`, { className: 'btn border-0 bg-transparent' })}
+  </div>`;
 }
 
 function artistCountry(state, index) {
@@ -299,7 +306,7 @@ function catalogPlaybackIndicator(state) {
 function artistRow(state, index) {
   const artist = artists[index];
   const current = tracks[state.current]?.artist === index;
-  return objectRow(artistArt(index), artist.name, labelList([artist.genres[0], artistCountry(state, index)]), `go:artist:${index}`, {
+  return objectRow(artistArt(index), artist.name, labelList([...artist.genres, artistCountry(state, index)]), `go:artist:${index}`, {
     badges: newBadge(newArtists.has(index)), current, trail: current ? catalogPlaybackIndicator(state) : '',
   });
 }
@@ -335,26 +342,27 @@ function artistFilterLabel(state, filter = state.artistFilter) {
 
 function artistFilterSheet(state, panelId) {
   const fieldId = `${panelId}-artist-filter`;
-  return `<form data-form="filters">
-    <div class="field">
-      <label class="form-label small text-body-secondary" for="${fieldId}">Filter</label>
+  return `<div class="mb-3">
+      <label class="form-label" for="${fieldId}">Filter</label>
       <div class="artist-filter-controls">
-        <button id="${fieldId}" type="button" class="btn btn-sm btn-light artist-filter-trigger" data-action="sheet:artist-filter-picker">
-          ${icon('search')}<span class="text-truncate">${escapeText(artistFilterLabel(state, state.artistFilterDraft))}</span>
+        <button id="${fieldId}" type="button" class="btn btn-light artist-filter-trigger" data-action="sheet:artist-filter-picker">
+          ${icon('search')}<span class="text-truncate">${escapeText(artistFilterLabel(state))}</span>
         </button>
-        <button type="button" class="btn btn-sm btn-light" data-action="reset-artist-filter">Reset</button>
+        <button type="button" class="btn btn-light" data-action="reset-artist-filter">Reset</button>
       </div>
     </div>
-    ${selectField('Sort by', 'order', Object.values(sortTitles), state.artistSortDraft)}
-    <div class="form-actions"><button type="submit" class="btn btn-primary primary">Apply</button></div>
-  </form>`;
+    <label class="d-block"><span class="form-label d-block">Sort by</span>
+      <select class="form-select" name="order">
+        <option value="name">Sort by name</option>
+        <option value="recent"${state.artistSort === 'recent' ? ' selected' : ''}>Sort by update</option>
+      </select>
+    </label>`;
 }
 
-function artistFilterPicker(state, panelId) {
-  const searchId = `${panelId}-filter-search`;
+function artistFilterPicker(state) {
   const option = (value, count) => {
     const label = escapeText(artistFilterLabel(state, value));
-    return `<button type="button" class="artist-filter-option${value === state.artistFilterDraft ? ' selected' : ''}"
+    return `<button type="button" class="artist-filter-option${value === state.artistFilter ? ' selected' : ''}"
                     data-action="artist-filter:${escapeText(encodeURIComponent(value))}" data-filter-label="${label}">
       <span class="artist-filter-name">${label}</span><span class="row-tail">${count}</span>
     </button>`;
@@ -369,23 +377,22 @@ function artistFilterPicker(state, panelId) {
     option(`country:${country}`, artistCountries.filter(value => value === country).length));
   const unknownCountryCount = artistCountries.filter(country => !country).length;
   if (countryOptions.length && unknownCountryCount) countryOptions.push(option('country:', unknownCountryCount));
-  return `<div class="artist-filter-picker">
+  return `<fieldset class="artist-filter-picker">
     <div class="artist-filter-controls">
       <div class="artist-filter-search position-relative">
-        <label class="visually-hidden" for="${searchId}">Search filters</label>
-        <input id="${searchId}" class="form-control control" type="text" inputmode="search" autocomplete="off" autocapitalize="off"
+        <input name="filterSearch" class="form-control px-5" type="search" autocomplete="off"
                placeholder="Search filters" data-field="filter-search">
         <span class="artist-filter-search-icon pe-none">${icon('search')}</span>
         <button type="button" class="btn artist-filter-clear" title="Clear filter search" hidden>${icon('x-lg')}</button>
       </div>
-      <button type="button" class="btn btn-sm btn-light" data-action="reset-artist-filter">Reset</button>
+      <button type="button" class="btn btn-light" data-action="reset-artist-filter">Reset</button>
     </div>
     <div class="artist-filter-results">
       ${group('', [option('all', artists.length), option('updated', newArtists.size)])}
       ${genres.length ? group('Genres', genres) : ''}${countryOptions.length ? group('Countries', countryOptions) : ''}
-      <p class="quiet text-center small mb-0" data-filter-empty hidden>No matching filters.</p>
+      <p class="text-body-secondary text-center small mt-3 mb-0" data-filter-empty hidden>No results found.</p>
     </div>
-  </div>`;
+  </fieldset>`;
 }
 
 function updateArtistFilterResults(input) {
@@ -406,7 +413,7 @@ function updateArtistFilterResults(input) {
 
 function removableArtistChip(label, action, title) {
   return `<button type="button" class="btn btn-light active active-filter d-inline-flex align-items-center gap-1 mw-100"
-                  title="${title}" data-action="${action}"><span class="text-truncate">${escapeText(label)}</span>${icon('x-lg')}</button>`;
+                  title="${title}" data-action="${action}"><span class="text-truncate">${escapeText(label)}</span>${icon('x')}</button>`;
 }
 
 function libraryScreen(state) {
@@ -428,7 +435,7 @@ function libraryScreen(state) {
   } else if (playlistTab) {
     const playlists = ['liked', ...Object.keys(state.playlists)];
     counter = countOf(playlists.length, 'playlist');
-    action = iconButton('plus', 'Create Playlist', 'go:playlist-edit:new');
+    action = iconButton('plus-lg', 'Create Playlist', 'sheet:playlist-edit:new');
     content = `<div class="list-group">${playlists.map(id => playlistRow(state, id)).join('')}</div>`;
   } else {
     const { songs, totalCount } = state.history;
@@ -437,7 +444,7 @@ function libraryScreen(state) {
     content = historyList(state);
   }
   return `<div class="main-screen-header">
-    ${shellHeader()}
+    ${shellHeader(state)}
     <div class="intro">
       <div class="library-tabs" role="group" aria-label="Library sections">
         ${chip('Artists', 'lib:artists', artistsTab, 'library-tab')}
@@ -513,19 +520,6 @@ function mountArtistList(state, view) {
     });
   }
 
-  rows.addEventListener('keydown', event => {
-    if (event.key !== 'Tab') return;
-    const edge = event.shiftKey ? rows.firstElementChild : rows.lastElementChild;
-    const next = event.shiftKey ? start - 1 : end;
-    if (event.target !== edge || next < 0 || next >= ids.length) return;
-
-    event.preventDefault();
-    const offset = listOffset() + next * rowHeight;
-    view.scrollTop += offset < 0 ? offset : Math.max(0, offset + rowHeight - view.clientHeight);
-    renderRange();
-    rows.children[next - start]?.focus({ preventScroll: true });
-  });
-
   const observer = new ResizeObserver(scheduleRender);
   observer.observe(view);
   view.addEventListener('scroll', scheduleRender, { passive: true });
@@ -574,8 +568,11 @@ function searchResults(state) {
 
 function searchScreen(state) {
   return `<div class="main-screen-header">
-    ${shellHeader()}
-    <div class="search-box position-relative"><input class="form-control control pe-5" type="search" aria-label="Search" placeholder="Search" data-field="query" value="${escapeText(state.query)}"><span class="search-icon position-absolute top-50 end-0 translate-middle-y me-3 pe-none">${icon('search')}</span></div>
+    <div class="search-box position-relative">
+      <input class="form-control pe-5" type="search" autocomplete="off" placeholder="Search" data-field="query" value="${escapeText(state.query)}">
+      <span class="search-icon position-absolute top-50 end-0 translate-middle-y me-3 pe-none">${icon('search')}</span>
+      <button class="btn clear-search position-absolute top-50 end-0 translate-middle-y" type="button" title="Clear search" data-action="clear-search">${icon('x-lg')}</button>
+    </div>
   </div>
   <div class="search-results">${searchResults(state)}</div>`;
 }
@@ -595,14 +592,15 @@ function artistLikesStatistics({ favoriteCount, topTrackCount }, name) {
 
 function artistScreen(state, id) {
   const artist = artists[id];
-  const header = topbar(artist?.name ?? 'Artist');
   const status = requestState(state);
+  const actions = status ? '' : iconButton('three-dots-vertical', 'Artist actions', `sheet:artist:${id}`);
+  const header = topbar(artist?.name ?? 'Artist', actions);
   if (status) return `${header}${status}`;
   const albumIds = sortedAlbums(artist, state.albumSort);
   const songs = albumIds.flatMap(albumTracks);
   const likes = artistLikes(state, id);
-  const likesButton = likes.songs.length ? `<button class="btn btn-light text-button artist-likes-button" type="button" data-action="go:artist-likes:${id}" aria-label="${escapeText(artistLikesStatistics(likes, artist.name))}">${icon(likes.favoriteCount ? 'star-fill' : 'fire')}<span>${likes.songs.length}</span></button>` : '';
-  const sortButton = iconButton('sort-alpha-down', 'Sort albums', 'sheet:album-sort');
+  const likesButton = likes.songs.length ? `<button class="btn btn-light artist-likes-button d-inline-flex align-items-center gap-1" type="button" data-action="go:artist-likes:${id}" title="Top Tracks">${icon(likes.favoriteCount ? 'star-fill' : 'fire')}${likes.songs.length}</button>` : '';
+  const sortButton = iconButton('sort-alpha-down', 'Sort albums', 'sheet:album-sort', { className: 'btn btn-light me-auto' });
   const country = artistCountry(state, id);
   const flag = countryFlag(country);
   const countryLabel = flag ? `<button class="btn btn-link p-0 border-0 artist-country" type="button" data-action="filter-artists:country:${encodeURIComponent(country)}">${flag}${escapeText(country)}</button>` : country ? `<span>${escapeText(country)}</span>` : '';
@@ -618,9 +616,9 @@ function artistScreen(state, id) {
     <button class="btn btn-link p-0 border-0 artist-genre text-truncate" type="button" data-action="filter-artists:genre:${encodeURIComponent(genre)}">${escapeText(label)}</button>
   </span>`).join('');
   const counts = labelList([countOf(artist.albums.length, 'album'), countOf(songs.length, 'song')]);
-  const metadata = `<div class="sub artist-origin d-flex flex-wrap align-items-center column-gap-1">${countryLabel}${genreLabels}<div class="w-100">${escapeText(counts)}</div></div>`;
+  const metadata = `<div class="sub artist-origin d-flex flex-wrap align-items-center column-gap-1 mt-1">${countryLabel}${genreLabels}<div class="w-100">${escapeText(counts)}</div></div>`;
   const image = artistArt(id);
-  const artwork = artist.avatar || artist.artwork ? `<button class="btn p-0 border-0 bg-transparent artist-art-link${artist.avatar ? ' rounded-circle' : ''}" type="button" aria-label="View artwork ${escapeText(artist.name)}" data-action="go:artwork:${id}:artist">${image}</button>` : image;
+  const artwork = artist.avatar || artist.artwork ? `<button class="btn p-0 border-0 bg-transparent artist-art-link${artist.avatar ? ' rounded-circle' : ''}" type="button" title="Artwork" data-action="go:artwork:${id}:artist">${image}</button>` : image;
   const about = state.config.discovery && artist.spotifyArtistId ? iconButton('book', 'About', `go:bio:${id}`) : '';
   const currentAlbum = tracks[state.current]?.album;
   const albumTiles = albumIds.map(index => {
@@ -635,61 +633,103 @@ function artistScreen(state, id) {
       </span>${current ? catalogPlaybackIndicator(state) : ''}</span>
     </button></li>`;
   }).join('');
-  return `${header}<div class="detail-head artist-head d-flex align-items-center gap-3">${artwork}<div class="artist-info"><div class="catalog-heading"><h2>${escapeText(artist.name)}</h2>${newBadge(newArtists.has(id))}</div>${metadata}</div></div>
-    <div class="detail-actions">${about}${likesButton}${sortButton}<span class="spacer"></span>${iconButton('three-dots-vertical', 'Artist actions', `sheet:artist:${id}`)}${inlinePlay(state, songs[0], `artist-play:${id}`)}</div>
+  return `${header}<div class="detail-head artist-head d-flex align-items-center gap-3 mb-3">${artwork}<div class="artist-info"><div class="catalog-heading"><h2>${escapeText(artist.name)}</h2>${newBadge(newArtists.has(id))}</div>${metadata}</div></div>
+    <div class="detail-actions gap-1">${about}${sortButton}${likesButton}${inlinePlay(state, songs[0], `artist-play:${id}`)}</div>
     ${albumTiles ? `<ul class="album-grid mt-3">${albumTiles}</ul>` : '<p class="quiet">No albums yet.</p>'}`;
 }
 
 function sortedAlbums(artist, order) {
   return artist.albums.slice().sort((left, right) => {
-    const a = albums[left];
-    const b = albums[right];
-    const byName = a.name.localeCompare(b.name);
-    if (order === 3) return (b.modified ?? '').localeCompare(a.modified ?? '') || byName;
+    const a = catalog.albums[left];
+    const b = catalog.albums[right];
+    const byName = artistNameCollator.compare(a.name ?? '', b.name ?? '');
+    if (order === 3) return (b.modified ?? '').localeCompare(a.modified ?? '') || -byName;
     if (order === 2) return byName;
-    if (order === 1) return (a.year ?? Infinity) - (b.year ?? Infinity) || byName;
-    return (b.year ?? -Infinity) - (a.year ?? -Infinity) || byName;
+    const byYear = (a.year ?? 0) - (b.year ?? 0) || byName;
+    return order === 1 ? byYear : -byYear;
   });
 }
 
 function albumScreen(state, id) {
   const album = albums[id];
-  const header = topbar(album?.name ?? 'Album', '', 'back', album?.year);
   const status = requestState(state);
+  const actions = status ? '' : iconButton('three-dots-vertical', `Actions for ${album.name}`, `sheet:album:${id}`);
+  const header = topbar(album?.name ?? 'Album', actions, 'back', album?.year);
   if (status) return `${header}${status}`;
   const artist = artists[album.artist];
   const ids = albumTracks(id);
   const songs = ids.map(index => tracks[index]);
-  const badges = albumBadges(state, id);
-  const year = album.year ? `<span>${escapeText(album.year)}</span>` : '';
-  const release = badges || year ? `<span class="d-inline-flex align-items-baseline gap-1">${badges}${year}</span>${year ? ' · ' : ' '}` : '';
-  const metadata = release + escapeText(songCountWithDuration(ids));
-  const artwork = `<div class="album-artwork">
-    <button type="button" class="album-art-link" aria-label="View artwork ${escapeText(album.name)}" data-action="go:artwork:${id}">${albumArt(id)}</button>
-  </div>`;
-  const discs = [...new Set(songs.map(song => song.disc ?? 1))];
+  const badges = albumBadges(state, id, true);
+  const year = album.year ? `<span>${escapeText(album.year)} ·</span>` : '';
+  const metadata = `${badges}${year}<span>${escapeText(songCountWithDuration(ids, true))}</span>`;
+  const artwork = album.artwork ? `<button type="button" class="album-art-link" title="Artwork" data-action="go:artwork:${id}">${albumArt(id)}</button>` : albumArt(id);
+  const discNumber = song => Math.max(1, song.disc ?? 1);
+  const discs = [...new Set(songs.map(discNumber))];
   const songRows = discs.map(disc => {
-    const heading = discs.length > 1 ? `<h4 class="h6 mt-3 mb-2">Disc ${disc}</h4>` : '';
-    return heading + songs.filter(song => (song.disc ?? 1) === disc).map((track, index) => trackRow(state, track.id, index, 'album')).join('');
+    const heading = discs.length > 1 || disc !== 1 ? `<h4 class="h6 mt-3 mb-2">Disc ${disc}</h4>` : '';
+    return heading + songs.filter(song => discNumber(song) === disc).map((track, index) => trackRow(state, track.id, index, 'album')).join('');
   }).join('');
   return `${header}<div class="album-header">
-    <div class="detail-head album-head">${artwork}<div class="album-info"><h2>${escapeText(album.name)}</h2><p class="sub">${metadata}</p></div></div>
-    <div class="detail-actions"><button class="btn btn-link minor artist-link px-0" type="button" data-action="go:artist:${album.artist}">${artistArt(album.artist)}<span class="text-truncate">${escapeText(artist.name)}</span></button><span class="spacer"></span>${iconButton('three-dots-vertical', 'Album actions', `sheet:album:${id}`)}${inlinePlay(state, songs[0]?.id, `album-play:${id}`)}</div>
-  </div>${section('Songs', songRows || '<p class="quiet">No songs yet.</p>')}`;
+    <div class="detail-head album-head"><div class="album-artwork">${artwork}</div><div class="album-info"><h2 class="mb-1">${escapeText(album.name)}</h2><p class="sub d-flex flex-wrap align-items-center gap-1 mt-0">${metadata}</p></div></div>
+    <div class="detail-actions gap-1 mb-3"><button class="btn artist-link px-0 me-auto" type="button" data-action="go:artist:${album.artist}">${artistArt(album.artist)}<span class="text-truncate">${escapeText(artist.name)}</span></button>${inlinePlay(state, songs[0]?.id, `album-play:${id}`)}</div>
+  </div><section class="album-tracks">${songRows || '<p class="quiet">No songs yet.</p>'}</section>`;
+}
+
+function dominantImageColor(image) {
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 24;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0, 24, 24);
+    const pixels = context.getImageData(0, 0, 24, 24).data;
+    const buckets = new Map();
+    for (let i = 0; i < pixels.length; i += 4) {
+      const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
+      const brightness = (rgb[0] + rgb[1] + rgb[2]) / 3;
+      if (brightness < 28 || brightness > 235) continue;
+      const key = rgb.map(channel => Math.floor(channel / 32)).join(',');
+      const bucket = buckets.get(key) ?? { count: 0, channels: [0, 0, 0] };
+      bucket.count++;
+      rgb.forEach((value, index) => bucket.channels[index] += value);
+      buckets.set(key, bucket);
+    }
+    const bucket = [...buckets.values()].sort((a, b) => b.count - a.count)[0];
+    if (bucket) return `rgb(${bucket.channels.map(value => value / bucket.count).join(',')})`;
+  } catch {
+    // Browsers may block canvas pixel access when the mockup is opened via file://.
+  }
 }
 
 function nowScreen(state) {
   const song = tracks[state.current];
-  if (!song) return `${topbar('Now Playing', '', 'close-now')}<h2>${appTitle}</h2>`;
-  const artist = artists[song.artist];
-  return `${topbar('Now Playing', iconButton('three-dots-vertical', 'Song actions', `sheet:track:${song.id}:now:0`), 'close-now')}
+  const album = song && albums[song.album];
+  const error = state.playbackState === 'error' ? `${icon('exclamation-triangle-fill')} Playback failed` : '';
+  const content = song ? `
+    <button class="now-art" type="button" data-action="go-song:${song.id}">${albumArt(song.album)}</button>
+    <div class="now-controls">
+      <div class="now-title">
+        ${favoriteButton(state, song.id)}
+        <button class="btn p-0 border-0" type="button" data-action="go-song:${song.id}">
+          <span class="d-block h2 text-body text-truncate mb-1">${escapeText(song.title)}</span>
+          <span class="d-flex align-items-center justify-content-center gap-1 text-body-secondary">
+            <span class="text-truncate">${escapeText(artists[song.artist].name)} · ${escapeText(album.name)}${album.year ? ` (${escapeText(album.year)})` : ''}</span>${topTrackBadge(song)}
+          </span>
+        </button>
+      </div>
+      <label class="seek">
+        <input class="form-range"${state.playbackState === 'ready' ? '' : ' disabled'} type="range" min="0" max="${song.duration}" step="${song.duration / 1000 || 1}" value="${state.progress}" style="--seek-progress: ${progressFraction(state.progress, song.duration)}" data-field="seek">
+        <span class="time"><span class="elapsed">${time(state.progress)}</span><span class="playback-error text-truncate">${error}</span><span>${time(song.duration)}</span></span>
+      </label>
+    </div>` : `<p class="now-empty text-body-secondary">${emptyQueueMessage}</p>`;
+  return `<header class="now-header"><button class="btn" type="button" data-action="close-now">${icon('chevron-down')}Now Playing</button></header>
     <div class="now">
-      <button class="now-art" type="button" aria-label="View artwork" data-action="go:artwork:${song.album}">${albumArt(song.album)}</button>
-      <div class="now-controls">
-        <div class="now-title"><div class="spacer"><h2><button class="btn btn-link border-0 p-0 text-start" type="button" data-action="go-song:${song.id}">${escapeText(song.title)}</button></h2><p class="sub">${escapeText(artist.name)} · ${escapeText(albums[song.album].name)}</p></div>${favoriteButton(state, song.id)}</div>
-        ${state.previewState === 'error' ? requestState(state) : ''}
-        <label class="seek"><input class="form-range"${state.previewState === 'ready' ? '' : ' disabled'} type="range" min="0" max="${song.duration}" value="${state.progress}" style="--seek-progress: ${progressFraction(state.progress, song.duration)}" data-field="seek" aria-label="Playback position"><span class="time"><span class="elapsed">${time(state.progress)}</span><span>${time(song.duration)}</span></span></label>
-        <div class="transport">${iconButton(modes[state.mode][0], `Mode: ${modes[state.mode][1]}`, 'sheet:modes')}${iconButton('skip-backward-fill', 'Previous song', 'previous', { className: 'btn btn-light' })}${inlinePlay(state, state.current, 'transport')}${iconButton('skip-forward-fill', 'Next song', 'next', { className: 'btn btn-light', disabled: !hasNextSong(state) })}${iconButton('list-ol', 'Queue', 'go:queue')}</div>
+      ${content}
+      <div class="transport">
+        ${iconButton(modes[state.mode][0], 'Playback mode', 'sheet:modes', { className: 'btn btn-light' })}
+        ${iconButton('skip-backward-fill', 'Previous song', 'previous', { className: 'btn btn-light', disabled: !song })}
+        ${inlinePlay(state, state.current, 'transport')}
+        ${iconButton('skip-forward-fill', 'Next song', 'next', { className: 'btn btn-light', disabled: !hasNextSong(state) })}
+        ${song ? iconButton('three-dots-vertical', `Actions for ${song.title}`, `sheet:track:${song.id}:now:0`, { className: 'btn' }) : ''}
       </div>
     </div>`;
 }
@@ -697,15 +737,12 @@ function nowScreen(state) {
 function queueScreen(state) {
   const status = requestState(state);
   const rows = state.queue.map((id, index) => `<li>${trackRow(state, id, index, 'queue')}</li>`).join('');
-  const summary = status || !state.queue.length ? '' : songCountWithDuration(state.queue, true);
-  const statistics = state.queue.length
-    ? `<p class="small text-body-secondary text-truncate mb-0"${summary ? ` title="${escapeText(summary)}"` : ''}>${summary || '&nbsp;'}</p>`
-    : '';
-  return `<div class="main-screen-header">
-    ${shellHeader()}
-    <div class="intro queue-header"><div class="queue-heading"><h2 class="h5 mb-0">Playback Queue</h2>${statistics}</div>${iconButton(modes[state.mode][0], 'Playback mode', 'sheet:modes')}</div>
-  </div>
-  ${status || (rows ? `<ol class="queue-list reorderable-track-list" role="list" aria-label="Playback queue">${rows}</ol>` : '<p class="quiet">Your playback queue is currently empty.</p>')}`;
+  const summary = !status && state.queue.length ? songCountWithDuration(state.queue, true) : '';
+  return `<header class="intro queue-header">
+    <div class="queue-heading"><h2 class="h5 mb-0">Playback Queue</h2>${summary ? `<p class="small text-body-secondary text-truncate mb-0" title="${summary}">${summary}</p>` : ''}</div>
+    ${iconButton(modes[state.mode][0], 'Playback mode', 'sheet:modes', { className: 'btn btn-light' })}
+  </header>
+  ${status || (rows ? `<ol class="queue-list reorderable-track-list">${rows}</ol>` : `<p class="quiet">${emptyQueueMessage}</p>`)}`;
 }
 
 function mountTrackReorder(list, move) {
@@ -793,25 +830,114 @@ function playlistScreen(state, id) {
   const name = liked ? 'Favorites' : escapeText(state.playlists[id]?.name ?? 'Playlist');
   const songs = playlistSongs(state, id);
   const shown = songs.map((trackId, index) => ({ trackId, index })).filter(({ trackId }) => !state.playlistGenre || trackGenre(trackId) === state.playlistGenre);
-  const statistics = songs.length ? `<p class="sub">${songCountWithDuration(songs, true)}</p>` : '';
+  const statistics = songs.length ? `<p class="small text-body-secondary">${songCountWithDuration(songs, true)}</p>` : '';
   const emptyLabel = songs.length ? 'No matching songs found.' : 'Playlist is empty.';
   const actions = liked ? '' : iconButton('three-dots-vertical', 'Playlist actions', `sheet:playlist:${id}`);
+  const title = liked ? name : `<button type="button" class="btn border-0 p-0 playlist-name" title="Edit Playlist" data-action="sheet:playlist-edit:${id}">${name}</button>`;
   const rows = shown.map(({ trackId, index }) => `<li>${trackRow(state, trackId, index, `playlist-${id}`)}</li>`).join('');
-  return `${topbar('Playlist')}<div class="detail-head playlist-head d-flex align-items-center gap-3">${playlistIcon(id)}<div><h2>${name}</h2>${statistics}</div></div>
-    <div class="detail-actions">${chip(state.playlistGenre || 'All Genres', `sheet:playlist-genres:${id}`, Boolean(state.playlistGenre))}<span class="spacer"></span>${actions}${iconButton('play-fill', 'Play playlist', `playlist-play:${id}`, { className: 'btn btn-light btn-lg play-button', disabled: !shown.length })}</div>
-    ${section('Songs', rows ? `<ul class="list-unstyled mb-0${state.playlistGenre ? '' : ' reorderable-track-list'}" role="list">${rows}</ul>` : `<p class="quiet">${emptyLabel}</p>`)}`;
+  return `${topbar('Playlist', actions)}
+    <div class="playlist-head d-flex align-items-center gap-3 mb-3">${playlistIcon(id)}<div><h2 class="mb-1">${title}</h2>${statistics}</div></div>
+    <div class="d-flex align-items-center gap-1 mb-3">
+      ${chip(state.playlistGenre || 'All Genres', `sheet:playlist-genres:${id}`, Boolean(state.playlistGenre), 'btn-light playlist-genre text-truncate me-auto')}
+      ${inlinePlay(state, shown[0]?.trackId, `playlist-play:${id}`)}
+    </div>
+    ${rows ? `<ul class="list-unstyled mb-0${state.playlistGenre ? '' : ' reorderable-track-list'}">${rows}</ul>` : `<p class="quiet">${emptyLabel}</p>`}`;
+}
+
+function playlistEditor(state, id) {
+  const playlist = state.playlists[id];
+  const loading = state.previewState === 'loading';
+  const date = (label, value) => `<dt class="form-label small fw-normal text-body-secondary mt-3">${label}</dt><dd class="mb-0">${value}</dd>`;
+  const dates = playlist ? `<dl class="mb-0">${date('Created:', playlist.created)}${playlist.updated ? date('Updated:', playlist.updated) : ''}</dl>` : '';
+  return [playlist ? 'Edit Playlist' : 'Create Playlist', `<form data-form="playlist:${id}" class="playlist-editor">
+    <label class="d-block"><span class="form-label small text-body-secondary d-block">Title:</span>
+      <input class="form-control" name="name" value="${escapeText(playlist?.name ?? '')}"${loading ? ' disabled' : ''}>
+      <span class="invalid-feedback">must not be blank</span>
+    </label>
+    ${dates}
+    <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mt-3">
+      <div class="small me-auto">${requestState(state)}</div>
+      <button type="button" class="btn btn-light" data-action="dismiss">Cancel</button>
+      <button type="submit" class="btn btn-primary"${loading ? ' disabled' : ''}>Save</button>
+    </div>
+  </form>`];
 }
 
 function profileScreen(state) {
+  const links = Object.entries(dashboardScreens)
+    .filter(([route]) => route !== 'discovery' || state.config.discovery)
+    .map(([route, [glyph, label]]) => {
+      const symbol = state.jobs.get(route) === 'STARTED' ? '<span class="spinner-border spinner-border-sm text-body-secondary"></span>' : icon(glyph);
+      return `<button class="list-group-item list-group-item-action menu-row" type="button" data-action="go:${route}">${symbol}${label}</button>`;
+    }).join('');
+  return `${shellHeader()}<h2 class="h6 mb-2">${escapeText(state.profileName)}</h2>
+    <div class="list-group">
+      ${menuRow('person-lines-fill', 'Profile', 'go:profile-edit')}
+      ${menuRow(state.theme === 'dark' ? 'moon-stars-fill' : 'sun-fill', 'Theme', 'theme')}
+      ${menuRow('box-arrow-right', 'Logout', 'go:login')}
+    </div>
+    ${state.admin ? `<h3 class="h6 mt-4 mb-2">System</h3><div class="list-group">${links}</div>` : ''}`;
+}
+
+function folderRows(folders) {
+  return folders.map((path, index) => `<div class="input-group flex-nowrap">
+    <input class="form-control rounded" name="folder" value="${escapeText(path)}" placeholder="Enter full folder path" autocapitalize="off" spellcheck="false">
+    <button class="btn btn-light" type="button" title="Add library folder" data-action="add-folder"${folders.length >= 5 ? ' disabled' : ''}>${icon('plus-lg')}</button>
+    <button class="btn btn-light" type="button" title="Remove library folder" data-action="remove-folder:${index}"${folders.length <= 1 ? ' disabled' : ''}>${icon('dash-lg')}</button>
+  </div>`).join('');
+}
+
+function folderFields(folders) {
+  return `<div class="mb-3"><span class="form-label d-block">Library Folders:</span>
+    <fieldset class="folder-fields" name="folders">${folderRows(folders)}</fieldset></div>`;
+}
+
+function editorActions(disabled = false) {
+  return `<div class="d-flex justify-content-end align-items-center gap-2">
+    <button class="btn btn-outline-dark" type="button" data-action="back">Cancel</button>
+    <button class="btn btn-primary" type="submit"${disabled ? ' disabled' : ''}>Save</button>
+  </div>`;
+}
+
+function systemSettings(state) {
+  const config = state.config;
+  return requestState(state) || `<form class="system-form" data-form="settings">
+    <div class="mb-3"><div class="form-label">Updated:</div>${config.updated}</div>
+    ${folderFields(config.folders)}
+    <label class="form-check mb-3"><input class="form-check-input" type="checkbox" name="discovery"${config.discovery ? ' checked' : ''}>Discovery Enabled</label>
+    <fieldset name="llm"${config.discovery ? '' : ' disabled'}>
+      ${field('LLM URL', 'text', 'url', config.url, { placeholder: 'e.g. https://api.openai.com/v1' })}
+      ${field('LLM Model', 'text', 'model', config.model, { placeholder: 'Enter model ID' })}
+      ${field('LLM API Key', 'password', 'key', config.key, { placeholder: 'Leave empty if not required' })}
+    </fieldset>
+    ${editorActions()}
+  </form>`;
+}
+
+function systemPagination(state, page = 1, total = 1) {
   const status = requestState(state);
-  const header = `<div class="main-screen-header">${shellHeader()}</div>`;
-  if (status) return `${header}${status}`;
-  const theme = state.theme === 'dark' ? menuRow('moon-stars-fill', 'Theme', 'theme', 'Dark') : menuRow('sun-fill', 'Theme', 'theme', 'Light');
-  return `${header}<h2 class="h5">${escapeText(state.profileName)}</h2>
-    <div class="row-group">${menuRow('person-lines-fill', 'Profile', 'go:profile-edit')}${theme}${menuRow('box-arrow-right', 'Logout', 'go:login')}</div>
-    ${state.admin ? `<section class="section"><div class="section-head"><h3 class="h6">System</h3></div>
-      <div class="list-group mt-3">${Object.entries(dashboardScreens).filter(([route]) => route !== 'discovery' || state.config.discovery).map(([route, [glyph, label]]) => menuRow(glyph, label, `go:${route}`)).join('')}</div>
-    </section>` : ''}`;
+  return `<div class="d-flex flex-shrink-0 align-items-center justify-content-between gap-2">
+    ${iconButton('chevron-left', 'Previous', 'users-page:' + (page - 1), { className: 'btn btn-outline-dark', disabled: !!status || page === 1 })}
+    ${status || (total ? `<span class="small">Page ${page} of ${total}</span>` : '')}
+    ${iconButton('chevron-right', 'Next', 'users-page:' + (page + 1), { className: 'btn btn-outline-dark', disabled: !!status || page >= total })}
+  </div>`;
+}
+
+function userList(state) {
+  const admin = { name: state.profileName, email: state.profileEmail, role: 'Admin' };
+  const users = Object.entries({ admin, ...state.users });
+  const start = (state.userPage - 1) * 5;
+  const rows = state.previewState !== 'ready' ? '' : users.slice(start, start + 5).map(([id, user]) =>
+    `<div class="d-flex align-items-center">
+      <button type="button" class="list-group-item list-group-item-action menu-row" data-action="go:user-edit:${id}">
+        ${icon('person')}
+        <span class="user-details"><span class="d-block text-truncate">${escapeText(user.name)}</span><small class="d-block text-truncate text-body-secondary">${escapeText(user.email)}</small></span>
+        <span class="ms-auto text-body-secondary${user.role === 'Admin' ? ' fw-bold' : ''}">${user.role}</span>
+      </button>
+      ${iconButton('trash', 'Delete', 'user-delete:' + id, { className: 'btn btn-light border-0 user-delete', disabled: id === 'admin' })}
+    </div>`).join('');
+  return `<div class="list-group mb-3">${menuRow('plus', 'Create User', 'go:user-edit:new')}${rows}</div>
+    ${systemPagination(state, state.userPage, Math.ceil(users.length / 5))}`;
 }
 
 function systemStatus(status) {
@@ -821,87 +947,124 @@ function systemStatus(status) {
 function systemJob(state, screen, index) {
   const job = systemJobs[screen][index];
   const status = index === 0 ? state.jobs.get(screen) ?? job.status : job.status;
-  const label = screen === 'scanning' ? 'Scan job' : 'Full discovery job';
+  const target = screen === 'discovery' && index === 0 ? state.discoveryTarget : undefined;
+  const label = screen === 'scanning' ? 'Scan job' : target ? (target.type === 'ARTIST' ? 'Artist discovery' : 'Album discovery') : 'Full discovery job';
   const message = {
-    STARTED: `${label} started.`, FAILED: `${label} failed.`, INTERRUPTED: `${label} has been interrupted.`,
+    STARTED: `${label} started.`, COMPLETE: `${label} completed.`, FAILED: `${label} failed.`, INTERRUPTED: `${label} has been interrupted.`,
   };
-  return { ...job, status, message: status === job.status ? job.message : message[status] };
+  return { ...job, ...target, status, message: !target && status === job.status ? job.message : message[status] };
 }
 
 function systemJobList(state, screen) {
   const discovery = screen === 'discovery';
   const running = state.jobs.get(screen) === 'STARTED';
-  const progress = running ? discovery ? 'planning...' : 'searching song files...' : 'inactive';
-  const rows = systemJobs[screen].map((_, index) => {
+  const progress = !running ? 'inactive' : !discovery ? 'searching song files...' : state.discoveryTarget ? 'processing...' : 'planning...';
+  const jobs = state.previewState === 'ready' ? systemJobs[screen] : [];
+  const rows = jobs.map((_, index) => {
     const job = systemJob(state, screen, index);
-    const details = iconButton('file-text', 'Details', `go:admin-details:${screen}:${index}`, { className: 'btn btn-light d-inline-flex align-items-center justify-content-center border-0 p-0 job-details', disabled: !discovery && !['COMPLETE', 'FAILED'].includes(job.status) });
-    return `<tr><td><div class="small text-body-secondary">${job.start}</div><div class="d-flex flex-wrap gap-2">${job.type ? `<span data-job-type="${job.type}">${job.type}</span>` : ''}${systemStatus(job.status)}</div><div>${job.message}</div></td><td class="details-cell">${details}</td></tr>`;
+    const details = iconButton('file-text', 'Details', `go:admin-details:${screen}:${index}`, { className: 'btn btn-light border-0 job-details', disabled: !discovery && !['COMPLETE', 'FAILED'].includes(job.status) });
+    return `<tr><td><div class="small text-body-secondary">${job.start}</div><div class="d-flex gap-2">${job.type ? `<span data-job-type="${job.type}">${job.type}</span>` : ''}${systemStatus(job.status)}</div><div class="text-truncate">${job.message}</div></td><td class="details-cell">${details}</td></tr>`;
   }).join('');
   return `<dl class="job-progress">
-      <dt>Status:</dt><dd>${progress}</dd>
-      <dt>Progress:</dt><dd><div class="progress" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"${running ? '' : ' aria-valuenow="0"'}><div class="progress-bar${running ? ' progress-bar-striped progress-bar-animated w-100' : ''}"></div></div></dd>
+      <dt>Status:</dt><dd class="text-truncate">${progress}</dd>
+      <dt>Progress:</dt><dd><div class="progress"><div class="progress-bar${running ? ' progress-bar-striped progress-bar-animated w-100' : ''}"></div></div></dd>
     </dl>
-    <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
-      <button class="btn btn-primary" type="button" data-action="job:${screen}"${running ? ' disabled' : ''}>${discovery ? 'Full Discovery' : 'Re-Scan'}</button>
+    <div class="job-actions d-flex justify-content-between gap-2 mb-3">
+      ${!discovery || state.config.discovery ? `<button class="btn btn-primary" type="button" data-action="job:${screen}"${running ? ' disabled' : ''}>${discovery ? 'Full Discovery' : 'Re-Scan'}</button>` : ''}
       ${discovery ? '<button class="btn btn-outline-dark" type="button" data-action="go:admin-tasks">All Tasks</button>' : ''}
     </div>
-    ${requestState(state) || `<table class="table table-striped align-middle border small system-records" aria-label="${discovery ? 'Discovery Jobs' : 'Scan Jobs'}"><tbody>${rows}</tbody></table>`}`;
+    <table class="table table-striped align-middle border small system-records system-jobs"><tbody>
+      ${rows}${'<tr><td>&nbsp;</td><td class="details-cell">&nbsp;</td></tr>'.repeat(5 - jobs.length)}
+    </tbody></table>
+    ${systemPagination(state)}`;
 }
 
-function systemLogRows(level) {
-  return logRecords.filter(([, entryLevel]) => logLevels.indexOf(entryLevel) >= logLevels.indexOf(level))
-    .map(([date, entryLevel, message]) => `<tr><td><div class="d-flex flex-wrap align-items-baseline gap-2"><span class="small text-body-secondary">${date}</span>${systemStatus(entryLevel)}</div><div>${message}</div></td></tr>`).join('');
+function systemLogEntry(index, preview = false) {
+  const [date, level, message] = logRecords[index];
+  return `<div class="d-flex flex-wrap gap-2 small"><span class="text-body-secondary">${date}</span>${systemStatus(level)}</div>
+    <div class="${preview ? 'text-truncate' : 'text-break'}">${escapeText(message)}</div>`;
+}
+
+function systemLog(state) {
+  const levels = logLevels.map(level => `<button class="dropdown-item${level === state.logLevel ? ' fw-bold' : ''}" type="button" data-action="log-level:${level}">${level}</button>`).join('');
+  const filter = `<div class="dropdown"><button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">${state.logLevel}</button>
+    <div class="dropdown-menu dropdown-menu-end">${levels}</div></div>`;
+  const rows = state.previewState !== 'ready' ? '' : logRecords.map(([, level], index) => logLevels.indexOf(level) < logLevels.indexOf(state.logLevel) ? '' :
+    `<tr><td>${systemLogEntry(index, true)}</td><td class="details-cell">
+      ${iconButton('file-text', 'Log Message', 'sheet:log:' + index, { className: 'btn btn-light border-0 job-details' })}
+    </td></tr>`).join('');
+  return `${topbar('Log', filter)}<div class="system-content system-list">
+    <div class="system-table-scroll border"><table class="table table-borderless align-middle small system-records system-log mb-0"><tbody>${rows}</tbody></table></div>
+    ${systemPagination(state)}</div>`;
 }
 
 function adminScreen(state, screen) {
-  const [glyph, title] = dashboardScreens[screen];
-  let body = '';
-  if (screen === 'scanning' || screen === 'discovery') body = systemJobList(state, screen);
-  if (screen === 'log') {
-    const options = logLevels.map(level => `<option${level === state.logLevel ? ' selected' : ''}>${level}</option>`).join('');
-    body = `<select class="form-select control w-auto mb-3" aria-label="Minimum log level" data-field="log-level">${options}</select>
-      ${requestState(state) || `<table class="table table-striped border small system-records system-log" aria-label="Log"><tbody>${systemLogRows(state.logLevel)}</tbody></table>`}`;
-  }
-  if (screen === 'users') {
-    const users = Object.entries(state.users).map(([id, user]) => menuRow('person', user.name, `go:user-edit:${id}`, user.role)).join('');
-    const status = requestState(state);
-    body = `<div class="row-group">${menuRow('plus', 'Create User', 'go:user-edit:new')}${status || menuRow('person', state.profileName, 'go:user-edit:admin', 'Admin') + users}</div>`;
-  }
-  if (screen === 'settings') {
-    const config = state.config;
-    body = `<form data-form="settings">${field('Library Folders', 'text', 'folder', config.folder)}<label class="form-check"><input class="form-check-input" type="checkbox" name="discovery"${config.discovery ? ' checked' : ''}> <span class="form-check-label">Discovery Enabled</span></label>${field('LLM URL', 'url', 'url', config.url)}${field('LLM Model', 'text', 'model', config.model)}${field('LLM API Key', 'password', 'key', config.key)}${submit('Save')}</form>`;
-  }
-  return `${topbar('System')}<div class="system-content"><h2 class="h5 d-flex align-items-center gap-2 mb-3">${icon(glyph)}${title}</h2>${body}</div>`;
+  if (screen === 'log') return systemLog(state);
+  const title = dashboardScreens[screen][1];
+  const body = screen === 'users' ? userList(state) : screen === 'settings' ? systemSettings(state) : systemJobList(state, screen);
+  return `${topbar(title)}<div class="system-content">${body}</div>`;
 }
 
 function adminJobDetails(state, screen, index) {
   const job = systemJob(state, screen, index);
   const discovery = screen === 'discovery';
-  return `${topbar(dashboardScreens[screen][1])}<div class="system-content"><h2 class="h5 mb-3">${discovery ? 'Discovery Job' : 'Scan Job'}</h2>
-    ${requestState(state) || `<dl class="job-progress">
-      <dt>Created:</dt><dd>${job.start}</dd>
-      ${job.status === 'STARTED' ? '' : `<dt>Updated:</dt><dd>${job.end}</dd>`}
-      ${job.type ? `<dt>Type:</dt><dd data-job-type="${job.type}">${job.type}</dd>` : ''}
-      <dt>Status:</dt><dd>${systemStatus(job.status)}</dd>
-      <dt>Log message:</dt><dd>${job.message}</dd>
-    </dl>
-    ${discovery ? `<div class="d-flex align-items-center gap-2"><strong>Tasks:</strong><span>${discoveryTasks.filter(task => task.job === index).length}</span><button type="button" class="btn btn-outline-dark" data-action="go:admin-tasks:${index}">Details</button></div>` : ''}`}
-    </div>`;
+  const header = topbar(discovery ? 'Discovery Job' : 'Scan Job');
+  if (state.previewState !== 'ready') return header + requestState(state);
+  const level = job.status === 'FAILED' ? 'ERROR' : ['MODERATE', 'INTERRUPTED'].includes(job.status) ? 'WARN' : 'INFO';
+  const tasks = discoveryTasks.filter(task => belongsToJob(state, task, index));
+  const target = job.type === 'FULL' ? 'Full library' : discoveryTarget(job);
+  const counts = [countOf(artists.length, 'artist'), countOf(albums.length, 'album'), countOf(tracks.length, 'song'),
+    countOf(new Set(albums.map(album => album.artwork).filter(Boolean)).size, 'artwork'), countOf(artistGenres.length, 'genre')];
+  return `${header}<dl class="system-content job-info${discovery ? ' discovery-info' : ''}">
+    <dt>Created:</dt><dd>${job.start}</dd>
+    ${job.status === 'STARTED' ? '' : `<dt>Updated:</dt><dd>${job.end}</dd>`}
+    ${job.type ? `<dt>Type:</dt><dd data-job-type="${job.type}">${job.type}</dd>` : ''}
+    <dt>Status:</dt><dd>${systemStatus(job.status)}</dd>
+    ${discovery ? `<dt>Tasks:</dt><dd>${tasks.length}<button type="button" class="btn btn-outline-dark ms-2" data-action="go:admin-tasks:${index}">Details</button></dd>
+      <dt>Target:</dt><dd>${target}</dd>` : `<dt>Target folders:</dt><dd>${state.config.folders.map(escapeText).join('<br>')}</dd>`}
+    <dt>Log message:</dt><dd><span data-status="${level}">[${level}]</span> ${job.message}</dd>
+    ${!discovery && job.status === 'COMPLETE' ? `<dt>Processed audio files:</dt><dd>${tracks.length}</dd>
+      <dt>Updates:</dt><dd>none</dd><dt>Counts:</dt><dd>${counts.join(', ')}</dd>
+      <dt>Duration:</dt><dd>${songCountWithDuration(tracks.map(track => track.id), true).split(' · ')[1]}</dd>
+      <dt>Audio files size:</dt><dd>84.2GB</dd>` : ''}
+  </dl>`;
+}
+
+function belongsToJob(state, task, index) {
+  if (task.job !== index) return false;
+  const target = index === 0 ? state.discoveryTarget : undefined;
+  if (!target) return true;
+  return target.type === 'ARTIST' ? task.artistId === target.artistId : task.albumId === target.albumId;
+}
+
+function discoveryTarget(task) {
+  if (task.artistId === undefined) return ['MUSICBRAINZ_ALBUM_DATA', 'ALBUM'].includes(task.type) ? 'Deleted album' : 'Deleted artist';
+  const album = albums[task.albumId];
+  const artistLink = `<button class="task-link" type="button" data-task-type="${task.type}" data-action="go:artist:${task.artistId}">${escapeText(artists[task.artistId].name)}</button>`;
+  if (!album) return artistLink;
+  return `${artistLink} - <button class="task-link" type="button" data-task-type="${task.type}" data-action="go:album:${task.albumId}">${escapeText(album.name)}${album.year ? ` (${album.year})` : ''}</button>`;
+}
+
+function discoveryStatus(task) {
+  const warning = task.status === 'COMPLETE' && task.result === null
+    ? `<span class="ms-2" data-status="WARN" title="No result">${icon('exclamation-triangle-fill')}</span>` : '';
+  return systemStatus(task.status) + warning;
 }
 
 function discoveryTaskRows(state) {
   const [, scope, entityId] = state.route.split(':');
   const detailScope = state.route.slice('admin-tasks'.length);
   return discoveryTasks.map((task, index) => {
-    const noResult = task.status === 'COMPLETE' && task.result === null;
     if (entityId !== undefined && task[`${scope}Id`] !== Number(entityId)) return '';
-    if (entityId === undefined && scope !== undefined && task.job !== Number(scope)) return '';
+    if (entityId === undefined && scope !== undefined && !belongsToJob(state, task, Number(scope))) return '';
     if (state.taskResult === 'Failed' && task.status !== 'FAILED') return '';
-    if (state.taskResult === 'No result' && !noResult) return '';
+    if (state.taskResult === 'No result' && (task.status !== 'COMPLETE' || task.result !== null)) return '';
     if (state.taskType !== 'All' && task.type !== state.taskType) return '';
-    const details = iconButton('file-text', 'Details', `go:admin-task:${index}${detailScope}`, { className: 'btn btn-light d-inline-flex align-items-center justify-content-center border-0 p-0 job-details' });
-    const warning = noResult ? `<span data-status="WARN" role="img" aria-label="No result" title="No result">${icon('exclamation-triangle-fill')}</span>` : '';
-    return `<tr><td><div>${escapeText(task.target)}</div><div class="small text-body-secondary">${task.date}</div><div>${systemStatus(task.status)} ${warning}</div><div class="task-type" data-task-type="${task.type}">${task.type}</div></td><td class="details-cell">${details}</td></tr>`;
+    const details = iconButton('file-text', 'Details', `go:admin-task:${index}${detailScope}`, { className: 'btn btn-light border-0 job-details' });
+    return `<tr><td><div class="text-truncate" title="${escapeText(task.target)}">${discoveryTarget(task)}</div>
+      <div class="small text-body-secondary">${task.date} · 1s</div>
+      <div>${discoveryStatus(task)}</div><div class="text-truncate" data-task-type="${task.type}">${task.type}</div>
+    </td><td class="details-cell">${details}</td></tr>`;
   }).join('');
 }
 
@@ -909,27 +1072,66 @@ function discoveryTaskList(state, scope) {
   const entityTitles = { artist: 'Artist Discovery Tasks', album: 'Album Discovery Tasks' };
   const title = entityTitles[scope] ?? (scope === undefined ? 'All Discovery Tasks' : 'Job Discovery Tasks');
   const resultOptions = ['All', 'Failed', 'No result'];
-  const typeOptions = ['All', ...new Set(discoveryTasks.map(task => task.type))];
-  return `${topbar('Discovery')}<div class="system-content"><h2 class="h5">${title}</h2><div class="task-filters d-grid gap-2 mb-3">
+  const typeOptions = ['All', 'SPOTIFY_ARTIST_DATA', 'SPOTIFY_TOP_TRACKS', 'MUSICBRAINZ_ALBUM_DATA', 'MUSICBRAINZ_ARTIST_DATA', 'ARTIST_AVATAR_IMAGE', 'ARTIST_BIO_IMAGE', 'ARTIST_BIO_IMAGE_FACES'];
+  const job = systemJobs.discovery[scope] && systemJob(state, 'discovery', Number(scope));
+  const disabled = state.jobs.get('discovery') === 'STARTED' ||
+    (job && (state.previewState !== 'ready' || (job.type !== 'FULL' && job.artistId === undefined)));
+  const rows = state.previewState === 'ready' ? discoveryTaskRows(state) : '';
+  return `${topbar(title)}<div class="system-content system-list">
+    <div class="d-flex justify-content-between gap-2">
+      ${state.config.discovery ? `<button class="btn btn-primary" type="button" data-action="job:discovery"${disabled ? ' disabled' : ''}>Start Discovery</button>` : ''}
+      ${scope === undefined ? '' : '<button class="btn btn-outline-dark" type="button" data-action="go:admin-tasks">All Tasks</button>'}
+    </div>
+    <div class="task-filters d-grid gap-2">
       ${selectField('Result:', 'taskResult', resultOptions, state.taskResult)}
       ${selectField('Type:', 'taskType', typeOptions, state.taskType)}
-    </div>${scope === undefined ? '' : '<button class="btn btn-outline-dark mb-3" type="button" data-action="go:admin-tasks">All Tasks</button>'}
-    ${requestState(state) || `<table class="table table-striped align-middle border small system-records discovery-tasks" aria-label="Discovery Tasks"><tbody>${discoveryTaskRows(state)}</tbody></table>`}</div>`;
+    </div>
+    <div class="system-table-scroll border"><table class="table table-striped align-middle small system-records mb-0"><tbody>${rows}</tbody></table></div>
+    ${systemPagination(state, 1, rows ? 1 : 0)}
+  </div>`;
+}
+
+function taskJson(task, label) {
+  if (label === 'Raw Requests') return { query: task.target };
+  if (label === 'Raw Responses') return { data: task.result };
+  return task.result;
+}
+
+function highlightTaskJson(json) {
+  return json.replace(/"(?:\\.|[^"\\])*"|null/g, (token, offset) => {
+    const kind = token === 'null' ? 'literal' : json[offset + token.length] === ':' ? 'key' : 'string';
+    return `<span class="json-${kind}">${escapeText(token)}</span>`;
+  });
 }
 
 function discoveryTaskDetails(state, index) {
-  const status = requestState(state);
-  if (status) return `${topbar('Discovery')}<div class="system-content"><h2 class="h5 mb-3">Discovery Task</h2>${status}</div>`;
+  const header = topbar('Discovery Task');
+  if (state.previewState !== 'ready') return header + requestState(state);
   const task = discoveryTasks[index];
-  const sections = ['Result', 'Raw Requests', 'Raw Responses'].map(label => `<div class="d-flex align-items-center justify-content-between gap-2"><strong>${label}:</strong><button type="button" class="btn btn-outline-dark btn-sm" data-action="sheet:json:${label}:${index}">More</button></div>`).join('');
-  return `${topbar('Discovery')}<div class="system-content"><h2 class="h5 mb-3">Discovery Task</h2><dl class="job-progress"><dt>Target:</dt><dd>${escapeText(task.target)}</dd><dt>Status:</dt><dd>${systemStatus(task.status)}</dd><dt>Type:</dt><dd class="task-type" data-task-type="${task.type}">${task.type}</dd></dl><div class="d-grid gap-2">${sections}</div></div>`;
+  const sections = ['Result', 'Raw Requests', 'Raw Responses'].map(label => {
+    const data = taskJson(task, label);
+    const json = data && JSON.stringify(data);
+    return `<dt>${label}:</dt><dd class="json-value d-flex align-items-center gap-2">
+      <pre class="flex-grow-1 text-truncate mb-0">${json ? highlightTaskJson(json) : '—'}</pre>
+      ${json ? `<small class="text-body-secondary">${new Blob([json]).size}B</small>
+        <button type="button" class="btn btn-outline-dark btn-sm" data-action="sheet:json:${label}:${index}">More</button>` : ''}
+    </dd>`;
+  }).join('');
+  return `${header}<dl class="system-content job-info discovery-info">
+    <dt>Created:</dt><dd>${task.date}</dd><dt>Updated:</dt><dd>${task.updated}</dd>
+    <dt>Status:</dt><dd>${discoveryStatus(task)}</dd>
+    <dt>Type:</dt><dd data-task-type="${task.type}">${task.type}</dd>
+    <dt>Target:</dt><dd>${discoveryTarget(task)}</dd>${sections}</dl>`;
 }
 
 function loginServerControl(state) {
-  const server = state.server;
-  const address = server ? new URL(`${server.protocol}://${server.host}:${server.port}`) : null;
-  return `<button type="button" class="btn btn-light login-server-button" data-action="go:server">
-    ${icon('globe')}<span><strong>Change server</strong>${address ? `<small>${escapeText(address.origin)}</small>` : ''}</span>${icon('chevron-right')}
+  const { protocol, host, port } = state.server ?? { protocol: 'HTTPS', host: 'pony.example.org', port: '443' };
+  const origin = escapeText(new URL(`${protocol}://${host}:${port}`).origin);
+  const disabled = state.previewState === 'loading' ? ' disabled' : '';
+  if (state.route === 'install') return `<button type="button" class="btn btn-light w-100" data-action="go:server"${disabled}>
+    Change server<small class="d-block text-body-secondary text-break">${origin}</small></button>`;
+  return `<button type="button" class="btn btn-light login-server-button" data-action="go:server"${disabled}>
+    ${icon('globe')}<span><strong>Change server</strong><small>${origin}</small></span>${icon('chevron-right')}
   </button>`;
 }
 
@@ -938,26 +1140,38 @@ function loginScreen(state) {
     <div class="app-brand">${brand}</div>
     <h3>Sign In</h3>
     <form data-form="login" novalidate>
-      <div class="alert alert-danger" hidden>
+      <div class="alert alert-danger"${state.previewState === 'error' ? '' : ' hidden'}>
         <strong>Errors</strong>
         <ul class="mb-0"><li>Authentication failed.</li></ul>
       </div>
-      <label class="d-block mb-3">Email:<input type="text" name="email" class="form-control"></label>
-      <label class="d-block mb-3">Password:<input type="password" name="password" class="form-control"></label>
-      <div class="login-button-container"><button type="submit" class="btn btn-primary btn-lg">Login</button></div>
+      <fieldset${state.previewState === 'loading' ? ' disabled' : ''}>
+        <label class="d-block mb-3">Email:<input type="text" name="email" class="form-control"></label>
+        <label class="d-block mb-3">Password:<input type="password" name="password" class="form-control"></label>
+        <div class="login-button-container"><button type="submit" class="btn btn-primary btn-lg">Login</button></div>
+      </fieldset>
     </form>
     ${androidPreview ? loginServerControl(state) : ''}
   </div>`;
 }
 
-function installationScreen() {
-  return `<div class="auth mx-auto"><div class="app-brand">${brand}</div><h2>Installation</h2>
-    <form data-form="auth" novalidate>
-    ${field('Library Folders', 'text', 'folder', '/music', { placeholder: 'Enter full folder path' })}${field('Admin name', 'text', 'name')}
-    ${field('Admin email', 'email', 'email')}${field('Admin password', 'password', 'password')}
-    ${field('Repeat admin password', 'password', 'confirmation')}${field('Installation secret', 'password', 'secret', '', { placeholder: 'Get from file ~/.pony2/installationSecret.txt' })}
-    <button type="submit" class="btn btn-primary btn-lg w-100 mt-2">Install</button>
-    </form></div>`;
+function installationScreen(state) {
+  return `<div class="container auth-screen installation-screen">
+    <div class="app-brand">${brand}</div>
+    <h3>Installation</h3>
+    <form data-form="auth" novalidate><fieldset${state.previewState === 'loading' ? ' disabled' : ''}>
+      ${folderFields([''])}
+      ${field('Admin name', 'text', 'name')}
+      ${field('Admin email', 'text', 'email')}
+      ${field('Admin password', 'password', 'password')}
+      ${field('Repeat admin password', 'password', 'confirmation')}
+      <label class="d-block mb-3"><span class="form-label d-block">Installation secret:</span>
+        <input type="password" name="secret" class="form-control${state.previewState === 'error' ? ' is-invalid' : ''}" placeholder="Get from file ~/.pony2/installationSecret.txt">
+        <span class="invalid-feedback">must be a valid installation secret</span>
+      </label>
+      <div class="login-button-container"><button type="submit" class="btn btn-primary btn-lg">Install</button></div>
+    </fieldset></form>
+    ${androidPreview ? loginServerControl(state) : ''}
+  </div>`;
 }
 
 function serverScreen(state) {
@@ -965,18 +1179,26 @@ function serverScreen(state) {
   return `<div class="container auth-screen">
     <div class="app-brand">${brand}</div>
     <h3>Server Connection</h3>
-    <form data-form="server"><fieldset name="connection">
-      <label class="d-block mb-3">Protocol:
-        <select class="form-select" name="protocol">
-          <option value="HTTPS"${protocol === 'HTTPS' ? ' selected' : ''}>HTTPS</option>
-          <option value="HTTP"${protocol === 'HTTP' ? ' selected' : ''}>HTTP</option>
-        </select>
-      </label>
-      <label class="d-block mb-3">Host:<input class="form-control" type="text" name="host" required placeholder="pony.example.org" value="${escapeText(host)}"></label>
-      <label class="d-block mb-3">Port:<input class="form-control" type="number" name="port" inputmode="numeric" min="1" max="65535" required value="${escapeText(port)}"></label>
-      <button type="submit" class="btn btn-primary btn-lg w-100">Connect</button>
-      <output name="verification" class="auth-feedback"></output>
-    </fieldset></form></div>`;
+    <form data-form="server" novalidate>
+      <div class="alert alert-danger" hidden><strong>Errors</strong><ul class="mb-0"><li>Could not connect to this Pony server.</li></ul></div>
+      <fieldset name="connection">
+        <label class="d-block mb-3">Protocol:
+          <select class="form-select" name="protocol">
+            <option value="HTTPS"${protocol === 'HTTPS' ? ' selected' : ''}>HTTPS</option>
+            <option value="HTTP"${protocol === 'HTTP' ? ' selected' : ''}>HTTP</option>
+          </select>
+        </label>
+        <label class="d-block mb-3">Host:
+          <input class="form-control" type="text" name="host" required autocapitalize="none" spellcheck="false" placeholder="pony.example.org" value="${escapeText(host)}">
+          <span class="invalid-feedback">Enter a hostname or IP address without a protocol, path or port.</span>
+        </label>
+        <label class="d-block mb-3">Port:
+          <input class="form-control" type="number" name="port" inputmode="numeric" min="1" max="65535" required value="${escapeText(port)}">
+          <span class="invalid-feedback">Enter a whole number between 1 and 65535.</span>
+        </label>
+        <button type="submit" class="btn btn-primary btn-lg w-100">Connect</button>
+      </fieldset>
+    </form></div>`;
 }
 
 function mediaScreen(state) {
@@ -993,33 +1215,81 @@ function mediaScreen(state) {
       <span class="time"><span class="elapsed">${time(state.progress)}</span><span>${time(song.duration)}</span></span>
     </label>
     <div class="media-transport">
-      ${state.queue.length > 1 ? iconButton('skip-backward-fill', 'Previous song', 'media-previous') : ''}
+      ${iconButton('skip-backward-fill', 'Previous song', 'media-previous')}
       ${inlinePlay(state, state.current, 'transport')}
-      ${state.queue.length > 1 ? iconButton('skip-forward-fill', 'Next song', 'media-next') : ''}
+      ${iconButton('skip-forward-fill', 'Next song', 'media-next', { disabled: !hasNextSong(state) })}
     </div></div></figure>`;
 }
 
 function editorScreen(state, screen, id) {
-  if (screen === 'playlist-edit') {
-    const name = id === 'new' ? '' : state.playlists[id]?.name ?? '';
-    return `${topbar('Playlists')}<h2>${id === 'new' ? 'Create Playlist' : 'Edit Playlist'}</h2><form data-form="playlist:${id}"><label class="field"><span class="form-label small text-body-secondary">Title</span><input class="form-control control" name="name" value="${escapeText(name)}"><span class="invalid-feedback">must not be blank</span></label>${submit('Save')}</form>`;
-  }
   const keepPassword = 'Leave empty to keep old password';
-  if (screen === 'profile-edit') return `${topbar('Settings')}<div class="intro"><h2 class="h5">My Profile</h2>${textButton('Generate API Key', 'sheet:key', 'text-button', 'key-fill')}</div><form data-form="profile">${field('Name', 'text', 'name', state.profileName)}${field('Email', 'email', 'email', state.profileEmail)}${field('Old password', 'password', 'oldPassword')}${field('New password', 'password', 'newPassword', '', { placeholder: keepPassword })}${field('Repeat new password', 'password', 'repeatPassword')}${submit('Save')}</form>`;
+  const status = requestState(state);
+  if (screen === 'profile-edit') {
+    const key = `<button class="btn btn-light profile-key" type="button" data-action="sheet:key">${icon('key-fill')}Generate API Key</button>`;
+    return `${topbar('Profile', key)}
+      <form class="system-form" data-form="profile">
+        <div${status ? ' inert' : ''}>
+          ${field('Name', 'text', 'name', status ? '' : state.profileName)}
+          ${field('Email', 'email', 'email', status ? '' : state.profileEmail)}
+          ${field('Old password', 'password', 'oldPassword')}
+          ${field('New password', 'password', 'newPassword', '', { placeholder: keepPassword })}
+          ${field('Repeat new password', 'password', 'repeatPassword')}
+        </div>
+        <div class="d-flex align-items-center gap-2">${status}<button class="btn btn-primary ms-auto" type="submit"${status ? ' disabled' : ''}>Save</button></div>
+      </form>`;
+  }
   if (screen === 'user-edit') {
     const user = id === 'admin' ? { name: state.profileName, email: state.profileEmail, role: 'Admin' } : state.users[id];
     const creating = id === 'new';
-    return `${topbar(creating ? 'Create User' : 'Edit User')}<form data-form="user:${id}">
-      ${field('Name', 'text', 'name', user?.name ?? '', { required: true })}${field('Email', 'email', 'email', user?.email ?? '', { required: true })}
-      ${id === 'admin' ? '' : selectField('Role', 'role', ['User', 'Admin'], user?.role ?? 'User')}
+    const header = topbar(creating ? 'Create User' : 'Edit User');
+    if (!creating && (!user || status)) return header + (status || requestState({ previewState: 'error' }));
+    const roles = ['Admin', 'User'].map(role => `<label class="form-check form-check-inline">
+      <input class="form-check-input" type="radio" name="role" value="${role}"${role === (user?.role ?? 'User') ? ' checked' : ''}${id === 'admin' ? ' disabled' : ''}>${role}
+    </label>`).join('');
+    return `${header}<form class="system-form system-content" data-form="user:${id}">
+      ${creating ? '' : `<div class="mb-3"><div class="form-label">Created:</div>${user.created ?? '2026-05-10 14:31:23'}</div>
+        ${user.updated ? `<div class="mb-3"><div class="form-label">Updated:</div>${user.updated}</div>` : ''}`}
+      ${field('Name', 'text', 'name', user?.name ?? '', { required: true })}
+      ${field('Email', 'email', 'email', user?.email ?? '', { required: true })}
+      <div class="mb-3"><span class="form-label me-1">Role:</span>${roles}</div>
       ${field(creating ? 'Password' : 'New password', 'password', 'password', '', { required: creating, placeholder: creating ? '' : keepPassword })}
-      ${field(creating ? 'Repeat password' : 'Repeat new password', 'password', 'repeatPassword', '', { required: creating })}${submit('Save')}</form>`;
+      ${field(creating ? 'Repeat password' : 'Repeat new password', 'password', 'repeatPassword', '', { required: creating })}
+      ${editorActions(state.previewState === 'loading')}
+    </form>`;
   }
-  if (screen === 'artist-edit') {
-    return `${topbar(artists[id].name)}<h2>${escapeText(artists[id].name)}</h2><form data-form="artist:${id}">${selectField('Override Country', 'country', ['None (use discovery)', ...countries], state.artistCountries.get(id))}${submit('Save')}</form>`;
-  }
-  const releaseTypes = sortedLabels(Object.keys(releaseLabels));
-  return `${topbar(albums[id].name, '', 'back', albums[id].year)}<h2>${escapeText(albums[id].name)}</h2><form data-form="album:${id}">${selectField('Override Release Type', 'releaseType', ['None (use discovery)', ...releaseTypes], state.albumTypes.get(id))}${submit('Save')}</form>`;
+  const artist = screen === 'artist-edit';
+  const item = artist ? artists[id] : albums[id];
+  const title = artist ? 'Edit Artist' : 'Edit Album';
+  const label = artist ? 'Country Code' : 'Release Type';
+  const selected = artist ? state.artistCountries.get(id) : state.albumTypes.get(id);
+  const options = artist ? countries : [...Object.keys(releaseLabels), 'Unknown'];
+  const format = value => {
+    if (!value) return '-';
+    if (!artist) return value.toUpperCase();
+    const code = countryFlagCodes[value];
+    return code ? `${value} (${code.toUpperCase()})` : value;
+  };
+  return `${topbar(title)}<h2 class="h5 mb-2 text-truncate">${escapeText(item.name)}${item.year ? ` (${item.year})` : ''}</h2>
+    <form class="system-content" data-form="${artist ? 'artist' : 'album'}:${id}">
+      <div class="position-relative">
+        <fieldset${status ? ' class="invisible" disabled' : ''}>
+          <label class="d-block mb-3"><span class="form-label d-block">Discovered ${label}:</span>
+            <input class="form-control" value="${escapeText(format(artist ? item.country : item.releaseType))}" disabled>
+          </label>
+          <div class="mb-3"><span class="form-label d-block">Override ${label}:</span>
+            <div class="input-group">
+              <select class="form-select" name="override">
+                <option value="">None (use discovery)</option>
+                ${options.map(value => `<option value="${escapeText(value)}"${value === selected ? ' selected' : ''}>${escapeText(format(value))}</option>`).join('')}
+              </select>
+              <button class="btn btn-outline-dark" type="button" data-action="reset-override">Reset</button>
+            </div>
+          </div>
+        </fieldset>
+        ${status ? `<div class="position-absolute top-50 start-50 translate-middle">${status}</div>` : ''}
+      </div>
+      ${editorActions(!!status || !state.config.discovery)}
+    </form>`;
 }
 
 function cropArtistBiographyImage(imageWidth, imageHeight, displayWidth, targetHeight, maxHeight, faces) {
@@ -1059,19 +1329,23 @@ function mountBiographyImage(view, faces) {
   const image = hero.querySelector('img');
 
   function resize() {
-    const displayWidth = hero.getBoundingClientRect().width;
+    const displayWidth = hero.parentElement.getBoundingClientRect().width;
     const { paddingLeft, paddingRight } = getComputedStyle(view);
     // Calculate the crop width before the scrollbar gutter, as on desktop.
     const width = view.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight);
     if (!image.naturalWidth || !displayWidth || width <= 0) return;
-    const maxHeight = Math.min(300, window.innerHeight * .38);
+    if (hero.classList.contains('pending')) {
+      const color = dominantImageColor(image);
+      if (color) view.style.setProperty('--biography-image-color', color);
+    }
+    const maxHeight = Math.min(300, view.clientHeight * .38);
     const targetHeight = Math.min(maxHeight, Math.max(180, width * .48));
     const crop = cropArtistBiographyImage(image.naturalWidth, image.naturalHeight, width, targetHeight, maxHeight, faces);
     const scale = Math.min(1, displayWidth / crop.width);
     const scaledWidth = crop.width * scale;
     const top = crop.top * scale;
     const height = Math.min(crop.height, image.naturalHeight * scaledWidth / image.naturalWidth - top);
-    image.style.width = `${scaledWidth}px`;
+    hero.style.width = `${scaledWidth}px`;
     image.style.top = `${-top}px`;
     hero.style.height = `${height}px`;
     hero.classList.remove('pending');
@@ -1103,14 +1377,15 @@ function similarArtistsSection(ids, example) {
   const cards = ids.map((id, index) => {
     const artist = artists[id];
     const label = example && index === 0 ? 'The Northern Atmospheric Orchestra and Experimental Collective' : artist.name;
-    return `<div class="col"><button class="btn similar-artist" type="button" data-action="go:artist:${id}">${art(artist.avatar ?? artist.artwork, true)}<span class="similar-artist-name">${escapeText(label)}</span></button></div>`;
+    return `<button class="btn similar-artist" type="button" data-action="go:artist:${id}">${art(artist.avatar ?? artist.artwork, true)}<span class="similar-artist-name">${escapeText(label)}</span></button>`;
   }).join('');
-  return section('Similar Artists', `<div class="similar-artists-grid row row-cols-2 g-2">${cards}</div>`);
+  return `<section class="mt-3"><h2 class="h5 mb-2">Similar Artists</h2><div class="similar-artists-grid">${cards}</div></section>`;
 }
 
 function biographyScreen(state, id) {
+  const header = topbar('About', '', 'close-bio');
   const status = requestState(state);
-  if (status) return `${topbar('About')}${status}`;
+  if (status) return header + status;
   const artist = artists[id];
   const country = artistCountry(state, id);
   const countryLabel = country ? `<span class="artist-country">${escapeText(country)}${countryFlag(country)}</span>` : '';
@@ -1124,12 +1399,12 @@ function biographyScreen(state, id) {
   }).join('');
   const example = state.truncationExample === 'example:similar-artists' && id === firstArtistWithAlbums;
   const similarArtists = similarArtistsSection(artist.similarArtists ?? [], example);
-  const image = artist.biographyArtwork ? `<div class="biography-image pending rounded mb-3"><img src="${escapeText(artist.biographyArtwork)}" alt="" decoding="async"></div>` : '';
+  const image = artist.biographyArtwork ? `<div class="biography-image pending mx-auto mb-3"><img src="${escapeText(artist.biographyArtwork)}" alt="" decoding="async"></div>` : '';
   const preview = Boolean(bio && similarArtists);
   const copy = bio || (similarArtists || artist.spotifyArtistId || artist.biographyLinks?.length ? '' : '<p>No result</p>');
   const text = copy ? `<div class="copy${preview ? ' biography-preview' : ''}">${copy}</div>` : '';
-  const toggle = preview ? `<button class="btn btn-link px-0 d-inline-flex align-items-center gap-1 biography-toggle" type="button" aria-expanded="false" hidden><span>Read more</span>${icon('chevron-down')}</button>` : '';
-  return `${topbar('About')}<h2>${escapeText(artist.name)}</h2>${metadata}${biographyLinkButtons(artist)}<div class="section">${image}${text}${toggle}${similarArtists}</div>`;
+  const toggle = preview ? `<button class="btn btn-link px-0 d-flex align-items-center gap-1 ms-auto biography-toggle" type="button" hidden><span>Read more</span>${icon('chevron-down')}</button>` : '';
+  return `${header}<h2>${escapeText(artist.name)}</h2>${metadata}${biographyLinkButtons(artist)}<article class="mt-3">${image}${text}${toggle}${similarArtists}</article>`;
 }
 
 function biographyLinkButtons(artist) {
@@ -1139,35 +1414,29 @@ function biographyLinkButtons(artist) {
   });
   if (artist.spotifyArtistId) links.push({ label: 'Spotify', glyph: 'spotify', url: `https://open.spotify.com/artist/${encodeURIComponent(artist.spotifyArtistId)}` });
   if (!links.length) return '';
-  const buttons = links.map(({ label, glyph, url }) => `<a class="btn btn-sm btn-light icon-button" href="${escapeText(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeText(label)}" title="${escapeText(label)}">${icon(glyph)}</a>`).join('');
-  return `<nav class="biography-links d-flex flex-wrap gap-1 mt-2" aria-label="Artist links">${buttons}</nav>`;
+  const buttons = links.map(({ label, glyph, url }) => `<a class="btn btn-light icon-button" href="${escapeText(url)}" target="_blank" rel="noopener noreferrer" title="${escapeText(label)}">${icon(glyph)}</a>`).join('');
+  return `<nav class="biography-links d-flex flex-wrap gap-1 mt-2">${buttons}</nav>`;
 }
 
 function mountBiographyText(view) {
   const preview = view.querySelector('.biography-preview');
   if (!preview) return;
   const toggle = view.querySelector('.biography-toggle');
-  const links = preview.querySelectorAll('a');
+  let expanded = false;
 
   function update() {
     const lineHeight = parseFloat(getComputedStyle(preview).lineHeight);
     const canExpand = preview.scrollHeight > lineHeight * 9 + 1;
-    const collapsed = canExpand && toggle.getAttribute('aria-expanded') === 'false';
-    preview.classList.toggle('collapsed', collapsed);
-    for (const link of links) {
-      if (collapsed) link.tabIndex = -1;
-      else link.removeAttribute('tabindex');
-    }
+    preview.classList.toggle('collapsed', canExpand && !expanded);
     toggle.hidden = !canExpand;
   }
 
   toggle.addEventListener('click', () => {
-    const expanded = toggle.getAttribute('aria-expanded') === 'false';
-    toggle.setAttribute('aria-expanded', String(expanded));
+    expanded = !expanded;
     toggle.innerHTML = expanded ? `<span>Show less</span>${icon('chevron-up')}` : `<span>Read more</span>${icon('chevron-down')}`;
     update();
     if (!expanded) {
-      const top = preview.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop - 16;
+      const top = preview.getBoundingClientRect().top - view.firstElementChild.getBoundingClientRect().bottom + view.scrollTop - 16;
       view.scrollTop = Math.min(view.scrollTop, Math.max(0, top));
     }
   });
@@ -1176,6 +1445,19 @@ function mountBiographyText(view) {
   observer.observe(preview);
   update();
   return () => observer.disconnect();
+}
+
+function artworkModal(state, id, type) {
+  const item = type === 'artist' ? artists[id] : albums[id];
+  return `<div class="modal artwork-modal d-block" data-action="back">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title">${icon('image')}Artwork</h4>
+        <button type="button" class="btn-close" title="Close" data-action="back"></button>
+      </div>
+      <div class="modal-body">${requestState(state) || art(item.avatar ?? item.artwork)}</div>
+    </div></div>
+  </div>`;
 }
 
 function renderScreen(state) {
@@ -1190,24 +1472,20 @@ function renderScreen(state) {
   if (screen === 'playlist') return playlistScreen(state, key);
   if (screen === 'profile') return profileScreen(state);
   if (screen === 'login') return loginScreen(state);
-  if (screen === 'install') return installationScreen();
+  if (screen === 'install') return installationScreen(state);
   if (screen === 'server') return serverScreen(state);
   if (screen === 'media') return mediaScreen(state);
   if (Object.hasOwn(dashboardScreens, screen)) return adminScreen(state, screen);
   if (screen.endsWith('-edit')) return editorScreen(state, screen, screen === 'artist-edit' || screen === 'album-edit' ? id : key);
-  if (screen === 'artwork') {
-    const status = requestState(state);
-    if (status) return `${topbar('Artwork')}${status}`;
-    const item = index === 'artist' ? artists[id] : albums[id];
-    return `${topbar('Artwork')}<h2>${escapeText(item.name)}</h2><div class="artwork-full">${art(item.avatar ?? item.artwork)}</div>`;
-  }
+  if (screen === 'artwork') return artworkModal(state, id, index);
   if (screen === 'artist-likes') {
     const status = requestState(state);
     if (status) return `${topbar('Top Tracks')}${status}`;
     const likes = artistLikes(state, id);
     const name = artists[id].name;
     const rows = likes.songs.map((track, i) => trackRow(state, track, i, 'artist')).join('');
-    return `${topbar('Top Tracks')}<h2>${escapeText(name)}</h2><p class="sub">${escapeText(artistLikesStatistics(likes, name))}</p><div class="list-group mt-3">${rows}</div>`;
+    const list = rows ? `<p class="sub mb-3">${escapeText(artistLikesStatistics(likes, name))}</p><div class="list-group">${rows}</div>` : '<p class="quiet">No songs yet.</p>';
+    return `${topbar('Top Tracks')}<h2 class="mb-2">${escapeText(name)}</h2>${list}`;
   }
   if (screen === 'bio') return biographyScreen(state, id);
   if (screen === 'admin-tasks') return discoveryTaskList(state, key);
@@ -1218,21 +1496,25 @@ function renderScreen(state) {
 
 function bottomBar(state) {
   const [screen] = state.route.split(':');
-  if (['now', 'login', 'install', 'server', 'media', 'artwork'].includes(screen)) return '';
+  if (['now', 'login', 'install', 'server', 'media', 'bio'].includes(screen)) return '';
   const track = tracks[state.current];
-  const trackTitle = track ? `<button class="btn row-main" type="button" data-action="go:now" aria-haspopup="dialog" aria-label="Open player: ${escapeText(track.title)}">${albumArt(track.album)}<span class="row-body"><strong>${escapeText(track.title)}</strong><small>${escapeText(artists[track.artist].name)}</small></span></button>` : `<div class="row-main"><span class="row-body"><strong>${appTitle}</strong></span></div>`;
-  const progress = progressFraction(state.progress, track?.duration) * 100;
-  return `<div class="bottom"><div class="mini">${trackTitle}
-    ${iconButton(state.playing ? 'pause-fill' : 'play-fill', state.playing ? 'Pause' : 'Play', 'transport', { disabled: !track })}${iconButton('skip-forward-fill', 'Next song', 'next', { disabled: !hasNextSong(state) })}
-    <div class="mini-progress" style="--progress: ${progress}%" aria-hidden="true"></div></div>
-    <nav class="nav bottom-nav" aria-label="Main navigation">${mainTabs.map(([route, glyph, label]) => `<button class="nav-link" type="button" data-action="tab:${route}"${state.tab === route ? ' aria-current="page"' : ''}>${icon(glyph)}${label}</button>`).join('')}</nav></div>`;
+  const mini = track ? `<div class="mini">
+    <button class="btn row-main" type="button" data-action="go:now">
+      ${albumArt(track.album)}<span class="row-body"><strong>${escapeText(track.title)}</strong><small>${escapeText(artists[track.artist].name)}</small></span>
+    </button>
+    ${inlinePlay(state, state.current, 'transport')}
+    <div class="mini-progress" style="--progress: ${progressFraction(state.progress, track.duration) * 100}%"></div>
+  </div>` : '';
+  return `<div class="bottom">${mini}
+    <nav class="nav bottom-nav">${mainTabs.map(([route, glyph, label]) => `<button class="nav-link${state.tab === route ? ' active' : ''}" type="button" data-action="tab:${route}">${icon(glyph)}${label}</button>`).join('')}</nav></div>`;
 }
 
 function trackMenu(state, id, source, index) {
   const track = tracks[id];
   const hasGoToSong = ['queue', 'history', 'artist'].includes(source) || source?.startsWith('playlist-');
-  let menu = `${menuRow('play-circle-fill', 'Play next', `insert:${id}`)}${menuRow('plus-circle', 'Add to queue', `queue-add:${id}`)}
-    ${menuRow('sign-merge-right', 'Switch queue', `replace-tail:${id}:${source}:${index}`)}${menuRow('plus', 'Create queue', `new-queue:${id}`)}
+  const filled = source === 'now' || source === 'queue';
+  let menu = `${menuRow('play-circle-fill', 'Play next', `insert:${id}`)}${menuRow(filled ? 'plus-circle-fill' : 'plus-circle', 'Add to queue', `queue-add:${id}`)}
+    ${menuRow(filled ? 'sign-merge-right-fill' : 'sign-merge-right', 'Switch queue', `replace-tail:${id}:${source}:${index}`)}${menuRow(source === 'artist' || source === 'album' ? 'plus' : 'plus-lg', 'Create queue', `new-queue:${id}`)}
     ${menuRow('music-note-list', 'Add to playlist', `sheet:pick-playlist:${id}`)}${hasGoToSong ? menuRow('chevron-right', 'Go to song', `go-song:${id}`) : ''}${menuRow('download', 'Download', null)}`;
   if (source === 'queue') {
     menu += menuRow('x-circle', 'Remove song', `queue-remove:${index}`);
@@ -1250,9 +1532,15 @@ function sheetContents(state, panelId) {
   if (screen === 'track') return trackMenu(state, id, extra, Number(index));
   if (screen === 'artist') return [artists[id].name, `${menuRow('broadcast', 'Radio', `radio:${id}`)}${menuRow('shuffle', 'Shuffle', `shuffle:${id}`)}${state.admin && state.config.discovery ? `${menuRow('stars', 'Discovery', `go:admin-tasks:artist:${id}`)}${menuRow('pencil', 'Edit', `go:artist-edit:${id}`)}` : ''}`, artistArt(id)];
   if (screen === 'album') return [albums[id].name, `${menuRow('play-circle-fill', 'Play next', `album-insert:${id}`)}${menuRow('plus-circle', 'Add to queue', `album-add:${id}`)}${menuRow('sign-merge-right', 'Switch queue', `album-replace:${id}`)}${menuRow('plus', 'Create queue', `album-new:${id}`)}${menuRow('music-note-list', 'Add to playlist', `sheet:pick-playlist:album:${id}`)}${menuRow('download', 'Download', null)}${state.admin && state.config.discovery ? `${menuRow('stars', 'Discovery', `go:admin-tasks:album:${id}`)}${menuRow('pencil', 'Edit', `go:album-edit:${id}`)}` : ''}`, albumArt(id)];
-  if (screen === 'modes') return ['Playback mode', Object.entries(modes).map(([mode, [glyph, title]]) => menuRow(glyph, title, `mode:${mode}`, state.mode === mode ? 'Selected' : '')).join('')];
+  if (screen === 'modes') {
+    const options = Object.entries(modes).map(([mode, [glyph, title]]) => {
+      const disabled = mode === 'RADIO' && state.route === 'queue' && state.queue.length && state.queueIndex < 0;
+      return menuRow(glyph, title, disabled ? null : `mode:${mode}`, state.mode === mode ? 'Selected' : '');
+    });
+    return ['Playback mode', options.join('')];
+  }
   if (screen === 'filters') return ['Filters and sorting', artistFilterSheet(state, panelId)];
-  if (screen === 'artist-filter-picker') return ['Filter', artistFilterPicker(state, panelId)];
+  if (screen === 'artist-filter-picker') return ['Filter', artistFilterPicker(state)];
   if (screen === 'album-sort') return ['Sort albums', ['Sort by year (new first)', 'Sort by year (old first)', 'Sort by name', 'Sort by update'].map((name, i) => menuRow('sort-alpha-down', name, `album-sort:${i}`, state.albumSort === i ? 'Selected' : '')).join('')];
   if (screen === 'playlist-genres') {
     const songs = playlistSongs(state, key);
@@ -1262,30 +1550,43 @@ function sheetContents(state, panelId) {
       genres.set(genre, (genres.get(genre) ?? 0) + 1);
     }
     const options = sortedLabels([...genres.keys()]).map(genre =>
-      menuRow('filter', `${genre} (${genres.get(genre)})`, `playlist-genre:${encodeURIComponent(genre)}`));
-    return ['Genre', menuRow('filter', `All Genres (${songs.length})`, 'playlist-genre:') + options.join('')];
+      menuRow('filter', `${genre} (${genres.get(genre)})`, `playlist-genre:${encodeURIComponent(genre)}`, state.playlistGenre === genre ? 'Selected' : ''));
+    return ['Genres', menuRow('filter', `All Genres (${songs.length})`, 'playlist-genre:', state.playlistGenre ? '' : 'Selected') + options.join('')];
   }
-  if (screen === 'playlist') return [state.playlists[key].name, `${menuRow('pencil', 'Edit', `go:playlist-edit:${key}`)}${menuRow('trash', 'Delete', `playlist-delete:${key}`, '', 'danger')}`];
+  if (screen === 'playlist') return [state.playlists[key].name, `${menuRow('pencil', 'Edit', `sheet:playlist-edit:${key}`)}${menuRow('trash', 'Delete', `playlist-delete:${key}`, '', 'danger')}`];
+  if (screen === 'playlist-edit') return playlistEditor(state, key);
   if (screen === 'pick-playlist') {
     const selection = key === 'album' ? `album:${extra}` : key;
     const options = Object.entries(state.playlists).map(([id, playlist]) => `<option value="${id}"${id === state.playlistTarget ? ' selected' : ''}>${escapeText(playlist.name)}</option>`).join('');
-    return ['Select Playlist', `<form data-form="playlist-add"><input type="hidden" name="songs" value="${selection}"><label class="field"><span class="form-label small text-body-secondary">Playlist</span><select class="form-select control" name="playlist"${options ? '' : ' disabled'}>${options}</select></label><div class="form-actions">${textButton('Cancel', 'dismiss')}${textButton('New Playlist', `new-playlist-with:${selection}`)}<button type="submit" class="btn btn-primary primary"${options ? '' : ' disabled'}>Add Song</button></div></form>`];
+    return ['Select Playlist', `<form data-form="playlist-add"><input type="hidden" name="songs" value="${selection}">
+      <label class="d-block"><span class="form-label small text-body-secondary d-block">Playlist</span>
+        <select class="form-select" name="playlist"${options ? '' : ' disabled'}>${options}</select>
+      </label>
+      <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+        <button type="button" class="btn btn-light" data-action="dismiss">Cancel</button>
+        <button type="button" class="btn btn-light" data-action="new-playlist-with:${selection}">New Playlist</button>
+        <button type="submit" class="btn btn-primary"${options ? '' : ' disabled'}>Add Song</button>
+      </div>
+    </form>`];
   }
-  if (screen === 'key') return ['OpenSubsonic API Key', `<textarea class="form-control" aria-label="OpenSubsonic API Key" readonly>pony-demo-key</textarea><div class="form-actions">${textButton('Cancel', 'dismiss')}${navigator.clipboard?.writeText ? textButton('Copy', 'copy-key', 'primary') : ''}</div>`];
+  if (screen === 'key') return ['OpenSubsonic API Key', `<textarea class="form-control font-monospace api-key" rows="3" readonly>pony-demo-key</textarea>
+    <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+      <button class="btn btn-light" type="button" data-action="dismiss">Close</button>
+      ${navigator.clipboard?.writeText ? '<button class="btn btn-primary" type="button" data-action="copy-key">Copy</button>' : ''}
+    </div>`, icon('key-fill')];
+  if (screen === 'log') return ['Log Message', `<div class="system-content">${systemLogEntry(id)}</div>`];
   if (screen === 'json') {
-    const task = discoveryTasks[Number(extra)];
-    const data = key === 'Result' ? task.result : key === 'Raw Requests' ? { query: task.target } : task.result;
-    return [key, `<pre class="notice">${escapeText(JSON.stringify(data, null, 2))}</pre>`];
+    const data = taskJson(discoveryTasks[Number(extra)], key);
+    return [key, `<pre class="json-details">${highlightTaskJson(JSON.stringify(data, null, 2))}</pre>`];
   }
   return ['Actions', ''];
 }
 
 function sheetBody(state, panel) {
   const [title, content, image = ''] = sheetContents(state, panel.id);
-  return `<div class="offcanvas-header sheet-heading gap-2">${image}<h3 class="offcanvas-title h5 flex-grow-1" id="${panel.id}-sheet-title">${escapeText(title)}</h3><button type="button" class="btn-close" data-action="dismiss" aria-label="Close"></button></div><div class="offcanvas-body">${content}</div>`;
+  return `<div class="offcanvas-header sheet-heading gap-2">${image}<h3 class="offcanvas-title h5 flex-grow-1 text-truncate" id="${panel.id}-sheet-title">${escapeText(title)}</h3><button type="button" class="btn-close" data-action="dismiss" title="Close"></button></div><div class="offcanvas-body">${content}</div>`;
 }
 
-const sortTitles = { name: 'Name', recent: 'Recently updated' };
 const mockServerKey = 'pony.mobileMockup.server';
 function savedMockServer() {
   if (!androidPreview) return null;
@@ -1308,18 +1609,19 @@ function demoState(theme, queue = seededTracks.slice(0, 5)) {
   if (partialHistoryPreview) ages.push('3d', '4d');
   return {
     theme, previewState, server: savedMockServer(), route: 'library', tab: 'library', back: [], tabScrollPositions: new Map(), sheet: '', current, queueIndex: current === null ? -1 : 0, selectedSong: null,
-    queue, originalQueue: null, playing: current !== null, progress: Math.floor((tracks[current]?.duration ?? 0) / 3), mode: 'NORMAL',
+    queue, originalQueue: null, playing: current !== null, playbackState: previewState,
+    progress: Math.floor((tracks[current]?.duration ?? 0) / 3), mode: 'NORMAL',
     playedSongs: seededTracks.slice(0, ages.length).map((id, index) => ({ id, age: ages[index] })),
     unloadedHistoryCount: partialHistoryPreview ? 1_420 - ages.length : 0,
     liked: new Set(seededTracks.slice(0, 4)), favoriteOrder: null, libraryTab: 'artists', query: '',
     artistFilter: 'all', artistSort: 'name', albumSort: 0, initialArtistScrollPending: true, albumScrollPositions: new Map(),
-    playlistGenre: '', pendingSongs: [], truncationExample: '',
-    playlists: { mix: { name: 'Evening Mix', songs: seededTracks.slice(0, 3) }, focus: { name: 'Focus', songs: seededTracks.slice(3, 6) } },
+    playlistGenre: '', pendingSelection: '', truncationExample: '',
+    playlists: { mix: { name: 'Evening Mix', created: '2026-05-14 18:40:00', songs: seededTracks.slice(0, 3) }, focus: { name: 'Focus', created: '2026-05-13 18:40:00', songs: seededTracks.slice(3, 6) } },
     playlistCounter: 0, profileName: 'Demo User', profileEmail: 'demo@example.invalid', admin: true, jobs: new Map(),
-    users: { anna: { name: 'Anna', email: 'anna@example.invalid', role: 'User' } }, userCounter: 0,
+    users: { anna: { name: 'Anna', email: 'anna@example.invalid', role: 'User' } }, userCounter: 0, userPage: 1,
     artistCountries: new Map(), albumTypes: new Map(),
-    config: { folder: '/music', discovery: true, url: 'https://llm.example.invalid', model: 'pony-model', key: '' },
-    playlistTarget: '', logLevel: 'INFO', taskResult: 'All', taskType: 'All', notifications: [], scroll: 0, sheetOrigin: '',
+    config: { folders: ['/music'], updated: '2026-05-14 18:39:53', discovery: true, url: 'https://llm.example.invalid', model: 'pony-model', key: '' },
+    playlistTarget: '', logLevel: 'INFO', taskResult: 'All', taskType: 'All', notifications: [], scroll: 0,
   };
 }
 
@@ -1337,18 +1639,29 @@ function setRoute(state, route) {
   if (state.route !== route && ['library', 'search'].includes(state.route)) {
     state.tabScrollPositions.set(tabScrollKey(state), state.scroll);
   }
-  if (route !== 'playlist-edit:new') state.pendingSongs = [];
+  state.pendingSelection = '';
   state.route = route;
   state.selectedSong = null;
-  if (mainTabs.some(([tab]) => tab === route)) state.tab = route;
-  if (route.startsWith('playlist:')) state.playlistGenre = '';
+  const [screen] = route.split(':');
+  if (screen === 'queue' || screen === 'search') state.tab = screen;
+  else if (['profile', 'profile-edit', 'user-edit', 'admin-details'].includes(screen) ||
+      Object.hasOwn(dashboardScreens, screen) || (screen.startsWith('admin-task') && !/:(artist|album):/.test(route))) {
+    state.tab = 'profile';
+  } else if (screen !== 'now') state.tab = 'library';
+  if (screen === 'playlist') state.playlistGenre = '';
+  if (screen === 'log') state.logLevel = 'INFO';
+  if (screen === 'users') state.userPage = 1;
+  if (screen === 'admin-tasks') {
+    state.taskResult = 'All';
+    state.taskType = 'All';
+  }
   state.sheet = '';
   state.scroll = state.albumScrollPositions.get(route) ?? 0;
 }
 
 function back(state) {
   state.sheet = '';
-  state.pendingSongs = [];
+  state.pendingSelection = '';
   const previous = state.back.pop();
   if (previous) Object.assign(state, previous);
   else go(state, 'library', true);
@@ -1402,6 +1715,7 @@ function goToParent(state) {
     entry.route === route && (libraryTab === undefined || entry.libraryTab === libraryTab));
   if (parentIndex === -1) {
     setRoute(state, route);
+    if (libraryTab) state.scroll = state.tabScrollPositions.get(parent) ?? 0;
   } else {
     state.back.length = parentIndex + 1;
     back(state);
@@ -1416,16 +1730,22 @@ function playTrack(state, index) {
   state.current = id;
   state.progress = 0;
   state.playing = true;
+  state.playbackState = 'ready';
   state.playedSongs.unshift({ id, age: '0s' });
-  if (androidPreview && state.mode === 'RADIO') {
-    if (state.queue.length - index - 1 <= radioBatchSize) appendNativeRadioSongs(state);
-  } else if (index === state.queue.length - 1 && (state.mode === 'SHUFFLE' || state.mode === 'RADIO')) {
+  refillQueue(state);
+}
+
+function refillQueue(state) {
+  if (state.queueIndex >= 0 && state.queueIndex === state.queue.length - 1 &&
+      (state.mode === 'SHUFFLE' || state.mode === 'RADIO')) {
     state.queue.push(...songsForMode(state));
   }
 }
 
-function appendNativeRadioSongs(state) {
-  for (let batch = 0; batch < 5; batch++) state.queue.push(...songsForMode(state, radioBatchSize));
+function togglePlayback(state) {
+  if (state.current === null) playTrack(state, 0);
+  else if (state.playbackState === 'error') playTrack(state, state.queueIndex);
+  else if (state.playbackState === 'ready') state.playing = !state.playing;
 }
 
 function hasNextSong(state) {
@@ -1442,10 +1762,9 @@ function shuffleSongs(ids) {
   return ids;
 }
 
-function songsForMode(state, limit = radioBatchSize) {
-  const original = state.originalQueue ?? state.queue;
+function songsForMode(state, limit = radioBatchSize, source = state.queue) {
   if (state.mode === 'RADIO') {
-    const genres = new Set(original.map(trackGenre).filter(Boolean));
+    const genres = new Set(source.map(trackGenre).filter(Boolean));
     const matching = [];
     const other = [];
     for (const track of tracks) {
@@ -1457,24 +1776,28 @@ function songsForMode(state, limit = radioBatchSize) {
     if (selection.length === limit) return selection;
     return selection.concat(shuffleSongs(other).slice(0, limit - selection.length));
   }
-  const shuffled = [...new Set(original)].filter(id => id !== state.current);
-  if (!shuffled.length && original.length) return [original[0]];
-  return shuffleSongs(shuffled);
+  const original = [...new Set(state.originalQueue)];
+  if (!original.length) return [];
+  let pool = shuffleSongs(original.filter(id => !state.queue.includes(id)));
+  const songs = [];
+  while (songs.length < limit) {
+    if (!pool.length) {
+      const last = songs.at(-1) ?? state.queue.at(-1);
+      pool = shuffleSongs(original.filter(id => id !== last));
+    }
+    songs.push(pool.pop() ?? original[0]);
+  }
+  return songs;
 }
 
-function changeMode(state, mode) {
+function changeMode(state, mode, source) {
   if (state.mode === mode) return;
   state.mode = mode;
   if (mode === 'SHUFFLE' || mode === 'RADIO') {
     state.originalQueue ??= state.queue.slice();
     if (!state.originalQueue.length) return;
-    if (androidPreview && mode === 'RADIO') {
-      state.queue = state.current === null ? [] : [state.current];
-      appendNativeRadioSongs(state);
-    } else {
-      const next = songsForMode(state, state.current === null ? radioBatchSize : radioBatchSize - 1);
-      state.queue = state.current === null ? next : [state.current, ...next];
-    }
+    state.queue = state.current === null ? [] : [state.current];
+    state.queue.push(...songsForMode(state, radioBatchSize - 1, source));
   } else if (state.originalQueue) {
     state.queue = state.originalQueue;
     state.originalQueue = null;
@@ -1491,7 +1814,7 @@ function chooseTracks(state, ids, mode = state.mode, index = 0) {
   state.originalQueue = null;
   state.mode = 'NORMAL';
   playTrack(state, index);
-  changeMode(state, mode);
+  changeMode(state, mode, ids);
 }
 
 function albumTracks(album) {
@@ -1531,10 +1854,16 @@ function notify(state, title, message, kind = 'success') {
 function applyAction(state, action, startJob) {
   const [key, value, extra, last] = action.split(':');
   const id = Number(value);
-  if (key === 'go') return go(state, action.slice(key.length + 1));
+  if (key === 'go') return go(state, action.slice(key.length + 1), value === 'login');
+  if (key === 'refresh-library') {
+    if (state.jobs.get('discovery') === 'STARTED') return go(state, 'discovery');
+    if (state.jobs.get('scanning') !== 'STARTED') startJob('scanning');
+    return go(state, 'scanning');
+  }
   if (key === 'tab') {
+    if (value === 'library' && state.route === 'library') return applyAction(state, 'lib:artists', startJob);
     if (state.route === value) return;
-    if (value === 'profile') return go(state, value);
+    if (value === 'library') state.libraryTab = 'artists';
     go(state, value, true);
     state.scroll = state.tabScrollPositions.get(tabScrollKey(state)) ?? 0;
     return;
@@ -1542,6 +1871,7 @@ function applyAction(state, action, startJob) {
   if (key === 'filter-artists') {
     state.libraryTab = 'artists';
     state.artistFilter = `${value}:${decodeURIComponent(extra)}`;
+    state.initialArtistScrollPending = true;
     return go(state, 'library', true);
   }
   if (key === 'go-song') {
@@ -1549,22 +1879,23 @@ function applyAction(state, action, startJob) {
     state.selectedSong = id;
     return;
   }
-  if (key === 'back') return goToParent(state);
+  if (key === 'back' || key === 'close-bio') return goToParent(state);
   if (key === 'sheet') {
     if (value === 'key' && simulatedFailures.has('api-key')) {
       notify(state, 'Generate API Key', 'OpenSubsonic API key could not be generated.', 'error');
     } else {
       if (value === 'pick-playlist') state.playlistTarget = '';
-      if (value === 'filters') {
-        state.artistFilterDraft = state.artistFilter;
-        state.artistSortDraft = sortTitles[state.artistSort];
-      }
       state.sheet = action.slice(6);
     }
     return;
   }
   if (key === 'artist-filter' || key === 'reset-artist-filter') {
-    state.artistFilterDraft = key === 'artist-filter' ? decodeURIComponent(value) : 'all';
+    const filter = key === 'artist-filter' ? decodeURIComponent(value) : 'all';
+    if (state.artistFilter !== filter) {
+      state.artistFilter = filter;
+      state.scroll = 0;
+      state.initialArtistScrollPending = true;
+    }
     state.sheet = 'filters';
     return;
   }
@@ -1583,30 +1914,25 @@ function applyAction(state, action, startJob) {
   }
   if (key === 'clear-filter') {
     state.artistFilter = 'all';
+    state.initialArtistScrollPending = true;
     state.scroll = 0;
   }
   if (key === 'clear-artist-sort') {
     state.artistSort = 'name';
+    state.initialArtistScrollPending = true;
     state.scroll = 0;
   }
   if (key === 'album-sort' && state.albumSort !== id) {
     state.albumSort = id;
     state.scroll = 0;
   }
-  if (key === 'transport' && state.current !== null) state.playing = !state.playing;
-  if (key === 'media-previous' || key === 'media-next') {
-    const index = state.queueIndex + (key === 'media-next' ? 1 : -1);
-    const count = state.queue.length;
-    const repeatAll = state.mode !== 'REPEAT_ONE' && (state.mode !== 'NORMAL' || state.queueIndex < count - 1);
-    if (count > 1 && (repeatAll || (index >= 0 && index < count))) playTrack(state, (index + count) % count);
-    return;
-  }
-  if (key === 'next' && hasNextSong(state)) {
+  if (key === 'transport') togglePlayback(state);
+  if ((key === 'next' || key === 'media-next') && hasNextSong(state)) {
     if (state.mode === 'REPEAT_ONE' && state.current !== null) playTrack(state, state.queueIndex);
     else if (state.mode === 'REPEAT_ALL') playTrack(state, (state.queueIndex + 1) % state.queue.length);
     else playTrack(state, state.queueIndex + 1);
   }
-  if (key === 'previous' && state.current !== null) {
+  if ((key === 'previous' || key === 'media-previous') && state.current !== null) {
     if (state.progress > 3) state.progress = 0;
     else if (state.queueIndex > 0) playTrack(state, state.queueIndex - 1);
     else if (state.mode === 'REPEAT_ALL') playTrack(state, state.queue.length - 1);
@@ -1616,22 +1942,25 @@ function applyAction(state, action, startJob) {
     const albumPlay = key === 'album-play';
     const trackId = albumPlay ? albumTracks(id)[0] : id;
     if (trackId === undefined) return;
-    if (state.current === trackId) state.playing = !state.playing;
+    if (!albumPlay && state.current === trackId) togglePlayback(state);
     else {
       const selection = playbackSelection(state, trackId, albumPlay ? 'album' : extra, Number(last));
       chooseTracks(state, selection.songs, state.mode, selection.index);
     }
   }
   if (key === 'queue-play') {
-    if (state.queueIndex === id) state.playing = !state.playing;
+    if (state.queueIndex === id) togglePlayback(state);
     else playTrack(state, id);
   }
   if (key === 'artist-play') {
     const songs = artistTracks(id, state.albumSort);
-    if (state.current === songs[0] && state.playing) state.playing = false;
-    else chooseTracks(state, songs);
+    const index = songs.indexOf(topTracksByArtist[id][0]);
+    chooseTracks(state, songs, state.mode, Math.max(0, index));
   }
-  if (key === 'shuffle' || key === 'radio') chooseTracks(state, artistTracks(id, state.albumSort), key.toUpperCase());
+  if (key === 'shuffle' || key === 'radio') {
+    const songs = artistTracks(id, state.albumSort);
+    chooseTracks(state, songs, key.toUpperCase(), Math.floor(Math.random() * songs.length));
+  }
   if (key === 'mode') changeMode(state, value);
   if (key === 'like') {
     const liked = state.liked.has(id);
@@ -1646,15 +1975,21 @@ function applyAction(state, action, startJob) {
     }
   }
   if (key === 'queue-add' || key === 'album-add') state.queue.push(...(key === 'album-add' ? albumTracks(id) : [id]));
-  if (key === 'insert' || key === 'album-insert') state.queue.splice(state.queueIndex + 1, 0, ...(key === 'album-insert' ? albumTracks(id) : [id]));
+  if (key === 'insert' || key === 'album-insert') {
+    const position = state.queueIndex < 0 ? state.queue.length : state.queueIndex + 1;
+    state.queue.splice(position, 0, ...(key === 'album-insert' ? albumTracks(id) : [id]));
+  }
   if (key === 'replace-tail' || key === 'album-replace') {
     const firstSong = key === 'album-replace' ? albumTracks(id)[0] : id;
     if (firstSong === undefined) return;
     const selection = playbackSelection(state, firstSong, extra, Number(last));
     const tail = selection.songs.slice(selection.index);
-    changeMode(state, 'NORMAL');
     if (state.current === null) chooseTracks(state, tail, 'NORMAL');
-    else state.queue.splice(state.queueIndex + 1, Infinity, ...tail);
+    else {
+      state.mode = 'NORMAL';
+      state.originalQueue = null;
+      state.queue.splice(state.queueIndex + 1, Infinity, ...tail);
+    }
   }
   if (key === 'new-queue' || key === 'album-new') {
     const replacement = key === 'album-new' ? albumTracks(id) : [id];
@@ -1668,8 +2003,7 @@ function applyAction(state, action, startJob) {
     }
   }
   if (key === 'queue-remove') {
-    const [removed] = state.queue.splice(id, 1);
-    if (state.originalQueue?.includes(removed)) state.originalQueue.splice(state.originalQueue.indexOf(removed), 1);
+    state.queue.splice(id, 1);
     if (id === state.queueIndex) {
       state.queueIndex = -1;
       state.current = null;
@@ -1678,32 +2012,58 @@ function applyAction(state, action, startJob) {
     } else if (id < state.queueIndex) {
       state.queueIndex--;
     }
+    refillQueue(state);
   }
   if (key === 'playlist-genre') state.playlistGenre = decodeURIComponent(value);
   if (key === 'playlist-play') chooseTracks(state, playlistSongs(state, value).filter(track => !state.playlistGenre || trackGenre(track) === state.playlistGenre));
   if (key === 'playlist-remove') state.playlists[value].songs.splice(Number(extra), 1);
-  if (key === 'new-playlist-with') { state.pendingSongs = value === 'album' ? albumTracks(Number(extra)).slice() : [id]; go(state, 'playlist-edit:new'); }
+  if (key === 'new-playlist-with') {
+    state.pendingSelection = action.slice(key.length + 1);
+    state.sheet = 'playlist-edit:new';
+  }
   if (key === 'playlist-delete') {
-    if (!window.confirm('Are you sure to delete selected playlist?')) return;
+    if (!window.confirm('Are you sure to delete selected playlist?')) {
+      state.sheet = `playlist:${value}`;
+      return;
+    }
     delete state.playlists[value];
     state.libraryTab = 'playlists';
     go(state, 'library', true);
     notify(state, 'Playlists', 'Playlist deleted.');
   }
-  if (key === 'job') startJob(value);
+  if (key === 'job') {
+    startJob(value);
+    if (state.route.startsWith('admin-tasks') && state.jobs.get(value) === 'STARTED') go(state, 'discovery');
+  }
+  if (key === 'log-level') {
+    state.logLevel = value;
+    state.scroll = 0;
+  }
+  if (key === 'users-page') {
+    state.userPage = id;
+    state.scroll = 0;
+  }
+  if (key === 'user-delete' && value !== 'admin' && window.confirm('Are you sure to delete this user?')) {
+    delete state.users[value];
+    state.userPage = 1;
+    state.scroll = 0;
+  }
 }
 
 function applyForm(state, form, startJob) {
   const values = new FormData(form);
   const [type, key] = form.dataset.form.split(':');
   state.sheet = '';
-  if (type === 'login' && state.previewState === 'error') return false;
-  if (type === 'auth' || type === 'login') { go(state, 'library', true); return; }
-  if (type === 'filters') {
-    state.artistFilter = state.artistFilterDraft;
-    state.artistSort = Object.keys(sortTitles).find(id => sortTitles[id] === values.get('order')) ?? 'name';
-    state.scroll = 0;
-    return;
+  if (type === 'auth' || type === 'login') {
+    if (state.previewState === 'error') return false;
+    if (type === 'auth') {
+      state.config.folders = values.getAll('folder');
+      state.profileName = values.get('name').trim() || state.profileName;
+      state.profileEmail = values.get('email').trim() || state.profileEmail;
+      startJob('scanning');
+    }
+    state.libraryTab = 'artists';
+    return go(state, 'library', true);
   }
   if (type === 'playlist-add') {
     const target = values.get('playlist');
@@ -1720,44 +2080,50 @@ function applyForm(state, form, startJob) {
   }
   if (type === 'playlist') {
     const name = values.get('name').trim();
-    if (!name) {
-      const title = form.elements.namedItem('name');
-      title.classList.add('is-invalid');
-      title.setAttribute('aria-invalid', 'true');
-      form.querySelector('.invalid-feedback').classList.add('d-block');
-      title.focus();
+    if (!name || state.previewState === 'error') {
+      state.sheet = `playlist-edit:${key}`;
+      if (!name) {
+        const title = form.elements.namedItem('name');
+        title.classList.add('is-invalid');
+        title.focus();
+      }
       return false;
     }
-    const id = key === 'new' ? `demo-${++state.playlistCounter}` : key;
-    state.playlists[id] = { name, songs: key === 'new' ? state.pendingSongs : state.playlists[id].songs };
-    const creatingFromSong = key === 'new' && state.pendingSongs.length > 0;
-    state.pendingSongs = [];
-    if (creatingFromSong || key !== 'new') return back(state);
-    state.libraryTab = 'playlists';
-    go(state, 'playlist:' + id, true);
-    state.back.push({ route: 'library', tab: 'library', scroll: 0, selectedSong: null, libraryTab: 'playlists' });
+    const now = demoDateTime();
+    if (key !== 'new') {
+      Object.assign(state.playlists[key], { name, updated: now });
+      return;
+    }
+    const id = `demo-${++state.playlistCounter}`;
+    const [source, albumId] = state.pendingSelection.split(':');
+    const songs = source === 'album' ? albumTracks(Number(albumId)).slice() : source ? [Number(source)] : [];
+    state.playlists[id] = { name, created: now, songs };
+    state.pendingSelection = '';
+    if (!source) go(state, `playlist:${id}`);
+    return;
   }
   if (type === 'profile') {
     state.profileName = values.get('name').trim() || state.profileName;
     state.profileEmail = values.get('email').trim() || state.profileEmail;
-    back(state);
+    return goToParent(state);
   }
   if (type === 'settings') {
-    const folder = values.get('folder');
-    const folderChanged = folder !== state.config.folder;
-    state.config = { folder, discovery: values.has('discovery'), url: values.get('url'), model: values.get('model'), key: values.get('key') };
+    const folders = values.getAll('folder');
+    const folderChanged = JSON.stringify(folders) !== JSON.stringify(state.config.folders);
+    state.config = { folders, discovery: values.has('discovery'), updated: demoDateTime(),
+      url: form.elements.url.value, model: form.elements.model.value, key: form.elements.key.value };
     if (folderChanged) {
       notify(state, 'Settings', 'Updated!');
       if (window.confirm('Library folders updated. Do you want to start scan now?')) startJob('scanning');
     }
-    back(state);
+    return goToParent(state);
   }
   if (type === 'artist' || type === 'album') {
     const overrides = type === 'artist' ? state.artistCountries : state.albumTypes;
-    const value = values.get(type === 'artist' ? 'country' : 'releaseType');
-    if (value === 'None (use discovery)') overrides.delete(Number(key));
+    const value = values.get('override');
+    if (!value) overrides.delete(Number(key));
     else overrides.set(Number(key), value);
-    return back(state);
+    return goToParent(state);
   }
   if (type === 'user') {
     const name = values.get('name').trim();
@@ -1767,10 +2133,15 @@ function applyForm(state, form, startJob) {
       state.profileEmail = email;
     } else {
       const id = key === 'new' ? `user-${++state.userCounter}` : key;
-      state.users[id] = { name, email, role: values.get('role') };
+      const dates = key === 'new' ? { created: demoDateTime() } : { created: state.users[id].created, updated: demoDateTime() };
+      state.users[id] = { name, email, role: values.get('role'), ...dates };
     }
-    back(state);
+    goToParent(state);
   }
+}
+
+function demoDateTime() {
+  return new Date().toLocaleString('sv-SE');
 }
 
 function createPhone(panel, regularState) {
@@ -1784,21 +2155,31 @@ function createPhone(panel, regularState) {
   const playerOffcanvas = new bootstrap.Offcanvas(player, { scroll: true, backdrop: false });
   const sheetOffcanvas = new bootstrap.Offcanvas(sheet, { scroll: true });
   const activeSurface = () => state.route === 'now' ? player : base;
-  const scrollContainer = () => activeSurface().querySelector('.queue-list, .library-scroll') ?? activeSurface().querySelector('.view');
+  const scrollContainer = () => activeSurface().querySelector('.queue-list, .library-scroll, .now, .search-results, .system-table-scroll') ?? activeSurface().querySelector('.view');
   const notifications = document.createElement('div');
   notifications.className = 'toast-top-right toast-container';
   panel.append(notifications);
   let renderedSheet = '';
-  let sheetFocus = '';
+  let artworkDialog;
+  let searchTimer;
   let dismissedSheet = '';
   let dismissedPlayer = false;
   let pickerClosing;
   let artistList;
   let disposeBiographyImage;
   let disposeBiographyText;
+  let playerArtwork;
 
-  function focusControl(surface, action) {
-    [...surface.querySelectorAll('[data-action]')].find(control => control.dataset.action === action)?.focus({ preventScroll: true });
+  panel.addEventListener('load', event => {
+    if (!playerArtwork || event.target.getAttribute('src') !== playerArtwork || panel.style.getPropertyValue('--player-artwork-color')) return;
+    const color = dominantImageColor(event.target);
+    if (color) panel.style.setProperty('--player-artwork-color', color);
+  }, true);
+
+  function focusSheetInput() {
+    const fields = sheet.lastElementChild?.firstElementChild?.elements;
+    if (state.sheet === 'artist-filter-picker') fields.filterSearch.focus({ preventScroll: true });
+    if (state.sheet.startsWith('playlist-edit:')) fields.namedItem('name').focus({ preventScroll: true });
   }
 
   function isOpen(element) {
@@ -1819,7 +2200,7 @@ function createPhone(panel, regularState) {
     };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
 
-    picker.querySelector('[data-field="filter-search"]').blur();
+    picker.elements.filterSearch.blur();
     sheet.classList.add('artist-filter-picker-closing');
     pickerClosing = sheet.animate(
       [{ transform: getComputedStyle(sheet).transform }, { transform: 'translateY(100%)' }],
@@ -1832,7 +2213,7 @@ function createPhone(panel, regularState) {
     const playing = state.route === 'now';
     const hasSheet = Boolean(state.sheet);
     if (state.sheet !== 'artist-filter-picker') pickerClosing?.cancel();
-    base.inert = playing || hasSheet || isOpen(player) || isOpen(sheet);
+    base.inert = Boolean(artworkDialog) || playing || hasSheet || isOpen(player) || isOpen(sheet);
     player.inert = hasSheet || isOpen(sheet);
     if (!player.matches('.showing, .hiding')) {
       if (playing) playerOffcanvas.show();
@@ -1844,10 +2225,7 @@ function createPhone(panel, regularState) {
     }
   }
 
-  player.addEventListener('shown.bs.offcanvas', () => {
-    syncOffcanvas();
-    if (state.route === 'now' && !state.sheet) focusControl(player, 'close-now');
-  });
+  player.addEventListener('shown.bs.offcanvas', syncOffcanvas);
   player.addEventListener('hide.bs.offcanvas', event => {
     if (player.classList.contains('showing')) {
       event.preventDefault();
@@ -1865,7 +2243,7 @@ function createPhone(panel, regularState) {
   });
   sheet.addEventListener('shown.bs.offcanvas', () => {
     syncOffcanvas();
-    if (state.sheet) focusControl(sheet, 'dismiss');
+    focusSheetInput();
   });
   sheet.addEventListener('hide.bs.offcanvas', event => {
     if (sheet.classList.contains('showing')) {
@@ -1877,6 +2255,13 @@ function createPhone(panel, regularState) {
       closeArtistFilterPicker();
       return;
     }
+    if (state.sheet === 'playlist-edit:new' && state.pendingSelection) {
+      event.preventDefault();
+      state.sheet = `pick-playlist:${state.pendingSelection}`;
+      state.pendingSelection = '';
+      render();
+      return;
+    }
     dismissedSheet = state.sheet;
   });
   sheet.addEventListener('hidden.bs.offcanvas', () => {
@@ -1886,11 +2271,6 @@ function createPhone(panel, regularState) {
       renderedSheet = '';
     }
     syncOffcanvas();
-    if (!state.sheet) {
-      focusControl(activeSurface(), sheetFocus || state.sheetOrigin);
-      state.sheetOrigin = '';
-      sheetFocus = '';
-    }
   });
 
   function showNotifications() {
@@ -1917,16 +2297,23 @@ function createPhone(panel, regularState) {
       notify(state, 'Discovery Job', 'Interrupted!', 'warning');
     }
     if (!scan && state.jobs.get('scanning') === 'STARTED') return;
+    if (!scan) {
+      const [, scope, id] = state.route.split(':');
+      if (scope === 'artist') state.discoveryTarget = { type: 'ARTIST', artistId: Number(id) };
+      else if (scope === 'album') state.discoveryTarget = { type: 'ALBUM', artistId: albums[id].artist, albumId: Number(id) };
+      else if (scope !== '0') state.discoveryTarget = undefined;
+    }
     state.jobs.set(type, 'STARTED');
     const jobState = state;
     setTimeout(() => {
       if (jobState.jobs.get(type) !== 'STARTED') return;
       const failed = simulatedFailures.has(type);
       jobState.jobs.set(type, failed ? 'FAILED' : 'COMPLETE');
-      if (['login', 'install'].includes(jobState.route)) return;
+      if (['login', 'install', 'server'].includes(jobState.route)) return;
       notify(jobState, scan ? 'Scan Job' : 'Discovery Job', failed ? 'Failed!' : 'Complete!', failed ? 'error' : 'success');
       if (jobState !== state) return;
-      if ((state.route === type || state.route === `admin-details:${type}:0`) && !state.sheet) {
+      if ((state.route === type || state.route === `admin-details:${type}:0` || state.route.startsWith('admin-tasks') ||
+          ['profile', 'library'].includes(state.route)) && !state.sheet) {
         state.scroll = scrollContainer().scrollTop;
         render();
       } else {
@@ -1939,9 +2326,13 @@ function createPhone(panel, regularState) {
     if (!row) return;
     const rowBounds = row.getBoundingClientRect();
     const viewportBounds = scroller.getBoundingClientRect();
-    const header = scroller.querySelector(':scope > .topbar:has(> .topbar-back)');
-    const top = header?.getBoundingClientRect().bottom ?? viewportBounds.top;
-    scroller.scrollTop += (rowBounds.top + rowBounds.bottom - top - viewportBounds.bottom) / 2;
+    let offset = 0;
+    if (scroller.dataset.screen === 'artist') offset = scroller.firstElementChild.offsetHeight;
+    if (scroller.dataset.screen === 'album') {
+      const style = getComputedStyle(scroller);
+      offset = parseFloat(style.scrollPaddingTop) - parseFloat(style.scrollPaddingBottom);
+    }
+    scroller.scrollTop += (rowBounds.top + rowBounds.bottom - viewportBounds.top - viewportBounds.bottom - offset) / 2;
   }
 
   function updateCurrentSongButton(view, scroller, currentRow) {
@@ -1955,7 +2346,35 @@ function createPhone(panel, regularState) {
     }
   }
 
-  function render(focusAction = '', centerCurrentSong = false, scrollToSimilarArtists = false) {
+  function renderNavigation(action, centerCurrentSong = false) {
+    const update = () => render(action, centerCurrentSong);
+    const previous = base.firstElementChild?.dataset;
+    if (!previous || state.route === 'now' || isOpen(player) || isOpen(sheet) ||
+        !document.startViewTransition || !('types' in ViewTransition.prototype) ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches) return update();
+
+    const from = previous.route;
+    const to = state.route;
+    if (from === to && (to !== 'library' || previous.libraryTab === state.libraryTab)) return update();
+    const entry = ['server', 'login', 'install'];
+    let type;
+    if (entry.includes(from) || entry.includes(to)) type = 'entry';
+    else if (to.startsWith('bio:')) type = 'bio-open';
+    else if (from.startsWith('bio:')) type = 'bio-close';
+    else if (action.startsWith('tab:') || action.startsWith('lib:')) type = 'tab';
+    else if (to.startsWith('artist-likes:')) type = 'tracks-open';
+    else if (from.startsWith('artist-likes:')) type = 'tracks-close';
+    else if (action === 'back' || to === parentRoute(from) || to === 'library') type = 'back';
+    else type = 'forward';
+    document.startViewTransition({ types: [panel.id, type], update });
+  }
+
+  function render(action = '', centerCurrentSong = false, scrollToSimilarArtists = false) {
+    const artwork = albums[tracks[state.current]?.album]?.artwork;
+    if (artwork !== playerArtwork) {
+      playerArtwork = artwork;
+      panel.style.removeProperty('--player-artwork-color');
+    }
     panel.dataset.bsTheme = state.theme;
     panel.dataset.screen = state.route.split(':')[0];
     const label = panel.previousElementSibling;
@@ -1970,11 +2389,13 @@ function createPhone(panel, regularState) {
       state.history = { songs: state.playedSongs.slice(0, 300), totalCount: state.playedSongs.length + state.unloadedHistoryCount };
     }
     const screenChanged = surface === base && previousView !== null && previousView.dataset.route !== state.route;
-    const keepForm = samePreview && previousView?.dataset.route === state.route && previousView.querySelector('form');
+    const keepForm = samePreview && previousView?.dataset.route === state.route &&
+      (previousView.dataset.previewState === state.previewState || state.route === 'server') && previousView.querySelector('form');
     const view = keepForm ? previousView : document.createElement('div');
     if (!keepForm) {
       view.className = surface === player ? 'view offcanvas-body' : 'view';
       view.dataset.route = state.route;
+      view.dataset.previewState = state.previewState;
       view.dataset.screen = panel.dataset.screen;
       if (showLibrary) view.dataset.libraryTab = state.libraryTab;
       if (state.truncationExample) view.dataset.example = state.truncationExample;
@@ -1983,12 +2404,6 @@ function createPhone(panel, regularState) {
     const formSubmit = view.querySelector('form button[type="submit"]');
     if (formSubmit?.form.dataset.form === 'server') {
       updateVerification(formSubmit.form);
-    } else if (formSubmit?.form.dataset.form === 'login') {
-      formSubmit.form.firstElementChild.hidden = state.previewState !== 'error';
-    } else if (formSubmit) {
-      formSubmit.form.querySelector(':scope > .request-state')?.remove();
-      formSubmit.disabled = state.previewState === 'loading';
-      formSubmit.insertAdjacentHTML('beforebegin', requestState(state));
     }
     surface.replaceChildren(view);
     if (surface === base) {
@@ -2001,17 +2416,12 @@ function createPhone(panel, regularState) {
       disposeBiographyText?.();
       disposeBiographyText = mountBiographyText(view);
     }
-    const sheetKey = state.sheet === 'filters' ? `filters:${state.artistFilterDraft}` : state.sheet;
+    const sheetKey = state.sheet && `${state.sheet}:${state.previewState}:${state.artistFilter}`;
     if (sheetKey && sheetKey !== renderedSheet) {
-      const previousSheet = renderedSheet;
+      sheet.dataset.panel = state.sheet.split(':')[0];
       sheet.innerHTML = sheetBody(state, panel);
       renderedSheet = sheetKey;
-      if (sheet.classList.contains('show')) {
-        const focusAction = previousSheet === 'artist-filter-picker' && state.sheet === 'filters'
-          ? 'sheet:artist-filter-picker'
-          : previousSheet.startsWith('filters:') && state.sheet === 'filters' ? 'reset-artist-filter' : 'dismiss';
-        focusControl(sheet, focusAction);
-      }
+      if (sheet.classList.contains('show')) focusSheetInput();
     }
     const scroller = scrollContainer();
     scroller.scrollTop = state.scroll;
@@ -2024,6 +2434,7 @@ function createPhone(panel, regularState) {
           if (state.queueIndex === from) state.queueIndex = to;
           else if (from < state.queueIndex && state.queueIndex <= to) state.queueIndex--;
           else if (to <= state.queueIndex && state.queueIndex < from) state.queueIndex++;
+          refillQueue(state);
         } else {
           const id = state.route.split(':')[1];
           const songs = playlistSongs(state, id);
@@ -2047,12 +2458,18 @@ function createPhone(panel, regularState) {
       albumScrollPositions.set(route, scroller.scrollTop);
       scroller.addEventListener('scroll', () => albumScrollPositions.set(route, scroller.scrollTop), { passive: true });
     }
-    if (scroller.matches('.queue-list')) {
-      const currentRow = scroller.querySelector('.track-row.current');
-      if (centerCurrentSong) centerRow(scroller, currentRow);
-      const update = () => updateCurrentSongButton(view, scroller, currentRow);
-      scroller.addEventListener('scroll', update, { passive: true });
-      update();
+    const queue = scroller.matches('.queue-list');
+    const centerTrack = (view.dataset.screen === 'album' || view.dataset.screen === 'artist-likes') &&
+      (screenChanged || !previousView || previousView.dataset.previewState !== state.previewState || action.startsWith('go-song:')) &&
+      !((action === 'back' || action === 'submit') && state.scroll > 0);
+    if (queue || centerTrack) {
+      const row = scroller.querySelector(state.selectedSong !== null ? '.track-row.selected' : '.track-row.current');
+      if (centerCurrentSong || centerTrack) centerRow(scroller, row);
+      if (queue) {
+        const update = () => updateCurrentSongButton(view, scroller, row);
+        scroller.addEventListener('scroll', update, { passive: true });
+        update();
+      }
     }
     if (scrollToSimilarArtists) {
       const heading = view.querySelector('.similar-artists-grid')?.previousElementSibling;
@@ -2062,20 +2479,26 @@ function createPhone(panel, regularState) {
     }
     state.scroll = scroller.scrollTop;
     showNotifications();
-    syncOffcanvas();
-    if (state.route === 'search' && (screenChanged || focusAction === 'tab:search') && !base.inert) {
+    if (artworkDialog) showArtwork(artworkDialog.dataset.route);
+    else syncOffcanvas();
+    if (state.route === 'search' && (screenChanged || action === 'tab:search') && !base.inert) {
       view.querySelector('[data-field="query"]').focus({ preventScroll: true });
-    } else if (!state.sheet && focusAction) {
-      if (isOpen(sheet)) sheetFocus = focusAction;
-      else focusControl(surface, focusAction);
     }
+  }
+
+  function showArtwork(route) {
+    artworkDialog?.remove();
+    panel.insertAdjacentHTML('beforeend', renderScreen({ ...state, route }));
+    artworkDialog = panel.lastElementChild;
+    artworkDialog.dataset.route = route;
+    syncOffcanvas();
   }
 
   panel.addEventListener('click', event => {
     const clearSearch = event.target.closest('.artist-filter-clear');
     if (clearSearch) {
       const picker = clearSearch.closest('.artist-filter-picker');
-      const input = picker.querySelector('[data-field="filter-search"]');
+      const input = picker.elements.filterSearch;
       input.value = '';
       updateArtistFilterResults(input);
       input.focus({ preventScroll: true });
@@ -2084,6 +2507,21 @@ function createPhone(panel, regularState) {
     const target = event.target.closest('[data-action]');
     if (!target || target.closest('.offcanvas.showing, .offcanvas.hiding')) return;
     const action = target.dataset.action;
+    if (artworkDialog) {
+      if (target === artworkDialog && event.target !== target) return;
+      artworkDialog.remove();
+      artworkDialog = undefined;
+      syncOffcanvas();
+      return;
+    }
+    if (action.startsWith('go:artwork:')) return showArtwork(action.slice(3));
+    if (action === 'clear-search') {
+      const input = target.parentElement.firstElementChild;
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+      return;
+    }
     if (action === 'close-now') return playerOffcanvas.hide();
     if (action === 'dismiss') return sheetOffcanvas.hide();
     if (state.sheet === 'artist-filter-picker' && (action.startsWith('artist-filter:') || action === 'reset-artist-filter')) {
@@ -2103,6 +2541,17 @@ function createPhone(panel, regularState) {
       }));
       return;
     }
+    if (action === 'add-folder' || action.startsWith('remove-folder:')) {
+      const folders = new FormData(target.form).getAll('folder');
+      if (action === 'add-folder') folders.push('');
+      else folders.splice(Number(action.split(':')[1]), 1);
+      target.form.elements.folders.innerHTML = folderRows(folders);
+      return;
+    }
+    if (action === 'reset-override') {
+      target.form.elements.override.value = '';
+      return;
+    }
     if (action === 'copy-key') {
       const copyState = state;
       navigator.clipboard.writeText('pony-demo-key').then(
@@ -2115,34 +2564,32 @@ function createPhone(panel, regularState) {
     }
     const startRoute = state.route;
     state.scroll = scrollContainer().scrollTop;
-    if (action.startsWith('sheet:') && !state.sheet) state.sheetOrigin = action;
     applyAction(state, action, startJob);
     const openingQueue = state.route === 'queue' && (startRoute !== state.route || action === 'tab:queue');
-    const focusAction = state.sheetOrigin || (action === 'clear-artist-sort' ? 'sheet:filters' : action);
-    render(startRoute === state.route ? focusAction : '', openingQueue);
-    if (action.startsWith('go-song:')) activeSurface().querySelector('.track-row.selected')?.scrollIntoView({ block: 'nearest' });
-    if (!state.sheet) state.sheetOrigin = '';
+    renderNavigation(action, openingQueue);
   });
 
   panel.addEventListener('input', event => {
-    if (event.target.name === 'host') event.target.setCustomValidity('');
     if (event.target.dataset.field === 'filter-search') updateArtistFilterResults(event.target);
     if (event.target.dataset.field === 'query') {
       state.query = event.target.value;
-      panel.querySelector('.search-results').innerHTML = searchResults(state);
+      const results = scrollContainer();
+      results.scrollTop = 0;
+      clearTimeout(searchTimer);
+      if (state.query.trim().length < 2) {
+        results.replaceChildren();
+      } else {
+        results.innerHTML = requestState({ previewState: 'loading' });
+        searchTimer = setTimeout(() => {
+          if (results.isConnected) results.innerHTML = searchResults(state);
+        }, 200);
+      }
     }
     if (event.target.dataset.field === 'seek') {
       state.progress = Number(event.target.value);
       event.target.style.setProperty('--seek-progress', progressFraction(state.progress, Number(event.target.max)));
-      panel.querySelector('.elapsed').textContent = time(state.progress);
+      event.target.nextElementSibling.firstElementChild.textContent = time(state.progress);
     }
-  });
-
-  sheet.addEventListener('keydown', event => {
-    if (event.target.dataset.field !== 'filter-search' || event.key !== 'Enter' || event.isComposing) return;
-    event.preventDefault();
-    event.target.closest('.artist-filter-picker')
-      .querySelector('[data-filter-group]:not([hidden]) [data-filter-label]:not([hidden])')?.focus();
   });
 
   panel.addEventListener('change', event => {
@@ -2151,16 +2598,18 @@ function createPhone(panel, regularState) {
       const https = event.target.value === 'HTTPS';
       if (!port.value || port.value === (https ? '80' : '443')) port.value = https ? '443' : '80';
     }
-    if (state.sheet === 'filters' && event.target.name === 'order') state.artistSortDraft = event.target.value;
-    if (event.target.dataset.field === 'log-level') {
-      state.logLevel = event.target.value;
-      const rows = panel.querySelector('.system-log tbody');
-      if (rows) rows.innerHTML = systemLogRows(state.logLevel);
+    if (state.sheet === 'filters' && event.target.name === 'order') {
+      state.artistSort = event.target.value;
+      state.initialArtistScrollPending = state.artistSort === 'name';
+      state.scroll = 0;
+      render();
     }
+    if (event.target.name === 'playlist') state.playlistTarget = event.target.value;
+    if (event.target.name === 'discovery') event.target.form.elements.llm.disabled = !event.target.checked;
     if (event.target.name === 'taskResult' || event.target.name === 'taskType') {
       state[event.target.name] = event.target.value;
-      const rows = panel.querySelector('.discovery-tasks tbody');
-      if (rows) rows.innerHTML = discoveryTaskRows(state);
+      state.scroll = 0;
+      render();
     }
   });
 
@@ -2174,20 +2623,14 @@ function createPhone(panel, regularState) {
     }
     state.scroll = scrollContainer().scrollTop;
     if (applyForm(state, event.target, startJob) === false) return;
-    render(state.sheetOrigin);
-    state.sheetOrigin = '';
+    renderNavigation('submit');
   });
 
   function updateVerification(form) {
     const checking = form.dataset.checking === 'true' || state.previewState === 'loading';
-    const failed = !checking && (form.dataset.failed === 'true' || state.previewState === 'error');
-    let message = '';
-    if (failed) message = simulatedFailures.has('server-uninstalled')
-      ? 'Pony is reachable but has not been installed.'
-      : 'Could not connect to this Pony server.';
+    const failed = !checking && state.previewState === 'error';
     form.elements.connection.disabled = checking;
-    form.elements.verification.value = message;
-    form.elements.verification.classList.toggle('text-danger', failed);
+    form.firstElementChild.hidden = !failed;
   }
 
   function verifyServer(form) {
@@ -2196,11 +2639,14 @@ function createPhone(panel, regularState) {
     const address = name.includes(':') && !name.startsWith('[') ? `[${name}]` : name;
     let hostname;
     try {
-      if (!name || /[\s/@?#\\]/.test(name)) throw new Error();
-      hostname = new URL(`${protocol.value.toLowerCase()}://${address}:${port.value}`).hostname;
-    } catch {
-      host.setCustomValidity('Enter a hostname or IP address without a protocol, path or port.');
-      host.reportValidity();
+      if (name && !/[\s/@?#\\%]/.test(name) && (!name.startsWith('[') || name.endsWith(']'))) {
+        hostname = new URL(`${protocol.value.toLowerCase()}://${address}`).hostname;
+      }
+    } catch {}
+    host.classList.toggle('is-invalid', !hostname);
+    port.classList.toggle('is-invalid', !port.validity.valid);
+    if (!hostname || !port.validity.valid) {
+      form.firstElementChild.hidden = true;
       return;
     }
     const connection = { protocol: protocol.value, host: hostname, port: port.value };
@@ -2209,48 +2655,47 @@ function createPhone(panel, regularState) {
     setTimeout(() => {
       if (!form.isConnected) return;
       delete form.dataset.checking;
-      if (state.previewState !== 'ready' || simulatedFailures.has('server-uninstalled')) {
-        form.dataset.failed = 'true';
+      if (state.previewState !== 'ready') {
         updateVerification(form);
         return;
       }
       state.server = connection;
       try { localStorage.setItem(mockServerKey, JSON.stringify(connection)); } catch {}
-      go(state, 'login', true);
-      render();
+      go(state, simulatedFailures.has('server-uninstalled') ? 'install' : 'login', true);
+      renderNavigation('connect');
     }, 350);
   }
-
-  player.addEventListener('keydown', event => {
-    if (event.key !== 'Tab') return;
-    const controls = [...player.querySelectorAll(':is(button,input):not(:disabled)')];
-    const edge = event.shiftKey ? controls[0] : controls.at(-1);
-    if (document.activeElement === edge) {
-      event.preventDefault();
-      (event.shiftKey ? controls.at(-1) : controls[0]).focus();
-    }
-  });
 
   function openPreview(screen, example = '') {
     const { theme, previewState } = state;
     const exampleQueue = example === 'example:queue-summary' ? seededTracks.slice(0, 23) : undefined;
-    const nextState = example ? demoState(theme, exampleQueue) : regularState;
+    const deletedExample = (screen === 'playlist:mix' || screen === 'playlist-edit:mix') && !regularState.playlists.mix ||
+      screen === 'user-edit:anna' && !regularState.users.anna;
+    const nextState = example || deletedExample ? demoState(theme, exampleQueue) : regularState;
     if (nextState !== state) notifications.replaceChildren();
     state = nextState;
     state.theme = theme;
     state.previewState = previewState;
+    state.playbackState = previewState;
     state.truncationExample = example;
 
-    const library = screen === 'library' || screen.startsWith('library:');
-    const route = library ? 'library' : screen;
-    if (androidPreview && route === 'login') {
+    artworkDialog?.remove();
+    artworkDialog = undefined;
+    const showArtworkPreview = screen.startsWith('artwork:');
+    const editPlaylist = screen.startsWith('playlist-edit:');
+    const page = showArtworkPreview || editPlaylist ? parentRoute(screen) : screen;
+    const library = page === 'library' || page.startsWith('library:');
+    const route = library ? 'library' : page;
+    if (androidPreview && (route === 'login' || route === 'install')) {
       state.server ??= { protocol: 'HTTPS', host: 'pony.example.org', port: '443' };
     }
     if (route === 'search' && !state.query) state.query = artists[firstArtistWithAlbums].name;
-    if (library) state.libraryTab = screen.split(':')[1] ?? 'artists';
+    if (library) state.libraryTab = page.split(':')[1] ?? 'artists';
     if (example === 'example:artist-filter') state.artistFilter = `genre:${exampleGenre}`;
     go(state, route, true);
+    if (editPlaylist) state.sheet = screen;
     render('', route === 'queue', example === 'example:similar-artists');
+    if (showArtworkPreview) showArtwork(screen);
   }
 
   return { get state() { return state; }, openPreview, render };
@@ -2287,6 +2732,7 @@ reviewScreen.addEventListener('change', () => { if (reviewScreen.value) showBoth
 reviewState.addEventListener('change', () => {
   for (const { state, render } of phones) {
     state.previewState = reviewState.value;
+    state.playbackState = reviewState.value;
     state.scroll = 0;
     render();
   }

@@ -74,3 +74,11 @@
 .bi-volume-up-fill::before { content: "\f610"; }
 .bi-fire::before { content: "\f7f6"; }
 .bi-gear-fill::before { content: "\f3e2"; }
+.bi-arrow-clockwise::before { content: "\f116"; }
+.bi-chevron-up::before { content: "\f286"; }
+.bi-plus-circle-fill::before { content: "\f4f9"; }
+.bi-x::before { content: "\f62a"; }
+.bi-check-lg::before { content: "\f633"; }
+.bi-dash-lg::before { content: "\f63b"; }
+.bi-plus-lg::before { content: "\f64d"; }
+.bi-sign-merge-right-fill::before { content: "\f85d"; }
