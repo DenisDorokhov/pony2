@@ -1,0 +1,37 @@
+.admin-dialog.prefs-account-dialog { width: 520px; }
+.admin-dialog.prefs-api { width: 460px; }
+.admin-dialog.prefs-user-list { width: min(96vw, 980px); }
+.prefs-fields, .prefs-llm, .prefs-folders { display: grid; gap: 16px; }
+.prefs-fields .admin-field { min-width: 0; }
+.prefs-form .admin-actions { padding-top: 16px; border-top: 1px solid var(--divider); }
+.prefs-form .admin-actions .admin-error { margin-right: auto; align-self: center; }
+.prefs-llm { margin: 0; border: 0; padding: 0; min-width: 0; }
+.prefs-llm:disabled { opacity: .5; }
+.prefs-folders { gap: 8px; }
+.prefs-folders .tool { background: var(--surface); width: 36px; height: 36px; border-radius: 9px; color: var(--text); }
+.prefs-folders .icon { font-size: 15px; }
+.prefs-check { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.admin-dialog .prefs-check input { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--brand); cursor: pointer; }
+.prefs-advanced-toggle, .prefs-pages { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.prefs-advanced { padding-bottom: 18px; border-bottom: 1px solid var(--divider); }
+.prefs-backups, .prefs-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.prefs-backups > :last-child { border-left: 1px solid var(--divider); padding-left: 20px; }
+.prefs-backups .admin-field, .prefs-tools .admin-field { justify-items: start; }
+.prefs-backups input { margin-top: 6px; max-width: 100%; }
+.prefs-backups input::file-selector-button { cursor: pointer; color: var(--text); background: var(--raised); border: 0; padding: 5px 8px; border-radius: 5px; margin-right: 10px; }
+.prefs-tools { border-top: 1px solid var(--divider); padding-top: 18px; margin-top: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.prefs-cache { grid-column: span 2; }
+.prefs-cache input { max-width: 216px; }
+.prefs-feedback:not(:empty) { margin-top: 16px; color: var(--accent); overflow-wrap: anywhere; }
+.prefs-dates { justify-content: space-between; }
+.prefs-generate { justify-self: end; }
+.prefs-generate .icon { color: var(--accent); }
+.admin-dialog .prefs-key { resize: none; height: 145px; font-family: ui-monospace, monospace; }
+.prefs-account .admin-actions small { margin-right: auto; align-self: center; }
+.prefs-pages { margin-top: 14px; color: var(--muted); }
+.prefs-pages .tool { background: var(--surface); }
+.prefs-user-actions { display: flex; justify-content: end; gap: 6px; }
+.prefs-user-actions .icon, .prefs-pages .icon { font-size: 15px; }
+.prefs-delete { color: var(--danger, #e06b74); }
+.prefs-table td { height: 52px; overflow-wrap: anywhere; }
+.prefs-table td:nth-child(-n+2), .prefs-table td:nth-child(5) { white-space: nowrap; }

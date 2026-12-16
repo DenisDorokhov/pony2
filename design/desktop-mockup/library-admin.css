@@ -1,0 +1,20 @@
+.admin-dialog.scan-dialog { width: min(1050px, 96vw); }
+.scan-table, .scan-log table { table-layout: fixed; }
+.scan-table th:nth-child(-n + 2), .scan-log td:first-child { width: 166px; }
+.scan-table th:nth-child(3) { width: 133px; }
+.scan-table th:last-child { width: 58px; }
+.scan-table td { height: 52px; white-space: nowrap; }
+.scan-message { overflow: hidden; text-overflow: ellipsis; }
+.scan-details { margin: 0; overflow-wrap: anywhere; }
+.scan-details dt { font-weight: 600; }
+.scan-details dd { margin: 4px 0 15px; }
+.scan-details dd:last-child { margin-bottom: 0; }
+.scan-exception { margin: 9px 0 0; color: var(--muted); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.scan-log-scroll { height: min(500px, 86vh - 220px); overflow: auto; scrollbar-color: var(--raised) transparent; scrollbar-width: thin; }
+.scan-log td:nth-child(2) { width: 86px; }
+.scan-log td { vertical-align: top; overflow-wrap: anywhere; }
+.admin-dialog.scan-editor-dialog { width: 540px; }
+.scan-fields { display: grid; gap: 16px; }
+.scan-fields .admin-row { align-items: end; }
+.scan-fields .admin-field { flex: 1; min-width: 0; }
+.scan-fields input:disabled { color: var(--muted); }

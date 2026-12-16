@@ -1,0 +1,57 @@
+.admin-dialog.discovery-wide { width: min(1160px, 96vw); }
+.discovery-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 24px; margin-bottom: 20px; }
+.discovery-progress { height: 12px; background: var(--raised); border-radius: 6px; overflow: hidden; }
+.discovery-progress > div { background: var(--accent); height: 100%; }
+.discovery-progress .discovery-indeterminate {
+  background-image: repeating-linear-gradient(45deg, transparent 0 7px, #ffffff35 7px 14px);
+  animation: discovery-progress 1s linear infinite;
+}
+@keyframes discovery-progress { to { background-position: 40px 0; } }
+.discovery-controls, .discovery-pages { justify-content: space-between; }
+.discovery-pages { display: flex; align-items: center; margin-top: 16px; color: var(--muted); }
+.discovery-pages .tool { background: var(--surface); }
+.discovery-pages .icon { font-size: 15px; }
+.discovery-loading { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+.discovery-loading .icon { animation: spin 1s linear infinite; }
+.discovery-filters .action:first-of-type { margin-left: auto; }
+.discovery-filters .choice select { width: auto; padding-right: 28px; color: var(--text); }
+.discovery-filters .choice .icon { right: 10px; }
+.discovery-tasks, .discovery-jobs { overflow: auto; scrollbar-color: var(--raised) transparent; scrollbar-width: thin; }
+.discovery-tasks { height: min(500px, 48vh); }
+.discovery-list .admin-table { min-width: 800px; table-layout: fixed; font-size: 13px; }
+@media (max-width: 920px) {
+  .discovery-list .admin-table { min-width: 730px; }
+  .discovery-list :is(td, th) { padding-inline: 5px; }
+  .discovery-list .discovery-tasks th:nth-child(5) { width: 206px; }
+  .discovery-list .discovery-tasks th:nth-child(3) { width: 70px; }
+}
+.discovery-list thead { position: sticky; top: 0; z-index: 1; background: var(--pane); }
+.discovery-list td { white-space: nowrap; font-variant-numeric: tabular-nums; height: 50px; }
+.discovery-jobs th:nth-child(-n+2), .discovery-tasks th:nth-child(2) { width: 168px; }
+.discovery-jobs th:nth-child(3), .discovery-tasks th:nth-child(3) { width: 90px; }
+.discovery-list th:nth-child(4) { width: 128px; }
+.discovery-list th:last-child { width: 58px; }
+.discovery-tasks th:nth-child(5) { width: 230px; }
+.discovery-list .tool .icon { font-size: 16px; }
+.discovery-message, .discovery-list .discovery-target { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.discovery-target button { color: var(--accent); text-align: left; }
+.discovery-target button:hover { text-decoration: underline; }
+.discovery-state { font-size: 13px; font-weight: 550; }
+.discovery-state:is([data-value="STARTING"], [data-value="STARTED"]) { color: var(--accent); }
+.discovery-state:is([data-value="COMPLETE"], [data-value="INFO"]) { color: light-dark(#16734c, #74d9a1); }
+.discovery-state:is([data-value="FAILED"], [data-value="ERROR"]) { color: var(--danger); }
+.discovery-state:is([data-value="MODERATE"], [data-value="INTERRUPTED"], [data-value="WARN"]),
+.discovery-state .icon { color: light-dark(#9c5700, #ffca72); }
+.discovery-state .icon { margin-left: 6px; font-size: 13px; }
+.discovery-state[data-value="FULL"], .discovery-literal { color: light-dark(#7053b1, #bba8f1); }
+.discovery-state[data-value="ARTIST"], .discovery-key { color: var(--accent); }
+.discovery-state[data-value="MUSICBRAINZ_ARTIST_DATA"], .discovery-number { color: light-dark(#a34028, #ffad96); }
+.discovery-state[data-value="ALBUM"], .discovery-state[data-value="MUSICBRAINZ_ALBUM_DATA"], .discovery-string { color: light-dark(#0b7869, #76c9c0); }
+.discovery-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.discovery-fields .admin-field { grid-template-columns: 134px minmax(0, 1fr); align-items: baseline; }
+.discovery-fields .admin-field > strong { color: var(--muted); }
+.discovery-fields .action { height: 32px; font-size: 13px; padding: 0 12px; }
+.discovery-json, .discovery-exception { margin: 0; padding: 16px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--background); font: 13px/1.6 ui-monospace, monospace; }
+.discovery-exception { margin-top: 10px; }
+.discovery-preview pre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; padding: 8px 12px; }
+.discovery-preview small { white-space: nowrap; }
