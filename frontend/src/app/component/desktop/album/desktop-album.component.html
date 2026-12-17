@@ -59,7 +59,8 @@
   @for (disc of discs; track trackByIndex($index)) {
     <pony-desktop-song-list
       [caption]="disc.discNumber ? ('library.album.discLabel' | translate:{discNumber:disc.discNumber}) : undefined"
-      [songs]="disc.songs" [showArtist]="disc.showArtist" (switchQueueRequested)="switchQueueFromSong($event)">
+      [songs]="disc.songs" [showArtist]="disc.showArtist" [maxColumns]="disc.maxColumns"
+      (switchQueueRequested)="switchQueueFromSong($event)">
     </pony-desktop-song-list>
   }
 </div>

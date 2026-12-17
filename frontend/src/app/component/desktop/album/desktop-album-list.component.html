@@ -132,9 +132,10 @@
   }
   @if (loadingState === LoadingState.LOADED) {
     <div #scrollerElement
-         class="panel-body album-list-container" data-pony-image-loader-scroller>
+         class="panel-body album-list-container" [style.--song-columns]="songColumns" data-pony-image-loader-scroller>
       @for (album of artistSongs.albumSongs; track trackByIndex($index)) {
-        <pony-desktop-album [albumSongs]="album" (switchQueueRequested)="switchQueue($event)"></pony-desktop-album>
+        <pony-desktop-album [albumSongs]="album" [discs]="discsByAlbumId[album.album.id]"
+                            (switchQueueRequested)="switchQueue($event)"></pony-desktop-album>
       }
     </div>
   }

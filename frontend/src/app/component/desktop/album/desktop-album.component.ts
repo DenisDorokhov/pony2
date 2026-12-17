@@ -42,30 +42,11 @@ import {UserDto} from '../../../domain/user.dto';
 import {DesktopDropdownCloseOnScrollDirective} from '../common/desktop-dropdown-close-on-scroll.directive';
 import {DesktopAlbumEditComponent} from '../admin/desktop-album-edit.component';
 
-interface Disc {
+export interface Disc {
   discNumber: number | undefined;
   showArtist: boolean;
   songs: Song[];
-}
-
-function compareDiscs(disc1: Disc, disc2: Disc) {
-  if ((disc1.discNumber ?? 0) > (disc2.discNumber ?? 0)) {
-    return 1;
-  } else {
-    return -1;
-  }
-}
-
-function nullSafeNormalizedEquals(value1: string | undefined, value2: string | undefined): boolean {
-  if (value1 == null && value2 == null) {
-    return true;
-  }
-  if (value1 == null || value2 == null) {
-    return false;
-  }
-  const normalizedValue1 = value1.trim().toLowerCase();
-  const normalizedValue2 = value2.trim().toLowerCase();
-  return normalizedValue1 === normalizedValue2;
+  maxColumns: number;
 }
 
 @Component({
@@ -77,10 +58,10 @@ function nullSafeNormalizedEquals(value1: string | undefined, value2: string | u
 export class DesktopAlbumComponent implements OnInit, OnChanges {
 
   @Input() albumSongs!: AlbumSongs;
+  @Input() discs!: Disc[];
   @Output() switchQueueRequested = new EventEmitter<Song>();
 
   protected ReleaseType = AlbumDiscoveryDataDto.ReleaseType;
-  protected discs: Disc[] = [];
   protected duration: string | undefined;
   protected showNewIndicator = false;
   protected discoveryEnabled = true;
@@ -116,7 +97,6 @@ export class DesktopAlbumComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges() {
-    this.splitAlbumsIntoDiscs();
     this.duration = formatDuration(this.albumSongs.songs.reduce((result: number, song: Song) => result + song.duration, 0), this.translateService, 'compact');
     this.showNewIndicator = shouldShowNewIndicator(this.albumSongs.album.updateDate, this.installationService.installationStatus) ||
       shouldShowNewIndicator(this.albumSongs.album.creationDate, this.installationService.installationStatus);
@@ -142,37 +122,6 @@ export class DesktopAlbumComponent implements OnInit, OnChanges {
 
   protected trackByIndex(index: number) {
     return index;
-  }
-
-  private splitAlbumsIntoDiscs() {
-
-    const discToSongs = new Map<number, Song[]>();
-    this.albumSongs.songs.forEach(song => {
-      const discNumber = song.discNumber && song.discNumber !== 0 ? song.discNumber : 1;
-      let discSongs = discToSongs.get(discNumber);
-      if (!discSongs) {
-        discSongs = [];
-      }
-      discSongs.push(song);
-      discToSongs.set(discNumber, discSongs);
-    });
-
-    this.discs = [];
-    discToSongs.forEach((discSongs, discNumber) => {
-      const disc: Disc = {
-        discNumber: (discNumber !== 1 || discToSongs.size !== 1 ? discNumber : undefined),
-        showArtist: false,
-        songs: discSongs
-      };
-      disc.songs.sort(Song.compare);
-      disc.songs.forEach(song => {
-        if (!disc.showArtist) {
-          disc.showArtist = song.artistName !== undefined && !nullSafeNormalizedEquals(song.artistName, this.albumSongs.album.artist.name);
-        }
-      });
-      this.discs.push(disc);
-    });
-    this.discs.sort(compareDiscs);
   }
 
   protected openArtwork(event?: MouseEvent) {

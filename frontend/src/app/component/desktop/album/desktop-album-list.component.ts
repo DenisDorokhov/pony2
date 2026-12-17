@@ -1,7 +1,7 @@
 import {Component, DestroyRef, ElementRef, inject, OnInit, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Subscription} from 'rxjs';
-import {Artist, ArtistSongs, Genre, PlaylistSongs, Song} from '../../../domain/library.model';
+import {AlbumSongs, Artist, ArtistSongs, Genre, PlaylistSongs, Song} from '../../../domain/library.model';
 import {AlbumSortingOrder, LibraryService} from '../../../service/library.service';
 import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
 import {CountryService} from '../../../service/country.service';
@@ -15,7 +15,7 @@ import {LoadingIndicatorComponent} from '../../common/loading-indicator.componen
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
 import {DesktopMenuIconComponent} from '../common/desktop-menu-icon.component';
-import {DesktopAlbumComponent} from './desktop-album.component';
+import {DesktopAlbumComponent, Disc} from './desktop-album.component';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {PlaylistService} from '../../../service/playlist.service';
 import {
@@ -31,6 +31,8 @@ import {DesktopArtistBiographyComponent} from '../artist/desktop-artist-biograph
 import {UnknownGenrePipe} from '../../common/unknown-genre.pipe';
 import {DesktopArtistEditComponent} from '../admin/desktop-artist-edit.component';
 
+const MIN_SONGS_PER_COLUMN = 4;
+
 @Component({
   imports: [TranslateModule, LoadingIndicatorComponent, ErrorIndicatorComponent, NoContentIndicatorComponent, DesktopMenuIconComponent, DesktopAlbumComponent, UnknownArtistPipe, UnknownGenrePipe, NgbDropdown, NgbDropdownButtonItem, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle],
   selector: 'pony-desktop-album-list',
@@ -39,12 +41,14 @@ import {DesktopArtistEditComponent} from '../admin/desktop-artist-edit.component
 })
 export class DesktopAlbumListComponent implements OnInit {
 
-  protected LoadingState = LoadingState;
-  protected AlbumSortingOrder = AlbumSortingOrder;
+  protected readonly LoadingState = LoadingState;
+  protected readonly AlbumSortingOrder = AlbumSortingOrder;
 
   protected loadingState = LoadingState.LOADING;
   protected discoveryEnabled = true;
   protected artistSongs!: ArtistSongs;
+  protected discsByAlbumId: Record<string, Disc[]> = {};
+  protected songColumns = 1;
   protected genreNamesAsString = '';
   protected countryFlagCode: string | undefined;
   protected countryName: string | undefined;
@@ -64,7 +68,9 @@ export class DesktopAlbumListComponent implements OnInit {
   private readonly authenticationService = inject(AuthenticationService);
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
+
   private genreNames: string[] = [];
+
   @ViewChild('scrollerElement') private scrollerElement!: ElementRef;
 
   private likePlaylist: PlaylistSongs | undefined;
@@ -160,6 +166,8 @@ export class DesktopAlbumListComponent implements OnInit {
           this.albumCount = 0;
           this.songCount = 0;
           this.artistSongs = artistSongs;
+          this.discsByAlbumId = {};
+          this.songColumns = 1;
           this.countryFlagCode = this.countryService.getFlagCode(artistSongs.artist.discoveryData?.effectiveCountryCode);
           this.countryName = this.countryService.getName(this.countryFlagCode);
           this.genreNames = this.artistSongs.artist.genres.map(genre => {
@@ -173,6 +181,11 @@ export class DesktopAlbumListComponent implements OnInit {
             this.albumCount++;
             album.songs.sort(Song.compare);
             album.songs.forEach(() => this.songCount++);
+            const discs = this.splitAlbumIntoDiscs(album);
+            this.discsByAlbumId[album.album.id] = discs;
+            for (const disc of discs) {
+              this.songColumns = Math.max(this.songColumns, disc.maxColumns);
+            }
           });
           this.countLikes();
           if (
@@ -191,6 +204,42 @@ export class DesktopAlbumListComponent implements OnInit {
           }
         }
       });
+  }
+
+  private splitAlbumIntoDiscs(albumSongs: AlbumSongs): Disc[] {
+    const songsByDisc = new Map<number, Song[]>();
+    for (const song of albumSongs.songs) {
+      const discNumber = song.discNumber || 1;
+      let songs = songsByDisc.get(discNumber);
+      if (!songs) {
+        songs = [];
+        songsByDisc.set(discNumber, songs);
+      }
+      songs.push(song);
+    }
+    const artistName = albumSongs.album.artist.name?.trim().toLowerCase();
+    const discs: Disc[] = [];
+    for (const [discNumber, songs] of songsByDisc) {
+      discs.push({
+        discNumber: discNumber === 1 && songsByDisc.size === 1 ? undefined : discNumber,
+        showArtist: songs.some(song => song.artistName != null && song.artistName.trim().toLowerCase() !== artistName),
+        songs,
+        maxColumns: this.calculateMaxColumns(songs.length)
+      });
+    }
+    return discs.sort((a, b) => (a.discNumber ?? 1) - (b.discNumber ?? 1));
+  }
+
+  private calculateMaxColumns(songCount: number): number {
+    // Narrower layouts can use any smaller column count, so stop at the first invalid split.
+    for (let columns = 2; columns <= songCount; columns++) {
+      const rows = Math.ceil(songCount / columns);
+      const lastColumnSongs = songCount - rows * (columns - 1);
+      if (rows < MIN_SONGS_PER_COLUMN || lastColumnSongs < MIN_SONGS_PER_COLUMN - 1) {
+        return columns - 1;
+      }
+    }
+    return 1;
   }
 
   protected switchQueue(song: Song) {

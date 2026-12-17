@@ -13,6 +13,7 @@ export class DesktopSongListComponent {
   @Input() caption!: string;
   @Input() songs!: Song[];
   @Input() showArtist!: boolean;
+  @Input() maxColumns!: number;
 
   @Output() switchQueueRequested = new EventEmitter<Song>();
 

@@ -1,8 +1,10 @@
 <div class="song-list-container">
   <h6>{{ caption }}</h6>
-  <div class="song-list">
-    @for (song of songs; track trackByIndex($index)) {
-      <pony-desktop-song [song]="song" [showArtist]="showArtist" (switchQueueRequested)="switchQueue($event)"></pony-desktop-song>
-    }
+  <div class="song-grid">
+    <div class="song-list" [style.--disc-columns]="maxColumns">
+      @for (song of songs; track trackByIndex($index)) {
+        <pony-desktop-song [song]="song" [showArtist]="showArtist" (switchQueueRequested)="switchQueue($event)"></pony-desktop-song>
+      }
+    </div>
   </div>
 </div>

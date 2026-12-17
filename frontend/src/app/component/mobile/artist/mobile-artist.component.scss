@@ -271,7 +271,7 @@
 
 .album-count:has(+ .album-badges)::after {
   display: inline-block;
-  width: 5px;
+  width: 2px;
   content: '';
 }
 

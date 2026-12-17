@@ -1,3 +1,7 @@
+$heading-height: 41px;
+$heading-gap: 8px;
+$artwork-size: $heading-height + $heading-gap + 4 * 26px;
+
 .album-container {
   clear: both;
 
@@ -13,8 +17,8 @@
 
   pony-image-loader {
     float: left;
-    width: 140px;
-    height: 140px;
+    width: $artwork-size;
+    height: $artwork-size;
   }
 
   pony-image-loader.pointer {
@@ -45,13 +49,19 @@
   }
 
   .song-list-container {
-    margin-left: 150px;
+    margin-left: $artwork-size + 10px;
     margin-bottom: 50px;
 
     h4 {
-      margin-top: 0;
+      display: flex;
+      align-items: flex-start;
+      height: $heading-height;
+      margin: 0 0 $heading-gap;
       border-bottom: 1px solid var(--color-content-divider);
-      padding-bottom: 2px;
+
+      > :not(.album-name) {
+        flex-shrink: 0;
+      }
 
       .album-name, small {
         text-overflow: ellipsis;
@@ -172,7 +182,7 @@
 :host:last-child {
 
   .song-list-container {
-    min-height: 140px;
+    min-height: $artwork-size;
   }
 
   .artwork-link {

@@ -1,12 +1,29 @@
 .song-list-container {
+  overflow-x: clip;
 
   h6 {
     margin-top: 5px;
     margin-bottom: 5px;
   }
 
+  $min-column-width: 300px;
+  $max-column-width: 420px;
+  $gap: 20px;
+
+  .song-grid {
+    display: grid;
+    // Include the gap in each track so columns that do not fit take up no space.
+    margin-right: -$gap;
+    max-width: calc(var(--song-columns) * ($max-column-width + $gap));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max($min-column-width + $gap, 100% / var(--song-columns))), 1fr));
+    grid-auto-columns: 0;
+  }
+
   .song-list {
-    column-width: 300px;
-    column-gap: 20px;
+    grid-column: 1 / span var(--disc-columns);
+    margin-right: $gap;
+    column-count: var(--disc-columns);
+    column-width: $min-column-width;
+    column-gap: $gap;
   }
 }
