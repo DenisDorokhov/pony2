@@ -1,3 +1,7 @@
+# Local variables
+
+- Do not introduce local variables solely to shorten property access, even when the expression is used several times. For example, use `this.albumSongs.album` directly instead of declaring `const album = this.albumSongs.album;`.
+
 # Java style
 
 - Use explicit types for local variables. Do not use `var`, including in tests and try-with-resources declarations.

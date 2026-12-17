@@ -464,7 +464,7 @@ export default {
     messageColumn: 'Message',
   },
   artwork: {
-    header: 'Artwork',
+    header: 'Image',
   },
   shared: {
     newLabel: 'NEW',

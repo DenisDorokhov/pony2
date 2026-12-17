@@ -133,6 +133,8 @@ export class DesktopAlbumComponent implements OnInit, OnChanges {
       const modalRef = this.modal.open(DesktopArtworkComponent, {size: '400px'});
       const desktopArtworkComponent: DesktopArtworkComponent = modalRef.componentInstance;
       desktopArtworkComponent.url = this.albumSongs.album.largeArtworkUrl;
+      desktopArtworkComponent.artist = this.albumSongs.album.artist;
+      desktopArtworkComponent.album = this.albumSongs.album;
     }
   }
 

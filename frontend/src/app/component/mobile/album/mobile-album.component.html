@@ -26,13 +26,13 @@
     <div class="album-heading">
       <div class="album-artwork">
         @if (albumSongs.album.largeArtworkUrl) {
-          <button type="button" class="btn artwork-link" [title]="'artwork.header' | translate"
-                  (click)="mobileViewOverlayService.show(MobilePanelId.ALBUM_ARTWORK)">
+          <button type="button" class="btn artwork-link" (click)="mobileViewOverlayService.show(MobilePanelId.ALBUM_ARTWORK)">
             <pony-image-loader [url]="albumSongs.album.largeArtworkUrl" />
           </button>
           @if (mobileViewOverlayService.has(MobilePanelId.ALBUM_ARTWORK)) {
+            @let artworkAlbum = albumSongs.album;
             <ng-template [ponyMobilePanel]="MobilePanelId.ALBUM_ARTWORK" [modalOptions]="{centered: true}">
-              <pony-mobile-artwork [url]="albumSongs.album.largeArtworkUrl" />
+              <pony-mobile-artwork [url]="artworkAlbum.largeArtworkUrl" [artist]="artworkAlbum.artist" [album]="artworkAlbum" />
             </ng-template>
           }
         } @else {

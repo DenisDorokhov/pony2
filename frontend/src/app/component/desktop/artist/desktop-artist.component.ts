@@ -98,6 +98,7 @@ export class DesktopArtistComponent implements OnInit {
       const modalRef = this.modal.open(DesktopArtworkComponent, {size: '400px'});
       const desktopArtworkComponent: DesktopArtworkComponent = modalRef.componentInstance;
       desktopArtworkComponent.url = artworkUrl;
+      desktopArtworkComponent.artist = this.artist;
     }
   }
 }

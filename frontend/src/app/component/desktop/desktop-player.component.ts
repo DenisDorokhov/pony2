@@ -283,10 +283,12 @@ export class DesktopPlayerComponent implements OnInit {
       event.preventDefault();
       return;
     }
-    if (this.artworkUrl) {
+    if (this.artworkUrl && this.song) {
       const modalRef = this.modal.open(DesktopArtworkComponent, {size: '400px'});
       const desktopArtworkComponent: DesktopArtworkComponent = modalRef.componentInstance;
       desktopArtworkComponent.url = this.artworkUrl;
+      desktopArtworkComponent.artist = this.song.album.artist;
+      desktopArtworkComponent.album = this.song.album;
     }
   }
 

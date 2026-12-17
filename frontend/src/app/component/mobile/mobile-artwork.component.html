@@ -6,4 +6,10 @@
 </div>
 <div class="modal-body">
   <pony-image-loader [url]="url" [fit]="true" />
+  <div class="mt-3 text-center text-break">
+    <strong>{{ artist.name | ponyUnknownArtist }}</strong>
+    @if (album) {
+      <div class="text-body-secondary">{{ album.name | ponyUnknownAlbum }}{{ album.year ? ' (' + album.year + ')' : '' }}</div>
+    }
+  </div>
 </div>
