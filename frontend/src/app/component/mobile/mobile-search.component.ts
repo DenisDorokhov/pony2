@@ -10,6 +10,7 @@ import {UnknownArtistPipe} from '../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../common/unknown-song.pipe';
 import {LibraryService} from '../../service/library.service';
 import {PlaylistService} from '../../service/playlist.service';
+import {ArtistSubtitlePipe} from '../common/artist-subtitle.pipe';
 import {AutoFocusDirective} from '../common/auto-focus.directive';
 import {ErrorIndicatorComponent} from '../common/error-indicator.component';
 import {ImageLoaderComponent} from '../common/image-loader.component';
@@ -18,7 +19,7 @@ import {NoContentIndicatorComponent} from '../common/no-content-indicator.compon
 
 @Component({
   imports: [
-    RouterLink, TranslateModule, AutoFocusDirective, ImageLoaderComponent, LoadingIndicatorComponent,
+    RouterLink, TranslateModule, ArtistSubtitlePipe, AutoFocusDirective, ImageLoaderComponent, LoadingIndicatorComponent,
     ErrorIndicatorComponent, NoContentIndicatorComponent, UnknownArtistPipe, UnknownAlbumPipe, UnknownSongPipe,
   ],
   selector: 'pony-mobile-search',

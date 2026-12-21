@@ -39,7 +39,12 @@
                  [routerLink]="['/library/m/artist', artist.id]" [info]="artist">
                 <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
                                    [rounded]="!!artist.discoveryData?.avatarExternalImageUrl" />
-                <strong class="search-label text-truncate">{{ artist.name | ponyUnknownArtist }}</strong>
+                <span class="search-label">
+                  <strong class="d-block text-truncate">{{ artist.name | ponyUnknownArtist }}</strong>
+                  @if (artist | ponyArtistSubtitle; as details) {
+                    <span class="search-details d-block text-truncate text-body-secondary">{{ details }}</span>
+                  }
+                </span>
               </a>
             }
           </div>

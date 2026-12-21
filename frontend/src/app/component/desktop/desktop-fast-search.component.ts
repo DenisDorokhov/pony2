@@ -19,6 +19,7 @@ import {ImageLoaderComponent} from '../common/image-loader.component';
 import {ScrollingUtils} from '../../utils/scrolling.utils';
 import {UnknownSongPipe} from '../common/unknown-song.pipe';
 import {UnknownArtistPipe} from '../common/unknown-artist.pipe';
+import {ArtistSubtitlePipe} from '../common/artist-subtitle.pipe';
 import {UnknownAlbumPipe} from '../common/unknown-album.pipe';
 import {PlaylistService} from '../../service/playlist.service';
 import scrollIntoElement = ScrollingUtils.scrollIntoElement;
@@ -38,7 +39,7 @@ class NavigationItem {
 }
 
 @Component({
-  imports: [DesktopSelectableButtonDirective, TranslateModule, ImageLoaderComponent, UnknownArtistPipe, UnknownArtistPipe, UnknownAlbumPipe, UnknownSongPipe],
+  imports: [DesktopSelectableButtonDirective, TranslateModule, ImageLoaderComponent, UnknownArtistPipe, ArtistSubtitlePipe, UnknownAlbumPipe, UnknownSongPipe],
   selector: 'pony-desktop-fast-search',
   templateUrl: './desktop-fast-search.component.html',
   styleUrls: ['./desktop-fast-search.component.scss']

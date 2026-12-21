@@ -13,12 +13,18 @@
          [hidden]="(searchResult?.artists?.length ?? 0) < 1">
       <h5>{{ 'fastSearch.foundArtistsHeader' | translate }}</h5>
       @for (artist of searchResult?.artists; track $index) {
+        @let details = artist | ponyArtistSubtitle;
         <button type="button" ponyDesktopSelectableButton #links class="link" [class.selected]="idToNavigationItem[artist.id].selected"
            title="{{ artist.name | ponyUnknownArtist }}"
            (mousedown)="selectArtist(artist, $event)" (click)="goToArtist(artist, $event)">
           <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
                              [rounded]="artist.discoveryData !== undefined"></pony-image-loader>
-          <span class="text no-description">{{ artist.name | ponyUnknownArtist }}</span>
+          <span class="text" [class.no-description]="!details">
+            <span>{{ artist.name | ponyUnknownArtist }}</span>
+            @if (details) {
+              <small [title]="details">{{ details }}</small>
+            }
+          </span>
         </button>
       }
     </div>
