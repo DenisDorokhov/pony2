@@ -1,8 +1,8 @@
-import {Component, DestroyRef, ElementRef, inject, Input, OnInit, ViewChild} from '@angular/core';
+import {Component, DestroyRef, ElementRef, inject, Input, NgZone, OnInit, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
-import {catchError, distinctUntilChanged, EMPTY, map, Subject, switchMap, timer} from 'rxjs';
+import {catchError, distinctUntilChanged, EMPTY, fromEvent, map, Subject, switchMap, timer} from 'rxjs';
 import {LoadingState} from '../../domain/common.model';
 import {SearchResult, Song} from '../../domain/library.model';
 import {UnknownAlbumPipe} from '../common/unknown-album.pipe';
@@ -36,6 +36,7 @@ export class MobileSearchComponent implements OnInit {
 
   private readonly libraryService = inject(LibraryService);
   private readonly playlistService = inject(PlaylistService);
+  private readonly ngZone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
   private readonly queryChanges = new Subject<string>();
   private scrollOffset = 0;
@@ -43,6 +44,9 @@ export class MobileSearchComponent implements OnInit {
 
   @ViewChild('results', {static: true})
   private results!: ElementRef<HTMLElement>;
+
+  @ViewChild('queryInput')
+  private queryInput?: ElementRef<HTMLInputElement>;
 
   @Input()
   get active(): boolean {
@@ -64,6 +68,7 @@ export class MobileSearchComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.ngZone.runOutsideAngular(() => this.dismissKeyboardOnSwipe());
     this.queryChanges.pipe(
       map(query => query.trim()),
       distinctUntilChanged(),
@@ -91,6 +96,31 @@ export class MobileSearchComponent implements OnInit {
     this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(playlist => {
       this.likedSongIds = new Set(playlist?.songs.map(entry => entry.song.id));
     });
+  }
+
+  private dismissKeyboardOnSwipe(): void {
+    let startPoint: {x: number; y: number} | undefined;
+    fromEvent<TouchEvent>(this.results.nativeElement, 'touchstart', {passive: true})
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({touches}) => {
+        startPoint = this.loadingState === LoadingState.LOADED && touches.length === 1 ?
+          {x: touches[0].clientX, y: touches[0].clientY} : undefined;
+      });
+    fromEvent<TouchEvent>(this.results.nativeElement, 'touchmove', {passive: true})
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({touches}) => {
+        if (startPoint && touches.length === 1 && this.isVerticalSwipe(startPoint, touches[0])) {
+          startPoint = undefined;
+          this.queryInput?.nativeElement.blur();
+        }
+      });
+  }
+
+  private isVerticalSwipe(start: {x: number; y: number}, current: Touch): boolean {
+    const minSwipeDistance = 8;
+    const distanceX = Math.abs(current.clientX - start.x);
+    const distanceY = Math.abs(current.clientY - start.y);
+    return distanceY >= minSwipeDistance && distanceY > distanceX;
   }
 
   protected search(query: string): void {
