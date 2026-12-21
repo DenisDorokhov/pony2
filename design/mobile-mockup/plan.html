@@ -29,14 +29,18 @@
   <nav><img src="pony.png" alt="" width="25" height="25"><a href="index.html">Pony mobile mockups</a></nav>
   <main>
     <h1>Android app implementation plan</h1>
-    <p class="lead">The Android app connects to a saved Pony server and signs in through the mobile interface. The Media3 service passed its emulator check. Phase 4 connects it to the existing player and queue and adds initial server setup in the app.</p>
+    <p class="lead">The Android app connects to a saved Pony server and signs in through the mobile interface. The Media3 service passed its emulator check. Phase 4 ports all five playback modes to Java, connects the mobile player to Media3 and adds initial server setup in the app.</p>
     <p>Use the Android mockups for the connection and sign-in screens. The Angular routes under <code>/library/m</code> already provide Library, Search, Queue and Settings, including favorites, history and playlist editing. Keep their templates and actions as the reference for the app. Media3 owns playback while the WebView is closed. <a href="index.html?platform=android">Android mockups</a> · <a href="../../frontend/src/app/app.routes.ts">Library routes</a> · <a href="../../frontend/src/app/service/playback.service.ts">PlaybackService</a></p>
     <ol>
       <li><a href="#shell">Android shell and Capgo prototype</a> — complete</li>
       <li><a href="#media3">Media3 playback on the Android 17 emulator</a> — complete</li>
       <li><a href="#server">Server connection and sign-in</a> — complete</li>
-      <li><a href="#playback">Mobile player, queue, system controls and server setup</a> — next</li>
-      <li><a href="#radio">Shuffle, Radio, history and saved playback</a></li>
+      <li><a href="#playback">Port PlaybackService to Android and enable initial server setup</a> — next
+        <ul>
+          <li><a href="#player">Checkpoint 1. Mobile player, queue and system controls</a></li>
+          <li><a href="#radio">Checkpoint 2. Shuffle, Radio, history and saved playback</a></li>
+        </ul>
+      </li>
       <li><a href="#verification">Android device and browser checks</a></li>
     </ol>
 
@@ -74,7 +78,11 @@
     </section>
 
     <section id="playback">
-      <h2>4. Connect the mobile player and enable initial server setup</h2>
+      <h2>4. Port PlaybackService to Android and enable initial server setup</h2>
+      <p><strong>The Java code must mirror the current TypeScript <a href="../../frontend/src/app/service/playback.service.ts">PlaybackService</a> method by method.</strong> Preserve method names, calls between methods, the order of checks and the sequence of state updates. For each deviation required by Android or Media3, identify the corresponding TypeScript method and explain the reason during review.</p>
+      <p>The Android service owns the queue from the first checkpoint. Phase 4 is complete when both checkpoints pass and all five playback modes work.</p>
+
+      <h3 id="player">Checkpoint 1. Mobile player, queue and system controls</h3>
       <p id="server-setup"><strong>Initial server setup on Android.</strong> When the connection check returns <code>installed: false</code>, save the verified origin and open <code>/install</code> with the shared <code>InstallationComponent</code> and <code>InstallationService</code>. Use the installation status at startup and when guarding the installation and library routes. Keep the server's validation of the installation secret and library paths. After installation, fetch the updated status so the existing automatic sign-in under the new administrator can continue to the mobile library. <a href="../../frontend/src/app/component/installation.component.ts">Installation wizard</a></p>
       <p><strong>Server setup exit check.</strong> On Android 17, connect to a fresh Pony server over HTTPS. Check that an invalid secret leaves the wizard open, then finish installation with a valid secret and reach the mobile library. Verify that an already configured server opens Login, a second installation is rejected, and the web wizard still works.</p>
       <p><strong>Connect the current screens.</strong> Keep the <code>PlaybackService</code> injection point and its existing getters and event streams. Use the native player on Android and the existing player in browsers. Login and startup await <code>restoreQueueState()</code> in <code>forkJoin</code>, so an empty restore must emit and complete. The mini-player, full player and queue show the live selection and playback position. Tapping the system card opens the regular player on that selection. Android publishes one media card and skips the browser song alerts and permission prompts. <a href="index.html?platform=android&amp;screen=now">Player mockup</a> · <a href="index.html?platform=android&amp;screen=media">System controls mockup</a> · <a href="../../frontend/src/app/component/mobile/mobile-player.component.html">Player template</a></p>
@@ -91,10 +99,8 @@
       <p>Apply Pony’s Previous rule across modes. In Playing or Paused, rewind the selected track if it is more than three seconds in or has no predecessor. Otherwise navigate to the previous occurrence when available. From Ended, Previous plays the current item again. For commands with no valid target keep the selection unchanged. <a href="../../frontend/src/app/service/playback.service.ts">Mode and navigation rules</a> · <a href="https://developer.android.com/media/media3/exoplayer/playlists#repeat-modes">Media3 repeat behavior</a></p>
       <p><strong>Android file exports.</strong> Remove incomplete documents after a failed transfer or a session change. Restore a pending export when Android recreates the activity while the document picker is open, and validate the restored server and user before continuing. Verify with a connection drop during an album export and with Android's “Don't keep activities” setting while the picker is open.</p>
       <p><strong>Exit check.</strong> Start a filtered playlist from the library, add an album with Play Next and reorder a queue containing two copies of a song. Check the playing copy and its position from the mini-player, full player and Android card. Lock the screen, seek and skip, then return via the card. Compare Normal, Repeat One and Repeat All at the end of a queue with the same actions on mobile web. <a href="index.html?platform=android&amp;screen=queue">Queue mockup</a></p>
-    </section>
 
-    <section id="radio">
-      <h2>5. Run Shuffle, Radio, history and restore in the service</h2>
+      <h3 id="radio">Checkpoint 2. Shuffle, Radio, history and saved playback</h3>
       <p><strong>Artist Shuffle and Radio.</strong> Send the artist’s ordered song list and requested mode as one native command. Choose a random start index, start that occurrence in Normal, then apply Shuffle or Radio as one operation relative to other commands. Capture the selected song before rebuilding a queue on a mode switch. Returning to a standard mode restores the original order, prepending the current song if it is absent. <a href="../../frontend/src/app/component/mobile/artist/mobile-artist-route.component.ts">Artist shortcuts</a></p>
       <p><strong>Shuffle.</strong> Keep the current song and its play state. Append 19 draws from the original song pool on entry and 20 on reaching the last occurrence. Use unique song IDs per pool and avoid an immediate repeat where possible.</p>
       <p><strong>Radio.</strong> Follow the current mobile player’s batch sizes. Entry with a selected song keeps its play state and requests 19 recommendations. Replacing the source list starts the chosen track and requests 19. Selecting the last occurrence requests 20. Playing an interior occurrence makes no request. The Android mockup’s 100-song buffer dates from the Capgo prototype.</p>
@@ -105,7 +111,7 @@
     </section>
 
     <section id="verification">
-      <h2>6. Verify the app on devices and in browsers</h2>
+      <h2>5. Verify the app on devices and in browsers</h2>
       <ul>
         <li><strong>Compare with mobile web.</strong> Run the same actions from artist, album, filtered playlist, player and queue with identical songs and scripted radio responses. Compare order, selected occurrence, mode, play state, seek position and history writes. Cover duplicates, a paused switch between Shuffle and Radio, a cold restore on the tail, rapid edits, all five modes, retry from Error and deleted songs. For random choices compare the allowed pool and repeat rules.</li>
         <li><strong>Prove autonomous radio.</strong> On the emulator start Radio with a known track and verify the request for 19. Destroy the activity and WebView while the service plays. Play through short tracks or use system Next to reach the original tail. Verify the service requests 20, plays an identifiable song from that response and posts its history before reopening Pony. Reattach and compare the UI with the live session. Repeat with a slow or empty response and Pause during a refill.</li>
