@@ -2,59 +2,51 @@ package net.dorokhov.pony2;
 
 import android.app.PendingIntent;
 import android.content.Intent;
-import android.os.Bundle;
+import android.os.Handler;
 import android.os.Process;
+import android.os.SystemClock;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
+import androidx.media3.common.ForwardingSimpleBasePlayer;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
-import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.exoplayer.source.MediaSource;
-import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
-import androidx.media3.session.SessionCommand;
 import androidx.media3.session.SessionCommands;
-import androidx.media3.session.SessionError;
-import androidx.media3.session.SessionResult;
+import com.getcapacitor.JSObject;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.CookieJar;
 import okhttp3.HttpUrl;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
- * Owns the Android player and its authenticated transport independently of the WebView.
+ * Owns Pony's queue on the player looper. ExoPlayer loads just the selected occurrence so edits
+ * never interrupt its audio and all transitions follow the same rules as the mobile web player.
  */
 @UnstableApi
 public class PonyPlaybackService extends MediaSessionService implements MediaSession.Callback, Player.Listener {
 
     static final String OPEN_PLAYBACK = "net.dorokhov.pony2.OPEN_PLAYBACK";
-    static final SessionCommand CONFIGURE = new SessionCommand("pony.configure", Bundle.EMPTY);
-    static final SessionCommand CLEAR_SESSION = new SessionCommand("pony.clearSession", Bundle.EMPTY);
-    static final SessionCommand START_QUEUE = new SessionCommand("pony.startQueue", Bundle.EMPTY);
-    static final SessionCommand STOP_QUEUE = new SessionCommand("pony.stopQueue", Bundle.EMPTY);
-    private static final long MAX_ARTWORK_BYTES = 2L * 1024 * 1024;
+    private static final int RANDOM_SONGS_COUNT = 20;
+    private static final int CHECKPOINT_MS = 5_000;
     private static final Player.Commands SYSTEM_COMMANDS = new Player.Commands.Builder()
             .addAll(Player.COMMAND_PLAY_PAUSE, Player.COMMAND_STOP, Player.COMMAND_PREPARE,
                     Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, Player.COMMAND_SEEK_TO_DEFAULT_POSITION,
@@ -64,51 +56,50 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
                     Player.COMMAND_GET_CURRENT_MEDIA_ITEM, Player.COMMAND_GET_TIMELINE, Player.COMMAND_GET_METADATA)
             .build();
 
-    private final Map<String, HttpUrl> artworkUrls = new HashMap<>();
+    private enum PlaybackMode { NORMAL, REPEAT_ALL, REPEAT_ONE, SHUFFLE, RADIO }
+    private enum PlaybackState { STOPPED, LOADING, ERROR, PLAYING, PAUSED, ENDED }
+
+    private static @Nullable PonyPlaybackService connected;
     private ExoPlayer player;
+    private SessionPlayer sessionPlayer;
     private MediaSession mediaSession;
-    private OkHttpClient httpClient;
-    private @Nullable Credentials credentials;
-    private @Nullable Call artworkCall;
+    private Handler handler;
+    private @Nullable PlaybackSession session;
+    private boolean started;
     private boolean taskRemoved;
+    private @Nullable Call artworkCall;
+    private final Set<Consumer<JSObject>> listeners = new LinkedHashSet<>();
+    private final List<Runnable> restoreCallbacks = new ArrayList<>();
+    private final Runnable tick = this::onProgress;
+    private long lastCheckpoint;
+    private boolean live;
+    private boolean queueChanged;
+    private boolean appCommand;
+    private boolean applyingBatch;
+    private int currentIndex = -1;
+    private List<PlaybackSong> queue = new ArrayList<>();
+    private PlaybackMode mode = PlaybackMode.NORMAL;
+    private @Nullable List<PlaybackSong> originalQueue;
+    private @Nullable Call queueShuffleSubscription;
 
     @Override
     public void onCreate() {
         super.onCreate();
-        httpClient = new OkHttpClient.Builder()
-                .cookieJar(CookieJar.NO_COOKIES)
-                .addNetworkInterceptor(chain -> {
-                    Request request = chain.request();
-                    Credentials owner = request.tag(Credentials.class);
-                    String token = owner == null ? null : owner.accessToken;
-                    if (token == null) {
-                        throw new IOException("Playback session has ended");
-                    }
-                    Request.Builder outgoing = request.newBuilder()
-                            .removeHeader("Authorization")
-                            .removeHeader("Cookie");
-                    if (sameOrigin(owner.origin, request.url())) {
-                        outgoing.header("Authorization", "Bearer " + token);
-                    }
-                    return chain.proceed(outgoing.build());
-                })
-                .build();
         player = new ExoPlayer.Builder(this)
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
                 .setHandleAudioBecomingNoisy(true)
                 .build();
+        handler = new Handler(player.getApplicationLooper());
         player.addListener(this);
+        sessionPlayer = new SessionPlayer(player);
         Intent openPlayer = new Intent(this, MainActivity.class).setAction(OPEN_PLAYBACK);
         PendingIntent sessionActivity = PendingIntent.getActivity(this, 0, openPlayer, PendingIntent.FLAG_IMMUTABLE);
-        mediaSession = new MediaSession.Builder(this, player)
+        mediaSession = new MediaSession.Builder(this, sessionPlayer)
                 .setCallback(this)
                 .setSessionActivity(sessionActivity)
                 .build();
-    }
-
-    private static boolean sameOrigin(HttpUrl origin, HttpUrl url) {
-        return origin.scheme().equals(url.scheme()) && origin.host().equals(url.host()) && origin.port() == url.port();
+        connected = this;
     }
 
     @Override
@@ -118,184 +109,486 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
 
     @Override
     public ListenableFuture<MediaSession.ConnectionResult> onConnectAsync(
-            MediaSession session, MediaSession.ControllerInfo controller) {
-        MediaSession.ConnectionResult.AcceptedResultBuilder permissions =
-                new MediaSession.ConnectionResult.AcceptedResultBuilder();
-        if (controller.getUid() == Process.myUid() && controller.getPackageName().equals(getPackageName()) &&
-                !session.isMediaNotificationController(controller)) {
-            permissions.setAvailableSessionCommands(new SessionCommands.Builder()
-                    .add(CONFIGURE).add(CLEAR_SESSION).add(START_QUEUE).add(STOP_QUEUE).build())
-                    .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS);
-        } else if (session.isMediaNotificationController(controller) || controller.isTrusted()) {
-            permissions.setAvailableSessionCommands(SessionCommands.EMPTY).setAvailablePlayerCommands(SYSTEM_COMMANDS);
-        } else {
+            MediaSession mediaSession, MediaSession.ControllerInfo controller) {
+        if (taskRemoved || (!mediaSession.isMediaNotificationController(controller) && !controller.isTrusted() &&
+                (controller.getUid() != Process.myUid() || !controller.getPackageName().equals(getPackageName())))) {
             return Futures.immediateFuture(MediaSession.ConnectionResult.reject());
         }
-        return Futures.immediateFuture(permissions.build());
+        return Futures.immediateFuture(new MediaSession.ConnectionResult.AcceptedResultBuilder()
+                .setAvailableSessionCommands(SessionCommands.EMPTY).setAvailablePlayerCommands(SYSTEM_COMMANDS).build());
     }
 
-    @Override
-    public ListenableFuture<SessionResult> onCustomCommand(MediaSession session, MediaSession.ControllerInfo controller,
-                                                          SessionCommand command, Bundle args) {
-        if (taskRemoved || controller.getUid() != Process.myUid() || !controller.getPackageName().equals(getPackageName())) {
-            return Futures.immediateFuture(new SessionResult(SessionError.ERROR_PERMISSION_DENIED));
-        }
-        try {
-            if (command.equals(CONFIGURE)) {
-                configure(args);
-            } else if (command.equals(CLEAR_SESSION)) {
-                clearSession();
-            } else if (command.equals(START_QUEUE)) {
-                startQueue(args);
-            } else if (command.equals(STOP_QUEUE)) {
-                stopQueue();
-            } else {
-                return Futures.immediateFuture(new SessionResult(SessionError.ERROR_NOT_SUPPORTED));
-            }
-            return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
-        } catch (IllegalArgumentException | JSONException exception) {
-            return Futures.immediateFuture(new SessionResult(SessionError.ERROR_BAD_VALUE));
-        } catch (IllegalStateException exception) {
-            return Futures.immediateFuture(new SessionResult(SessionError.ERROR_INVALID_STATE));
-        }
+    /**
+     * The app's bound MediaController keeps this service alive. Large queues and credentials
+     * only cross the in-process bridge, outside the public session and Binder transaction limit.
+     */
+    static @Nullable PonyPlaybackService connected() {
+        return connected;
     }
 
-    private void configure(Bundle args) {
-        String originValue = args.getString("origin", "");
-        String userId = args.getString("userId", "");
-        String token = args.getString("accessToken", "");
+    void configure(String originValue, String userId, String accessToken) {
         HttpUrl origin = HttpUrl.parse(originValue);
         if (origin == null || !origin.encodedPath().equals("/") || origin.query() != null ||
-                origin.fragment() != null || hasUserInfo(origin) || userId.trim().isEmpty() || token.trim().isEmpty()) {
+                origin.fragment() != null || !origin.username().isEmpty() || !origin.password().isEmpty() ||
+                userId.trim().isEmpty() || accessToken.trim().isEmpty()) {
             throw new IllegalArgumentException("Invalid playback credentials");
         }
-        if (credentials != null && credentials.origin.equals(origin) && credentials.userId.equals(userId)) {
-            credentials.accessToken = token;
+        if (session != null && session.origin.equals(origin) && session.userId.equals(userId)) {
+            session.accessToken = accessToken;
             return;
         }
         clearSession();
-        credentials = new Credentials(origin, userId, token);
+        session = new PlaybackSession(handler, origin, userId, accessToken);
     }
 
-    private static boolean hasUserInfo(HttpUrl url) {
-        return !url.username().isEmpty() || !url.password().isEmpty();
-    }
-
-    private void clearSession() {
-        if (credentials != null) {
-            credentials.accessToken = null;
-            credentials = null;
+    void clearSession() {
+        if (session != null) {
+            storeState();
+            session.close();
+            session = null;
         }
+        cancelRandomSongs();
+        currentIndex = -1;
+        queue = new ArrayList<>();
+        originalQueue = null;
+        mode = PlaybackMode.NORMAL;
         stopQueue();
+        finishRestore(false);
+        listeners.clear();
     }
 
     private void stopQueue() {
-        cancelArtwork();
-        artworkUrls.clear();
-        httpClient.dispatcher().cancelAll();
-        player.setPlayWhenReady(false);
-        player.stop();
-        player.clearMediaItems();
-        stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
-    }
-
-    private void cancelArtwork() {
         if (artworkCall != null) {
             artworkCall.cancel();
             artworkCall = null;
         }
+        handler.removeCallbacks(tick);
+        player.pause();
+        player.stop();
+        player.clearMediaItems();
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf();
+        started = false;
     }
 
-    private void startQueue(Bundle args) throws JSONException {
-        Credentials owner = credentials;
-        if (owner == null) {
-            throw new IllegalStateException("Sign-in required");
-        }
-        JSONArray tracks = new JSONArray(args.getString("tracks", "[]"));
-        if (tracks.length() < 2) {
-            throw new IllegalArgumentException("At least two tracks are required");
-        }
-        Call.Factory calls = request -> newCall(owner, request);
-        ProgressiveMediaSource.Factory sources = new ProgressiveMediaSource.Factory(new OkHttpDataSource.Factory(calls));
-        List<MediaSource> queue = new ArrayList<>();
-        Map<String, HttpUrl> covers = new HashMap<>();
-        for (int index = 0; index < tracks.length(); index++) {
-            JSONObject track = tracks.getJSONObject(index);
-            String occurrence = UUID.randomUUID().toString();
-            MediaMetadata metadata = new MediaMetadata.Builder()
-                    .setTitle(track.getString("title"))
-                    .setArtist(track.getString("artist"))
-                    .setAlbumTitle(track.getString("album"))
-                    .build();
-            MediaItem item = new MediaItem.Builder()
-                    .setMediaId(occurrence)
-                    .setUri(trackUrl(owner, track.getString("audioPath")).toString())
-                    .setMediaMetadata(metadata)
-                    .build();
-            queue.add(sources.createMediaSource(item));
-            if (track.has("artworkPath")) {
-                covers.put(occurrence, trackUrl(owner, track.getString("artworkPath")));
-            }
-        }
-        // Start the service while the app is visible so task removal is delivered even during the first load.
-        startService(new Intent(this, PonyPlaybackService.class));
-        cancelArtwork();
-        httpClient.dispatcher().cancelAll();
-        artworkUrls.clear();
-        artworkUrls.putAll(covers);
-        player.setRepeatMode(Player.REPEAT_MODE_ALL);
-        player.setMediaSources(queue);
-        player.prepare();
-        player.play();
-    }
-
-    private Call newCall(Credentials owner, Request request) {
-        return httpClient.newCall(request.newBuilder().tag(Credentials.class, owner).build());
-    }
-
-    private static HttpUrl trackUrl(Credentials owner, String path) {
-        HttpUrl url = owner.origin.resolve(path);
-        if (url == null || !sameOrigin(owner.origin, url) || hasUserInfo(url) ||
-                url.query() != null || url.fragment() != null) {
-            throw new IllegalArgumentException("Invalid playback URL");
-        }
-        return url;
-    }
-
-    @Override
-    public void onMediaItemTransition(@Nullable MediaItem item, int reason) {
-        cancelArtwork();
-        Credentials owner = credentials;
-        HttpUrl url = item == null ? null : artworkUrls.get(item.mediaId);
-        if (owner == null || item == null || url == null || item.mediaMetadata.artworkData != null) {
+    void attach(Consumer<JSObject> listener, Runnable ready) {
+        listeners.add(listener);
+        if (live || session == null) {
+            listener.accept(snapshot(true));
+            ready.run();
+            scheduleProgress();
             return;
         }
-        artworkCall = newCall(owner, new Request.Builder().url(url).build());
-        artworkCall.enqueue(new Callback() {
-            @Override
-            public void onFailure(Call call, IOException exception) {
-                // Text metadata and playback remain available when a cover cannot be fetched.
-            }
+        restoreCallbacks.add(ready);
+        if (restoreCallbacks.size() == 1) {
+            restoreQueueState(session);
+        }
+    }
 
-            @Override
-            public void onResponse(Call call, Response response) throws IOException {
-                try (Response artworkResponse = response) {
-                    ResponseBody body = artworkResponse.body();
-                    if (!artworkResponse.isSuccessful() || body == null || body.source().request(MAX_ARTWORK_BYTES + 1)) {
-                        return;
-                    }
-                    byte[] image = body.source().readByteArray();
-                    ContextCompat.getMainExecutor(PonyPlaybackService.this)
-                            .execute(() -> applyArtwork(call, owner, item.mediaId, image));
-                }
+    void detach(Consumer<JSObject> listener) {
+        listeners.remove(listener);
+    }
+
+    private void finishRestore(boolean success) {
+        live = success;
+        queueChanged = true;
+        publishState();
+        List<Runnable> callbacks = new ArrayList<>(restoreCallbacks);
+        restoreCallbacks.clear();
+        callbacks.forEach(Runnable::run);
+    }
+
+    private void publishState() {
+        sessionPlayer.refresh();
+        if (!listeners.isEmpty()) {
+            JSObject state = snapshot(queueChanged);
+            listeners.forEach(listener -> listener.accept(state));
+        }
+        queueChanged = false;
+        scheduleProgress();
+    }
+
+    private JSObject snapshot(boolean includeQueue) {
+        JSObject state = new JSObject()
+                .put("currentIndex", currentIndex)
+                .put("mode", mode.name())
+                .put("state", currentPlaybackState().name())
+                .put("positionMs", currentIndex < 0 ? 0 : player.getCurrentPosition())
+                .put("durationMs", durationMs());
+        if (includeQueue) {
+            JSONArray songs = new JSONArray();
+            for (PlaybackSong song : queue) {
+                songs.put(new JSObject().put("occurrenceId", song.occurrenceId()).put("details", song.details()));
+            }
+            state.put("queue", songs);
+        }
+        return state;
+    }
+
+    private PlaybackState currentPlaybackState() {
+        if (currentIndex < 0) {
+            return PlaybackState.STOPPED;
+        }
+        if (player.getPlayerError() != null) {
+            return PlaybackState.ERROR;
+        }
+        if (player.getPlaybackState() == Player.STATE_ENDED) {
+            return PlaybackState.ENDED;
+        }
+        if (player.getPlaybackState() == Player.STATE_BUFFERING && player.getPlayWhenReady()) {
+            return PlaybackState.LOADING;
+        }
+        return player.isPlaying() ? PlaybackState.PLAYING : PlaybackState.PAUSED;
+    }
+
+    private long durationMs() {
+        if (currentIndex < 0) {
+            return 0;
+        }
+        return player.getDuration() > 0 ? player.getDuration() :
+                Math.round(queue.get(currentIndex).song().optDouble("duration", 0) * 1000);
+    }
+
+    private void scheduleProgress() {
+        handler.removeCallbacks(tick);
+        if (player.isPlaying()) {
+            handler.postDelayed(tick, listeners.isEmpty() ? CHECKPOINT_MS : 250);
+        }
+    }
+
+    private void onProgress() {
+        if (SystemClock.elapsedRealtime() - lastCheckpoint >= CHECKPOINT_MS) {
+            storeState();
+        }
+        if (!listeners.isEmpty()) {
+            JSObject state = snapshot(false);
+            listeners.forEach(listener -> listener.accept(state));
+        }
+        scheduleProgress();
+    }
+
+    void command(JSONArray commands) throws JSONException {
+        if (session == null || taskRemoved || !restoreCallbacks.isEmpty()) {
+            throw new IllegalStateException("Playback is unavailable");
+        }
+        appCommand = true;
+        applyingBatch = commands.length() > 1;
+        try {
+            for (int i = 0; i < commands.length(); i++) {
+                executeCommand(commands.getJSONObject(i));
+            }
+        } finally {
+            // If a later edit targets a removed occurrence, still report earlier successful edits.
+            boolean save = applyingBatch || (!live && queueChanged);
+            appCommand = false;
+            applyingBatch = false;
+            if (queueChanged) {
+                live = true;
+            }
+            if (save) {
+                storeState();
+            }
+            publishState();
+        }
+    }
+
+    private void executeCommand(JSONObject args) throws JSONException {
+        String action = args.getString("action");
+        switch (action) {
+            case "switchQueue" -> switchQueue(PlaybackSong.parse(args.getJSONArray("songs")),
+                    args.getInt("index"), args.optBoolean("play", true));
+            case "createListQueue" -> createListQueue(PlaybackSong.parse(args.getJSONArray("songs")));
+            case "switchListQueueTail" -> switchListQueueTail(PlaybackSong.parse(args.getJSONArray("songs")),
+                    args.optInt("startIndex", 0));
+            case "addListToQueue" -> addListToQueue(PlaybackSong.parse(args.getJSONArray("songs")));
+            case "playListNext" -> playListNext(PlaybackSong.parse(args.getJSONArray("songs")));
+            case "moveInQueue" -> moveInQueue(indexOf(args.getString("occurrenceId")),
+                    indexOf(args.getString("targetOccurrenceId")));
+            case "removeFromQueue" -> removeFromQueue(indexOf(args.getString("occurrenceId")));
+            case "play" -> play(indexOf(args.getString("occurrenceId")));
+            case "playOrPause" -> playOrPause();
+            case "seek" -> seek(args.getDouble("progress"));
+            case "setMode" -> setMode(PlaybackMode.valueOf(args.getString("mode")));
+            case "switchToNextSong" -> switchToNextSong();
+            case "rewindToBeginningOrSwitchToPreviousSong" -> rewindToBeginningOrSwitchToPreviousSong();
+            default -> throw new IllegalArgumentException("Unknown playback action");
+        }
+    }
+
+    private int indexOf(String occurrenceId) {
+        for (int i = 0; i < queue.size(); i++) {
+            if (queue.get(i).occurrenceId().equals(occurrenceId)) {
+                return i;
+            }
+        }
+        throw new IllegalArgumentException("This queue occurrence is no longer available");
+    }
+
+    private @Nullable PlaybackSong currentSong() {
+        return currentIndex > -1 ? queue.get(currentIndex) : null;
+    }
+
+    private void setMode(PlaybackMode value) {
+        if (mode != value) {
+            mode = value;
+            cancelRandomSongs();
+            if (mode == PlaybackMode.SHUFFLE) {
+                shuffleQueue(originalQueue != null ? originalQueue : queue, null);
+            }
+            if (mode == PlaybackMode.RADIO) {
+                shuffleQueue(originalQueue != null ? originalQueue : queue,
+                        () -> fetchRandomSongs(queue, RANDOM_SONGS_COUNT - 1));
+            }
+            if (originalQueue != null && (mode == PlaybackMode.NORMAL || mode == PlaybackMode.REPEAT_ALL ||
+                    mode == PlaybackMode.REPEAT_ONE)) {
+                restoreOriginalQueue();
+            }
+            storeState();
+        }
+    }
+
+    private void cancelRandomSongs() {
+        if (queueShuffleSubscription != null) {
+            queueShuffleSubscription.cancel();
+            queueShuffleSubscription = null;
+        }
+    }
+
+    private void shuffleQueue(List<PlaybackSong> songs, @Nullable Runnable songFetcher) {
+        // The current index belongs to the materialized queue, even when the source is the original queue.
+        PlaybackSong selected = currentSong();
+        originalQueue = new ArrayList<>(songs);
+        queue = new ArrayList<>();
+        queueChanged = true;
+        if (selected != null) {
+            queue.add(selected);
+            currentIndex = 0;
+        }
+        if (!originalQueue.isEmpty() || selected != null) {
+            if (songFetcher != null) {
+                cancelRandomSongs();
+                songFetcher.run();
+            } else {
+                addRandomSongsToQueue(RANDOM_SONGS_COUNT - 1);
+            }
+        }
+    }
+
+    private void fetchRandomSongs(List<PlaybackSong> source, int count) {
+        if (queueShuffleSubscription != null || session == null) {
+            return;
+        }
+        queueShuffleSubscription = session.getRandomSongs(source, count, (call, songs) -> {
+            if (call != queueShuffleSubscription) {
+                return;
+            }
+            queueShuffleSubscription = null;
+            if (songs != null && !songs.isEmpty()) {
+                addFetchedRandomSongsToQueue(songs);
+                storeState();
+                addRandomSongsToQueueIfNeeded();
+                publishState();
             }
         });
     }
 
-    private void applyArtwork(Call call, Credentials owner, String occurrence, byte[] image) {
+    private void addFetchedRandomSongsToQueue(List<PlaybackSong> songs) {
+        queue.addAll(songs);
+        queueChanged = true;
+    }
+
+    private void restoreOriginalQueue() {
+        PlaybackSong selected = currentSong();
+        queue = new ArrayList<>(originalQueue);
+        if (selected != null) {
+            int currentSongIndex = -1;
+            for (int i = 0; i < queue.size(); i++) {
+                if (queue.get(i).id().equals(selected.id())) {
+                    currentSongIndex = i;
+                    break;
+                }
+            }
+            if (currentSongIndex > -1) {
+                currentIndex = currentSongIndex;
+                if (queue.contains(selected) && queue.get(currentIndex) != selected) {
+                    Collections.swap(queue, currentIndex, queue.indexOf(selected));
+                } else {
+                    queue.set(currentIndex, selected);
+                }
+            } else {
+                queue.add(0, selected);
+                currentIndex = 0;
+            }
+        }
+        queueChanged = true;
+        originalQueue = null;
+    }
+
+    private void addRandomSongsToQueue(int count) {
+        if (originalQueue == null || originalQueue.isEmpty()) {
+            return;
+        }
+        Set<String> used = queue.stream().map(PlaybackSong::id).collect(Collectors.toSet());
+        List<PlaybackSong> shufflePool = shuffleUniqueSongs(originalQueue.stream()
+                .filter(song -> !used.contains(song.id())).collect(Collectors.toList()));
+        for (int i = 0; i < count; i++) {
+            if (shufflePool.isEmpty()) {
+                PlaybackSong lastSong = queue.isEmpty() ? null : queue.get(queue.size() - 1);
+                shufflePool = shuffleUniqueSongs(originalQueue.stream()
+                        .filter(song -> lastSong == null || !song.id().equals(lastSong.id())).collect(Collectors.toList()));
+            }
+            if (shufflePool.isEmpty()) {
+                shufflePool = shuffleUniqueSongs(originalQueue);
+            }
+            queue.add(shufflePool.remove(shufflePool.size() - 1).newOccurrence());
+        }
+        queueChanged = true;
+    }
+
+    private List<PlaybackSong> shuffleUniqueSongs(List<PlaybackSong> songs) {
+        List<PlaybackSong> result = new ArrayList<>();
+        Set<String> songIds = new HashSet<>();
+        for (PlaybackSong song : songs) {
+            if (songIds.add(song.id())) {
+                result.add(song);
+            }
+        }
+        Collections.shuffle(result);
+        return result;
+    }
+
+    private void restoreQueueState(PlaybackSession owner) {
+        PlaybackQueueState.loadQueueState(getApplicationContext(),
+                PlaybackQueueState.resolveQueueStateLocalStorageKey(owner.origin.toString(), owner.userId), handler, state -> {
+                    if (owner != session) {
+                        return;
+                    }
+                    if (state == null) {
+                        mode = PlaybackMode.NORMAL;
+                        finishRestore(true);
+                        return;
+                    }
+                    try {
+                        mode = PlaybackMode.valueOf(state.mode());
+                    } catch (IllegalArgumentException exception) {
+                        finishRestore(false);
+                        return;
+                    }
+                    List<String> allSongIds = new ArrayList<>(state.queueSongIds());
+                    if (state.originalQueueSongIds() != null) {
+                        allSongIds.addAll(state.originalQueueSongIds());
+                    }
+                    if (allSongIds.isEmpty()) {
+                        finishRestore(true);
+                        return;
+                    }
+                    owner.getSongs(allSongIds, (call, songs) -> {
+                        if (owner != session) {
+                            return;
+                        }
+                        if (songs == null) {
+                            finishRestore(false);
+                            return;
+                        }
+                        restoreQueueState(state, songs);
+                        finishRestore(true);
+                    });
+                });
+    }
+
+    private void restoreQueueState(PlaybackQueueState state, List<PlaybackSong> fetchedSongs) {
+        Map<String, PlaybackSong> idToSong = new HashMap<>();
+        for (PlaybackSong song : fetchedSongs) {
+            idToSong.put(song.id(), song);
+        }
+        queue = restoreSongs(state.queueSongIds(), idToSong);
+        if (state.originalQueueSongIds() != null) {
+            originalQueue = restoreSongs(state.originalQueueSongIds(), idToSong);
+        }
+        if (!queue.isEmpty() && state.currentIndex() >= 0 && state.currentIndex() < state.queueSongIds().size() &&
+                idToSong.containsKey(state.queueSongIds().get(state.currentIndex()))) {
+            int switchToIndex = state.currentIndex();
+            for (int i = 0; i < state.currentIndex(); i++) {
+                if (!idToSong.containsKey(state.queueSongIds().get(i))) {
+                    switchToIndex--;
+                }
+            }
+            switchToIndex(switchToIndex, false, true);
+            player.pause();
+            if (state.positionMs() > 0) {
+                player.seekTo(state.positionMs());
+            }
+        }
+    }
+
+    private List<PlaybackSong> restoreSongs(List<String> songIds, Map<String, PlaybackSong> idToSong) {
+        List<PlaybackSong> songs = new ArrayList<>();
+        for (String id : songIds) {
+            PlaybackSong song = idToSong.get(id);
+            if (song != null) {
+                songs.add(song.newOccurrence());
+            }
+        }
+        return songs;
+    }
+
+    private void switchQueue(List<PlaybackSong> songs, int index, boolean play) {
+        if (index < 0 || index >= songs.size()) {
+            throw new IllegalArgumentException("Invalid queue selection");
+        }
+        cancelRandomSongs();
+        queue = songs;
+        queueChanged = true;
+        switchToIndex(index, play, false);
+        if (mode == PlaybackMode.SHUFFLE) {
+            shuffleQueue(queue, null);
+        }
+        if (mode == PlaybackMode.RADIO) {
+            shuffleQueue(queue, () -> fetchRandomSongs(songs, RANDOM_SONGS_COUNT - 1));
+        }
+    }
+
+    private @Nullable PlaybackSong switchToIndex(int index, boolean play, boolean addRandomSongsIfNeeded) {
+        if (index < 0 || index >= queue.size()) {
+            return null;
+        }
+        PlaybackSong song = queue.get(index);
+        currentIndex = index;
+        load(song, play);
+        if (play) {
+            session.addSongToHistory(song.id());
+        }
+        if (addRandomSongsIfNeeded) {
+            addRandomSongsToQueueIfNeeded();
+        }
+        return song;
+    }
+
+    private void load(PlaybackSong song, boolean play) {
+        if (play) {
+            startPlaybackService();
+        }
+        player.setMediaSource(session.mediaSource(song));
+        player.prepare();
+        player.setPlayWhenReady(play);
+        if (artworkCall != null) {
+            artworkCall.cancel();
+        }
+        artworkCall = session.loadArtwork(song, this::applyArtwork);
+    }
+
+    private void startPlaybackService() {
+        if (appCommand && !started && !taskRemoved) {
+            // Request task-removal callbacks even while the first track is still loading.
+            startService(new Intent(this, PonyPlaybackService.class));
+            started = true;
+        }
+    }
+
+    private void applyArtwork(Call call, byte[] image) {
         MediaItem current = player.getCurrentMediaItem();
-        if (call != artworkCall || owner != credentials || current == null || !current.mediaId.equals(occurrence)) {
+        if (call != artworkCall || current == null || currentIndex < 0 ||
+                !current.mediaId.equals(queue.get(currentIndex).occurrenceId())) {
             return;
         }
         artworkCall = null;
@@ -304,18 +597,301 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         player.replaceMediaItem(player.getCurrentMediaItemIndex(), current.buildUpon().setMediaMetadata(metadata).build());
     }
 
+    private void addRandomSongsToQueueIfNeeded() {
+        if (currentIndex >= 0 && currentIndex == queue.size() - 1) {
+            if (mode == PlaybackMode.SHUFFLE) {
+                addRandomSongsToQueue(RANDOM_SONGS_COUNT);
+            }
+            if (mode == PlaybackMode.RADIO) {
+                fetchRandomSongs(queue, RANDOM_SONGS_COUNT);
+            }
+        }
+    }
+
+    private PlaybackSong removeFromQueue(int index) {
+        PlaybackSong song = queue.get(index);
+        if (currentIndex == index) {
+            currentIndex = -1;
+            stopQueue();
+        } else if (currentIndex > index) {
+            currentIndex--;
+        }
+        queue.remove(index);
+        queueChanged = true;
+        addRandomSongsToQueueIfNeeded();
+        storeState();
+        return song;
+    }
+
+    private PlaybackSong moveInQueue(int fromIndex, int toIndex) {
+        if (currentIndex == fromIndex) {
+            currentIndex = toIndex;
+        } else if (toIndex <= currentIndex && currentIndex < fromIndex) {
+            currentIndex++;
+        } else if (fromIndex < currentIndex && currentIndex <= toIndex) {
+            currentIndex--;
+        }
+        PlaybackSong fromSong = queue.remove(fromIndex);
+        queue.add(toIndex, fromSong);
+        queueChanged = true;
+        addRandomSongsToQueueIfNeeded();
+        storeState();
+        return fromSong;
+    }
+
+    private void switchListQueueTail(List<PlaybackSong> songs, int startIndex) {
+        List<PlaybackSong> queueTail = songs.subList(Math.max(0, Math.min(startIndex, songs.size())), songs.size());
+        if (currentIndex > -1) {
+            int selectedIndex = currentIndex;
+            List<PlaybackSong> queueHead = new ArrayList<>(queue.subList(0, currentIndex + 1));
+            setMode(PlaybackMode.NORMAL);
+            queue = queueHead;
+            queue.addAll(queueTail);
+            currentIndex = selectedIndex;
+            queueChanged = true;
+            storeState();
+        } else if (!queueTail.isEmpty()) {
+            createListQueue(new ArrayList<>(queueTail));
+        }
+    }
+
+    private void addListToQueue(List<PlaybackSong> songs) {
+        queue.addAll(songs);
+        queueChanged = true;
+        storeState();
+    }
+
+    private void playListNext(List<PlaybackSong> songs) {
+        if (currentIndex == -1) {
+            queue.addAll(songs);
+        } else {
+            queue.addAll(currentIndex + 1, songs);
+        }
+        queueChanged = true;
+        storeState();
+    }
+
+    private void play(int index) {
+        if (currentIndex == index) {
+            PlaybackSong song = queue.get(index);
+            load(song, true);
+            session.addSongToHistory(song.id());
+        } else {
+            switchToIndex(index, true, true);
+        }
+    }
+
+    private void playOrPause() {
+        PlaybackState state = currentPlaybackState();
+        if (state != PlaybackState.STOPPED) {
+            if (state == PlaybackState.PLAYING) {
+                player.pause();
+            } else if (state == PlaybackState.ERROR && currentSong() != null) {
+                PlaybackSong song = currentSong();
+                load(song, true);
+                session.addSongToHistory(song.id());
+            } else {
+                startPlaybackService();
+                if (state == PlaybackState.ENDED) {
+                    player.seekTo(0);
+                }
+                player.play();
+            }
+        }
+    }
+
+    private void seek(double progress) {
+        PlaybackState state = currentPlaybackState();
+        if (state == PlaybackState.PLAYING || state == PlaybackState.PAUSED || state == PlaybackState.ENDED) {
+            seekToProgress(progress);
+        }
+    }
+
+    private void seekToProgress(double progress) {
+        if (currentPlaybackState() == PlaybackState.ENDED) {
+            player.pause();
+        }
+        player.seekTo(Math.round(normalizeProgress(progress) * durationMs()));
+    }
+
+    private double normalizeProgress(double progress) {
+        return Math.max(0, Math.min(1, progress));
+    }
+
+    private boolean hasPreviousSong() {
+        return mode == PlaybackMode.NORMAL || mode == PlaybackMode.SHUFFLE || mode == PlaybackMode.RADIO ?
+                currentIndex > 0 && !queue.isEmpty() : !queue.isEmpty();
+    }
+
+    private @Nullable PlaybackSong rewindToBeginningOrSwitchToPreviousSong() {
+        PlaybackState state = currentPlaybackState();
+        if (state == PlaybackState.PLAYING || state == PlaybackState.PAUSED) {
+            if (!hasPreviousSong() || (mode == PlaybackMode.REPEAT_ONE && currentIndex == 0)) {
+                seek(0);
+                return currentSong();
+            }
+            if (player.getCurrentPosition() > 3000) {
+                seek(0);
+                return currentSong();
+            }
+        } else if (state == PlaybackState.ENDED) {
+            playOrPause();
+            return currentSong();
+        }
+        if (hasPreviousSong()) {
+            if (mode == PlaybackMode.REPEAT_ALL && currentIndex == 0) {
+                return switchToIndex(queue.size() - 1, true, true);
+            }
+            return switchToIndex(currentIndex - 1, true, true);
+        }
+        return null;
+    }
+
+    private boolean hasNextSong() {
+        return mode == PlaybackMode.REPEAT_ONE || mode == PlaybackMode.REPEAT_ALL ?
+                !queue.isEmpty() : currentIndex + 1 < queue.size();
+    }
+
+    private @Nullable PlaybackSong switchToNextSong() {
+        if (hasNextSong()) {
+            return switch (mode) {
+                case REPEAT_ALL -> switchToIndex(currentIndex >= queue.size() - 1 ? 0 : currentIndex + 1, true, true);
+                case REPEAT_ONE -> switchToIndex(currentIndex, true, true);
+                default -> switchToIndex(currentIndex + 1, true, true);
+            };
+        }
+        return null;
+    }
+
+    @Override
+    public void onEvents(Player player, Player.Events events) {
+        if (taskRemoved || session == null || !restoreCallbacks.isEmpty()) {
+            return;
+        }
+        if (events.containsAny(Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_PLAYER_ERROR)) {
+            handlePlaybackEvent(currentPlaybackState(), events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED));
+            publishState();
+        }
+    }
+
+    private void handlePlaybackEvent(PlaybackState state, boolean playbackStateChanged) {
+        if (state == PlaybackState.ENDED && playbackStateChanged && player.getPlayWhenReady()) {
+            if (switchToNextSong() == null && mode == PlaybackMode.NORMAL) {
+                switchToIndex(0, false, true);
+                player.pause();
+            }
+            storeState();
+        } else if (state == PlaybackState.LOADING || state == PlaybackState.PLAYING || state == PlaybackState.PAUSED) {
+            storeState();
+        }
+    }
+
+    private void storeState() {
+        if (live && session != null && !applyingBatch) {
+            PlaybackQueueState state = new PlaybackQueueState(
+                    queue.stream().map(PlaybackSong::id).collect(Collectors.toList()),
+                    originalQueue == null ? null : originalQueue.stream().map(PlaybackSong::id).collect(Collectors.toList()),
+                    currentIndex, currentIndex < 0 || currentPlaybackState() == PlaybackState.ENDED ?
+                    0 : player.getCurrentPosition(), mode.name());
+            state.storeState(getApplicationContext(),
+                    PlaybackQueueState.resolveQueueStateLocalStorageKey(session.origin.toString(), session.userId));
+            lastCheckpoint = SystemClock.elapsedRealtime();
+        }
+    }
+
+    private void createListQueue(List<PlaybackSong> songs) {
+        if (songs.isEmpty()) {
+            return;
+        }
+        setMode(PlaybackMode.NORMAL);
+        PlaybackSong selected = currentSong();
+        queue = songs;
+        queueChanged = true;
+        currentIndex = 0;
+        PlaybackSong firstSong = queue.get(0);
+        if (selected == null || !firstSong.id().equals(selected.id())) {
+            load(firstSong, true);
+            session.addSongToHistory(firstSong.id());
+        } else {
+            queue.set(0, selected);
+        }
+        storeState();
+    }
+
+    /**
+     * Advertises Pony's navigation even with one item in ExoPlayer. Android may send either
+     * variant of the Next and Previous commands, including while playback is paused.
+     */
+    private final class SessionPlayer extends ForwardingSimpleBasePlayer {
+
+        private SessionPlayer(Player player) {
+            super(player);
+        }
+
+        private void refresh() {
+            invalidateState();
+        }
+
+        @Override
+        protected State getState() {
+            State state = super.getState();
+            Commands.Builder commands = state.availableCommands.buildUpon();
+            if (currentIndex >= 0) {
+                commands.addAll(COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM);
+                if (hasNextSong()) {
+                    commands.addAll(COMMAND_SEEK_TO_NEXT, COMMAND_SEEK_TO_NEXT_MEDIA_ITEM);
+                }
+            }
+            return state.buildUpon().setAvailableCommands(commands.build()).build();
+        }
+
+        @Override
+        protected ListenableFuture<?> handleSeek(int mediaItemIndex, long positionMs, int seekCommand) {
+            switch (seekCommand) {
+                case COMMAND_SEEK_TO_NEXT, COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> switchToNextSong();
+                case COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM ->
+                        rewindToBeginningOrSwitchToPreviousSong();
+                default -> {
+                    if (player.getPlaybackState() == Player.STATE_ENDED) {
+                        player.pause();
+                    }
+                    return super.handleSeek(mediaItemIndex, positionMs, seekCommand);
+                }
+            }
+            publishState();
+            return Futures.immediateVoidFuture();
+        }
+
+        @Override
+        protected ListenableFuture<?> handlePrepare() {
+            // Keep the failed item identifiable until Play can record the intentional retry.
+            return player.getPlayerError() == null ? super.handlePrepare() : Futures.immediateVoidFuture();
+        }
+
+        @Override
+        protected ListenableFuture<?> handleSetPlayWhenReady(boolean playWhenReady) {
+            if (playWhenReady && player.getPlayerError() != null && currentIndex >= 0) {
+                playOrPause();
+                return Futures.immediateVoidFuture();
+            }
+            return super.handleSetPlayWhenReady(playWhenReady);
+        }
+
+        @Override
+        protected ListenableFuture<?> handleStop() {
+            currentIndex = -1;
+            stopQueue();
+            storeState();
+            publishState();
+            return Futures.immediateVoidFuture();
+        }
+    }
+
     @Override
     public void onTaskRemoved(@Nullable Intent rootIntent) {
         taskRemoved = true;
-        MediaItem item = player.getCurrentMediaItem();
-        if (credentials != null && item != null && item.localConfiguration != null) {
-            getSharedPreferences("pony-playback", MODE_PRIVATE).edit()
-                    .putString("origin", credentials.origin.toString())
-                    .putString("userId", credentials.userId)
-                    .putString("trackPath", item.localConfiguration.uri.getPath())
-                    .putLong("positionMs", player.getCurrentPosition())
-                    .apply();
-        }
+        connected = null;
         clearSession();
         pauseAllPlayersAndStopSelf();
     }
@@ -323,28 +899,11 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     @Override
     public void onDestroy() {
         taskRemoved = true;
-        if (credentials != null) {
-            credentials.accessToken = null;
-            credentials = null;
-        }
-        cancelArtwork();
-        httpClient.dispatcher().cancelAll();
-        httpClient.connectionPool().evictAll();
+        connected = null;
+        clearSession();
         player.removeListener(this);
         mediaSession.release();
         player.release();
         super.onDestroy();
-    }
-
-    private static final class Credentials {
-        private final HttpUrl origin;
-        private final String userId;
-        private volatile @Nullable String accessToken;
-
-        private Credentials(HttpUrl origin, String userId, String accessToken) {
-            this.origin = origin;
-            this.userId = userId;
-            this.accessToken = accessToken;
-        }
     }
 }

@@ -1,4 +1,4 @@
-import {inject, Injectable} from '@angular/core';
+import {inject, Injectable, InjectionToken} from '@angular/core';
 import {BehaviorSubject, Observable, of, Subscription} from 'rxjs';
 import {map, tap} from 'rxjs/operators';
 import {Song} from '../domain/library.model';
@@ -33,10 +33,50 @@ export interface CuePlaybackState {
   loopEndProgress: number | undefined;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
-export class PlaybackService {
+export interface PlaybackService {
+  readonly lastPlaybackEvent: PlaybackEvent;
+  readonly currentSongIndex: number;
+  readonly currentSong: Song | undefined;
+  readonly currentPlaybackState: PlaybackState | undefined;
+  mode: PlaybackMode;
+
+  observeMode(): Observable<PlaybackMode>;
+  observeQueue(): Observable<Song[]>;
+  observeCurrentSong(): Observable<Song | undefined>;
+  observePlaybackEvent(): Observable<PlaybackEvent>;
+  restoreQueueState(): Observable<any | undefined>;
+
+  switchQueue(queue: Song[], switchToIndex: number, play?: boolean): void;
+  removeFromQueue(index: number): Song;
+  moveInQueue(fromIndex: number, toIndex: number): Song;
+  addToQueue(song: Song): void;
+  switchListQueueTail(songs: Song[], startIndex?: number): void;
+  addListToQueue(songs: Song[]): void;
+  playNext(song: Song): void;
+  playListNext(songs: Song[]): void;
+  createQueue(song: Song): void;
+  createListQueue(songs: Song[]): void;
+
+  play(index: number): void;
+  playOrPause(): void;
+  seek(progress: number): void;
+  hasPreviousSong(): boolean;
+  rewindToBeginningOrSwitchToPreviousSong(): Song | undefined;
+  hasNextSong(): boolean;
+  switchToNextSong(): Song | undefined;
+
+  observeCuePlaybackState(): Observable<CuePlaybackState>;
+  playOrStopAtCue(): void;
+  setCueProgress(progress: number): void;
+  setLoopEndProgress(progress: number): void;
+  clearLoopOrCue(): void;
+  clearCueAndLoop(): void;
+}
+
+export const PlaybackService = new InjectionToken<PlaybackService>('PlaybackService');
+
+@Injectable()
+export class BrowserPlaybackService implements PlaybackService {
 
   private readonly authenticationService = inject(AuthenticationService);
   private readonly libraryService = inject(LibraryService);
@@ -129,7 +169,7 @@ export class PlaybackService {
           () => {
             const genreIds = this._queue.map(next => next.genreId);
             const request = {
-              count: PlaybackService.RANDOM_SONGS_COUNT - 1,
+              count: BrowserPlaybackService.RANDOM_SONGS_COUNT - 1,
               genreIds: Array.from(new Set<string>(genreIds).values()),
               lastArtistId: this._queue[0].album.artist.id
             } as RandomSongsRequestDto;
@@ -165,7 +205,7 @@ export class PlaybackService {
           this.queueShuffleSubscription = undefined;
         });
       } else {
-        this.addRandomSongsToQueue(PlaybackService.RANDOM_SONGS_COUNT - 1);
+        this.addRandomSongsToQueue(BrowserPlaybackService.RANDOM_SONGS_COUNT - 1);
       }
     }
   }
@@ -301,7 +341,7 @@ export class PlaybackService {
 
   private resolveQueueStateLocalStorageKey(): string | undefined {
     if (this.authenticationService.isAuthenticated) {
-      return PlaybackService.STATE_LOCAL_STORAGE_KEY + '.' + this.authenticationService.currentUser!.id;
+      return BrowserPlaybackService.STATE_LOCAL_STORAGE_KEY + '.' + this.authenticationService.currentUser!.id;
     }
     return undefined;
   }
@@ -317,7 +357,7 @@ export class PlaybackService {
     if (this._mode === PlaybackMode.RADIO) {
       const genreIds = this._queue.map(next => next.genreId);
       const request = {
-        count: PlaybackService.RANDOM_SONGS_COUNT - 1,
+        count: BrowserPlaybackService.RANDOM_SONGS_COUNT - 1,
         genreIds: Array.from(new Set<string>(genreIds).values()),
         lastArtistId: this._queue[0].album.artist.id
       } as RandomSongsRequestDto;
@@ -348,12 +388,12 @@ export class PlaybackService {
   private addRandomSongsToQueueIfNeeded() {
     if (this._currentIndex >= 0 && this._currentIndex === this._queue.length - 1) {
       if (this._mode === PlaybackMode.SHUFFLE) {
-        this.addRandomSongsToQueue(PlaybackService.RANDOM_SONGS_COUNT);
+        this.addRandomSongsToQueue(BrowserPlaybackService.RANDOM_SONGS_COUNT);
       }
       if (this._mode === PlaybackMode.RADIO) {
         const genreIds = this._queue.map(next => next.genreId);
         const request = {
-          count: PlaybackService.RANDOM_SONGS_COUNT,
+          count: BrowserPlaybackService.RANDOM_SONGS_COUNT,
           genreIds: Array.from(new Set<string>(genreIds).values()),
           lastArtistId: this._queue[0].album.artist.id
         } as RandomSongsRequestDto;

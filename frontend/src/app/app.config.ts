@@ -28,8 +28,10 @@ import {NativeAuthInterceptor} from './service/native/native-auth-interceptor.se
 import {NativeFileDownloadService} from './service/native/native-file-download.service';
 import {NativeHttpInterceptor} from './service/native/native-http-interceptor.service';
 import {NativeInitializerService} from './service/native/native-initializer.service';
+import {NativePlaybackService} from './service/native/native-playback.service';
 import {NativeSessionService} from './service/native/native-session.service';
 import {ServerConnectionService} from './service/native/server-connection.service';
+import {BrowserPlaybackService, PlaybackService} from './service/playback.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -69,6 +71,7 @@ export const appConfig: ApplicationConfig = {
       provide: NgbDateAdapter,
       useClass: NgbDateNativeAdapter
     },
+    {provide: PlaybackService, useClass: isAndroid() ? NativePlaybackService : BrowserPlaybackService},
     provideAppInitializer(() => {
       return isAndroid() ? inject(NativeInitializerService).initApp() : inject(InitializerService).initApp();
     }),

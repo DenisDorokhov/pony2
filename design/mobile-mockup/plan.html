@@ -112,6 +112,16 @@
 
     <section id="verification">
       <h2>5. Verify the app on devices and in browsers</h2>
+      <h3 id="playback-review">Playback fixes deferred until after the phase 4 commit</h3>
+      <ol>
+        <li><strong>P1. Keep queues separate across sign-in attempts.</strong> Restore user A’s queue, then make <code>/api/playlists</code> fail. Sign in as B from the same form without logging out. Reset the cached playback connection and queue when the user changes. B must see only B’s queue from the first render.</li>
+        <li><strong>P1. Preserve the saved queue after a failed restore.</strong> Start with a saved queue and make <code>fetchByIds</code> fail on cold start. Select Shuffle while the queue appears empty. Restore connectivity and restart. Verify that the original queue, selected occurrence and position survive. Repeat with Radio.</li>
+        <li><strong>P2. Pause during buffering.</strong> Slow the audio stream and tap the active queue row while the player is buffering. When data arrives, playback must stay paused until the user presses Play. Check both initial loading and buffering mid-track.</li>
+        <li><strong>P2. Record intentional Radio replays.</strong> Return an empty batch and let the last Radio track reach <code>ENDED</code>. Restart it with Play, then repeat the scenario with Previous. Verify exactly one new history entry per restart and none for resuming from pause.</li>
+        <li><strong>P2. Show the current track when opening the Android media card.</strong> Open track A’s action menu over the player, background the app and skip to B using Android controls. Tap the card. The player must show B with A’s menu closed. Repeat with the playlist picker open.</li>
+      </ol>
+
+      <h3>Device and browser checks</h3>
       <ul>
         <li><strong>Compare with mobile web.</strong> Run the same actions from artist, album, filtered playlist, player and queue with identical songs and scripted radio responses. Compare order, selected occurrence, mode, play state, seek position and history writes. Cover duplicates, a paused switch between Shuffle and Radio, a cold restore on the tail, rapid edits, all five modes, retry from Error and deleted songs. For random choices compare the allowed pool and repeat rules.</li>
         <li><strong>Prove autonomous radio.</strong> On the emulator start Radio with a known track and verify the request for 19. Destroy the activity and WebView while the service plays. Play through short tracks or use system Next to reach the original tail. Verify the service requests 20, plays an identifiable song from that response and posts its history before reopening Pony. Reattach and compare the UI with the live session. Repeat with a slow or empty response and Pause during a refill.</li>

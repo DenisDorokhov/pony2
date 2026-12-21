@@ -1,16 +1,11 @@
 import {Injectable} from '@angular/core';
-import {registerPlugin} from '@capacitor/core';
 import {defer, forkJoin, Observable, of} from 'rxjs';
-import {catchError, map, mergeMap, timeout} from 'rxjs/operators';
+import {catchError, map, timeout} from 'rxjs/operators';
 import {ponyFiles} from './plugin/pony-files.plugin';
+import {ponyPlayback} from './plugin/pony-playback.plugin';
 
 @Injectable()
 export class NativeSessionService {
-
-  private readonly ponyPlayback = registerPlugin<{
-    configure(credentials: {origin: string; userId: string; accessToken: string}): Promise<void>;
-    clearSession(): Promise<void>;
-  }>('PonyPlayback');
 
   configure(origin: string | undefined, userId: string, accessToken: string | undefined): Observable<void> {
     if (!origin || !accessToken) {
@@ -20,7 +15,7 @@ export class NativeSessionService {
     const credentials = {origin, userId, accessToken};
     return forkJoin({
       files: defer(() => ponyFiles.configureSession(credentials)),
-      playback: defer(() => this.ponyPlayback.configure(credentials)).pipe(
+      playback: defer(() => ponyPlayback.configure(credentials)).pipe(
         timeout(5000),
         catchError(error => {
           console.warn('Could not configure Android playback.', error);
@@ -31,8 +26,9 @@ export class NativeSessionService {
   }
 
   clear(): Observable<void> {
-    return defer(() => ponyFiles.clearSession()).pipe(
-      mergeMap(() => this.ponyPlayback.clearSession()),
-    );
+    return forkJoin({
+      files: defer(() => ponyFiles.clearSession()),
+      playback: defer(() => ponyPlayback.clearSession()),
+    }).pipe(map(() => undefined));
   }
 }
