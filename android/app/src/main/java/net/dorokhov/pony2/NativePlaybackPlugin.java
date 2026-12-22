@@ -53,6 +53,13 @@ public class NativePlaybackPlugin extends Plugin {
         openPlayback(intent);
     }
 
+    @Override
+    protected void handleOnResume() {
+        if (attachedService != null) {
+            attachedService.retryRestore(listener);
+        }
+    }
+
     @PluginMethod
     public void configure(PluginCall call) {
         getActivity().runOnUiThread(() -> {

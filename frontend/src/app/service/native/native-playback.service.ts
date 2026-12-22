@@ -1,3 +1,4 @@
+import {Location} from '@angular/common';
 import {DestroyRef, inject, Injectable, NgZone, OnDestroy} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {NavigationEnd, Router} from '@angular/router';
@@ -41,6 +42,7 @@ export class NativePlaybackService implements PlaybackService, OnDestroy {
 
   private readonly ngZone = inject(NgZone);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly destroyRef = inject(DestroyRef);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly snapshot = new BehaviorSubject<PlaybackSnapshot>(emptySnapshot());
@@ -61,7 +63,11 @@ export class NativePlaybackService implements PlaybackService, OnDestroy {
       }
     }));
     this.destroyRef.onDestroy(() => void cardListener.then(handle => handle.remove()));
-    this.authenticationService.observeLogout().pipe(takeUntilDestroyed()).subscribe(() => {
+    this.authenticationService.observeAuthentication().pipe(
+      map(user => user?.id),
+      distinctUntilChanged(),
+      takeUntilDestroyed(),
+    ).subscribe(() => {
       this.detach();
       this.snapshot.next(emptySnapshot());
     });
@@ -73,16 +79,28 @@ export class NativePlaybackService implements PlaybackService, OnDestroy {
     }
     const url = this.router.parseUrl(this.router.url);
     const fragments = url.fragment?.split('/') ?? [];
-    if (fragments.includes(MobilePanelId.PLAYER)) {
+    const navigation = this.router.lastSuccessfulNavigation();
+    const depth = readMobileNavigationState(navigation?.extras.state).mobileOverlayDepth ?? 0;
+    const playerIndex = fragments.indexOf(MobilePanelId.PLAYER);
+    if (playerIndex >= 0) {
+      if (fragments[playerIndex + 1] === MobilePanelId.PLAYER_SONG_ACTIONS ||
+        fragments[playerIndex + 1] === MobilePanelId.PLAYER_PLAYLIST) {
+        const steps = fragments.length - playerIndex - 1;
+        if (navigation?.previousNavigation && depth >= steps && depth <= fragments.length) {
+          this.location.historyGo(-steps);
+        } else {
+          url.fragment = fragments.slice(0, playerIndex + 1).join('/');
+          void this.router.navigateByUrl(url, {replaceUrl: true, state: {...navigation?.extras.state, mobileOverlayDepth: 0}});
+        }
+      }
       return;
     }
-    const depth = readMobileNavigationState(this.router.lastSuccessfulNavigation()?.extras.state).mobileOverlayDepth ?? 0;
     // A restored URL can still name a song menu whose selection was lost with the WebView.
     const replaceUrl = fragments.length > 0 && (depth === 0 || depth > fragments.length);
     url.fragment = replaceUrl ? MobilePanelId.PLAYER : [...fragments, MobilePanelId.PLAYER].join('/');
     this.router.navigateByUrl(url, {
       replaceUrl,
-      state: {...this.router.lastSuccessfulNavigation()?.extras.state, mobileOverlayDepth: replaceUrl ? 0 : depth + 1},
+      state: {...navigation?.extras.state, mobileOverlayDepth: replaceUrl ? 0 : depth + 1},
     });
   }
 

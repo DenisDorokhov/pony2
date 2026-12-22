@@ -185,6 +185,12 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         }
     }
 
+    void retryRestore(Consumer<JSObject> listener) {
+        if (!live && session != null && restoreCallbacks.isEmpty() && listeners.contains(listener)) {
+            attach(listener, () -> {});
+        }
+    }
+
     void detach(Consumer<JSObject> listener) {
         listeners.remove(listener);
     }
@@ -279,10 +285,12 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
             }
         } finally {
             // If a later edit targets a removed occurrence, still report earlier successful edits.
-            boolean save = applyingBatch || (!live && queueChanged);
+            // After a failed restore, a mode change on the empty queue cannot replace the saved queue.
+            boolean newQueue = !live && !queue.isEmpty();
+            boolean save = applyingBatch || newQueue;
             appCommand = false;
             applyingBatch = false;
-            if (queueChanged) {
+            if (newQueue) {
                 live = true;
             }
             if (save) {
