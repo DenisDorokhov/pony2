@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 /**
  * Saves the selected occurrence by index, so two copies of a song can be restored independently.
@@ -35,7 +35,7 @@ record PlaybackQueueState(List<String> queueSongIds, @Nullable List<String> orig
         return "playback-" + UUID.nameUUIDFromBytes((origin + "\n" + userId).getBytes(StandardCharsets.UTF_8)) + ".json";
     }
 
-    static void loadQueueState(Context context, String key, Handler handler, Consumer<PlaybackQueueState> callback) {
+    static void loadQueueState(Context context, String key, Handler handler, BiConsumer<PlaybackQueueState, Exception> callback) {
         FILES.execute(() -> {
             AtomicFile file = new AtomicFile(new File(context.getFilesDir(), key));
             try {
@@ -44,14 +44,14 @@ record PlaybackQueueState(List<String> queueSongIds, @Nullable List<String> orig
                         songIds(state.getJSONArray("queueSongIds")),
                         state.has("originalQueueSongIds") ? songIds(state.getJSONArray("originalQueueSongIds")) : null,
                         state.getInt("currentIndex"), state.optLong("positionMs"), state.getString("mode"));
-                handler.post(() -> callback.accept(snapshot));
-                return;
+                handler.post(() -> callback.accept(snapshot, null));
             } catch (FileNotFoundException exception) {
                 // A new server or user has no saved queue.
+                handler.post(() -> callback.accept(null, null));
             } catch (IOException | JSONException exception) {
                 Log.w(TAG, "Could not read the saved playback queue");
+                handler.post(() -> callback.accept(null, exception));
             }
-            handler.post(() -> callback.accept(null));
         });
     }
 

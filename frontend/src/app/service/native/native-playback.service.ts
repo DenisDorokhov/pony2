@@ -3,7 +3,7 @@ import {DestroyRef, inject, Injectable, NgZone, OnDestroy} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {NavigationEnd, Router} from '@angular/router';
 import {PluginListenerHandle} from '@capacitor/core';
-import {BehaviorSubject, catchError, defer, distinctUntilChanged, filter, map, Observable, of, take} from 'rxjs';
+import {BehaviorSubject, defer, distinctUntilChanged, filter, map, Observable, take} from 'rxjs';
 import {MobilePanelId, readMobileNavigationState} from '../../component/mobile/mobile-navigation.model';
 import {Album, Artist, Song} from '../../domain/library.model';
 import {PlaybackEvent, PlaybackState} from '../audio-player.service';
@@ -116,12 +116,7 @@ export class NativePlaybackService implements PlaybackService, OnDestroy {
   }
 
   restoreQueueState(): Observable<void> {
-    return defer(() => this.attach()).pipe(
-      catchError(error => {
-        console.warn('Could not attach to Android playback.', error);
-        return of(undefined);
-      }),
-    );
+    return defer(() => this.attach());
   }
 
   private attach(): Promise<void> {

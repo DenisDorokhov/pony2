@@ -69,7 +69,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     private boolean taskRemoved;
     private @Nullable Call artworkCall;
     private final Set<Consumer<JSObject>> listeners = new LinkedHashSet<>();
-    private final List<Runnable> restoreCallbacks = new ArrayList<>();
+    private final List<Consumer<Boolean>> restoreCallbacks = new ArrayList<>();
     private final Runnable tick = this::onProgress;
     private long lastCheckpoint;
     private boolean live;
@@ -171,23 +171,21 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         started = false;
     }
 
-    void attach(Consumer<JSObject> listener, Runnable ready) {
+    void attach(Consumer<JSObject> listener, Consumer<Boolean> onRestore) {
+        if (session == null) {
+            onRestore.accept(false);
+            return;
+        }
         listeners.add(listener);
-        if (live || session == null) {
+        if (live) {
             listener.accept(snapshot(true));
-            ready.run();
+            onRestore.accept(true);
             scheduleProgress();
             return;
         }
-        restoreCallbacks.add(ready);
+        restoreCallbacks.add(onRestore);
         if (restoreCallbacks.size() == 1) {
             restoreQueueState(session);
-        }
-    }
-
-    void retryRestore(Consumer<JSObject> listener) {
-        if (!live && session != null && restoreCallbacks.isEmpty() && listeners.contains(listener)) {
-            attach(listener, () -> {});
         }
     }
 
@@ -197,11 +195,13 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
 
     private void finishRestore(boolean success) {
         live = success;
-        queueChanged = true;
-        publishState();
-        List<Runnable> callbacks = new ArrayList<>(restoreCallbacks);
+        if (success || session == null) {
+            queueChanged = true;
+            publishState();
+        }
+        List<Consumer<Boolean>> callbacks = new ArrayList<>(restoreCallbacks);
         restoreCallbacks.clear();
-        callbacks.forEach(Runnable::run);
+        callbacks.forEach(callback -> callback.accept(success));
     }
 
     private void publishState() {
@@ -467,8 +467,12 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
 
     private void restoreQueueState(PlaybackSession owner) {
         PlaybackQueueState.loadQueueState(getApplicationContext(),
-                PlaybackQueueState.resolveQueueStateLocalStorageKey(owner.origin.toString(), owner.userId), handler, state -> {
+                PlaybackQueueState.resolveQueueStateLocalStorageKey(owner.origin.toString(), owner.userId), handler, (state, error) -> {
                     if (owner != session) {
+                        return;
+                    }
+                    if (error != null) {
+                        finishRestore(false);
                         return;
                     }
                     if (state == null) {

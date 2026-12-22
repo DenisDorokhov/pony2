@@ -53,13 +53,6 @@ public class NativePlaybackPlugin extends Plugin {
         openPlayback(intent);
     }
 
-    @Override
-    protected void handleOnResume() {
-        if (attachedService != null) {
-            attachedService.retryRestore(listener);
-        }
-    }
-
     @PluginMethod
     public void configure(PluginCall call) {
         getActivity().runOnUiThread(() -> {
@@ -160,9 +153,14 @@ public class NativePlaybackPlugin extends Plugin {
 
     private void attach(PluginCall call, PonyPlaybackService service, Runnable ready) {
         attachedService = service;
-        service.attach(listener, () -> {
+        service.attach(listener, success -> {
             if (service != attachedService || destroyed || credentials == null) {
                 call.reject("The playback session has changed.");
+                return;
+            }
+            if (!success) {
+                detach();
+                call.reject("Could not restore the playback queue.");
                 return;
             }
             ready.run();
