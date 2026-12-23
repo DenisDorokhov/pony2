@@ -540,13 +540,13 @@ form > .request-state { margin-bottom: 8px; }
 }
 
 .bottom { position: relative; z-index: 1; flex: 0 0 auto; background: var(--background); padding-bottom: var(--safe-bottom); }
-.mini { position: relative; display: flex; align-items: center; gap: 1px; margin: 0 8px; padding: 7px 8px 9px 4px; overflow: hidden; border-radius: 10px; background: color-mix(in srgb, var(--surface) 90%, var(--player-artwork-color, var(--surface))); }
+.mini { position: relative; display: flex; align-items: center; gap: 1px; margin: 4px 8px; padding: 7px 8px 9px 4px; overflow: hidden; border-radius: 10px; background: color-mix(in srgb, var(--surface) 90%, var(--player-artwork-color, var(--surface))); }
 .mini .row-main { padding: 0 4px; gap: 8px; }
 .mini .row-main .art { width: 44px; border-radius: var(--bs-border-radius); }
 .mini .row-body small { margin-top: 1px; }
 .mini-progress { position: absolute; inset: auto 4px 0; height: 2px; background: var(--divider); pointer-events: none; }
 .mini-progress::before { content: ''; display: block; width: var(--progress); height: 100%; background: var(--playback-progress); }
-.bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px 6px 2px; }
+.bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px 6px 2px; border-top: 1px solid var(--divider); }
 .bottom-nav .nav-link { --bs-nav-link-color: var(--muted); --bs-nav-link-hover-color: var(--text); --bs-nav-link-padding-x: 0; min-height: 49px; border-radius: 8px; display: grid; gap: 2px; align-content: center; justify-items: center; font-size: 11px; font-weight: 600; }
 .phone[data-bs-theme="dark"] .bottom-nav .nav-link { --bs-nav-link-color: var(--bs-gray-500); }
 .bottom-nav .nav-link .icon { width: 20px; height: 20px; }
