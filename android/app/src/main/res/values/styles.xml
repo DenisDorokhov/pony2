@@ -13,6 +13,7 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <item name="android:windowBackground">@color/startup_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:enforceNavigationBarContrast">false</item>
@@ -20,16 +21,16 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen.IconBackground">
-        <item name="windowSplashScreenBackground">?android:attr/colorBackground</item>
+        <item name="windowSplashScreenBackground">@color/startup_background</item>
         <item name="windowSplashScreenIconBackgroundColor">@android:color/black</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
     </style>
 
     <style name="PonyWindowLight">
-        <item name="android:windowBackground">#F7F7F7</item>
+        <item name="android:windowBackground">@color/window_background_light</item>
     </style>
 
     <style name="PonyWindowDark">
-        <item name="android:windowBackground">#212529</item>
+        <item name="android:windowBackground">@color/window_background_dark</item>
     </style>
 </resources>

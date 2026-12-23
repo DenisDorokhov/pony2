@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
         Bridge bridge = getBridge();
         if (bridge != null) {
             WebView webView = bridge.getWebView();
+            webView.setBackgroundColor(getColor(R.color.startup_background));
             getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                 @Override
                 public void handleOnBackPressed() {
