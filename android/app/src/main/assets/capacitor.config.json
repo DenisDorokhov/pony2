@@ -2,5 +2,10 @@
   "android": {
     "loggingBehavior": "debug",
     "allowMixedContent": true
+  },
+  "plugins": {
+    "SystemBars": {
+      "initialViewportFitValueHint": "cover"
+    }
   }
 }

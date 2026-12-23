@@ -1,10 +1,11 @@
 :host {
+  --settings-top-padding: calc(var(--mobile-top-padding) - env(safe-area-inset-top, 0px));
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  margin-top: calc(-1 * var(--mobile-top-padding));
+  margin-top: calc(-1 * var(--settings-top-padding));
   margin-inline: calc(-1 * var(--side-padding));
-  padding: var(--mobile-top-padding) var(--side-padding) var(--content-fade-height);
+  padding: var(--settings-top-padding) var(--side-padding) var(--content-fade-height);
   scroll-padding-block-end: var(--content-fade-height);
   scrollbar-gutter: stable;
 }

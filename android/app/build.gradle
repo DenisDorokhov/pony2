@@ -52,6 +52,14 @@ tasks.register('copyFrontendAssets', Sync) {
     dependsOn ':frontend:npmBuild'
     from project(':frontend').layout.projectDirectory.dir('build/angular/browser')
     into layout.projectDirectory.dir('src/main/assets/public')
+    def viewportFit = 'cover'
+    inputs.property('viewportFit', viewportFit)
+    filteringCharset = 'UTF-8'
+    filesMatching('index.html') {
+        filter { String line ->
+            line.replace('name="viewport" content="', 'name="viewport" content="viewport-fit=' + viewportFit + ', ')
+        }
+    }
 }
 
 tasks.named('preBuild') {

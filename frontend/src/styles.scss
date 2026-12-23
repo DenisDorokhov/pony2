@@ -124,7 +124,20 @@ $dropdown-min-width: 100px;
 @import 'ngx-toastr/toastr';
 @import 'ngx-toastr/toastr-bs5-alert';
 
+.toast-top-left,
+.toast-top-right {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+}
+
 // ng-bootstrap renders these elements outside the mobile components' styles.
+ngb-offcanvas-panel.offcanvas-bottom.h-auto {
+  max-height: calc(100% - env(safe-area-inset-top, 0px));
+}
+
+ngb-modal-window.modal {
+  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+}
+
 ngb-offcanvas-panel.pony-skip-panel-enter.showing,
 ngb-offcanvas-backdrop.pony-skip-panel-enter.show,
 ngb-modal-window.pony-skip-panel-enter.show,

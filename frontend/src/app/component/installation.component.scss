@@ -1,6 +1,8 @@
 .native-installation {
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  inset: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  overflow-y: auto;
+  padding-bottom: 18px;
 }
 
 .container {

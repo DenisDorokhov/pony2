@@ -97,6 +97,10 @@ table {
   opacity: var(--bs-btn-close-opacity);
 }
 
+.offcanvas-body {
+  padding-bottom: max(var(--bs-offcanvas-padding-y), env(safe-area-inset-bottom, 0px));
+}
+
 .log-content {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
