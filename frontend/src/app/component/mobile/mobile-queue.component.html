@@ -34,7 +34,8 @@
 
 <div #scroller class="queue-scroll" cdkVirtualScrollingElement
      (scroll)="updateCurrentSongVisibility()" (wheel)="onWheel($event)">
-  <cdk-virtual-scroll-viewport [itemSize]="rowHeight" [style.min-height.px]="queue.length * rowHeight">
+  <cdk-virtual-scroll-viewport [itemSize]="rowHeight" [minBufferPx]="rowHeight * 8" [maxBufferPx]="rowHeight * 16"
+    [style.min-height.px]="queue.length * rowHeight">
     <div class="queue-rows" cdkDropList cdkDropListLockAxis="y" cdkDropListAutoScrollDisabled
          [cdkDropListData]="queue" (cdkDropListDropped)="dropSong($event)">
       <div *cdkVirtualFor="let song of queue; let i = index; trackBy: trackByPosition"
