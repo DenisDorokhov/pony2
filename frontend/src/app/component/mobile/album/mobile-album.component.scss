@@ -38,6 +38,10 @@
   padding: 0 var(--side-padding) var(--content-fade-height);
   scroll-padding-block: calc(var(--mobile-top-padding) + 48px) var(--content-fade-height);
   scrollbar-gutter: stable;
+
+  &:has(> .album-topbar:focus-within) {
+    scroll-padding-block-start: 0;
+  }
 }
 
 .album-heading {

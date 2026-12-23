@@ -10,6 +10,10 @@ pony-mobile-song-list {
   --song-list-padding-top: 0px;
   --song-list-scroll-padding-top: calc(var(--mobile-top-padding) + 48px);
   margin-top: calc(-1 * var(--mobile-top-padding));
+
+  &:has(.playlist-topbar:focus-within) {
+    --song-list-scroll-padding-top: 0px;
+  }
 }
 
 .playlist-topbar {
