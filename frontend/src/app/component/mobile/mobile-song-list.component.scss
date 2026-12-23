@@ -11,6 +11,7 @@
   flex: 1;
   min-width: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: var(--song-list-padding-top, var(--content-fade-height)) var(--side-padding) var(--content-fade-height);
   scroll-padding-block: var(--song-list-scroll-padding-top, var(--content-fade-height)) var(--content-fade-height);
   scrollbar-gutter: stable;

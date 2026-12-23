@@ -5,6 +5,7 @@
 }
 
 .playlist-sheet {
+  overscroll-behavior-y: contain;
   padding-top: 0;
   padding-bottom: max(var(--bs-offcanvas-padding-y), env(safe-area-inset-bottom));
 }

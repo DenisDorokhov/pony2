@@ -26,6 +26,7 @@
   position: fixed;
   inset: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding-bottom: 18px;
 
   button[type="submit"] {

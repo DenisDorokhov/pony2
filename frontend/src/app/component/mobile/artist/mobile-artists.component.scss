@@ -48,6 +48,7 @@
 .artists-scroll {
   flex: 1 1 auto;
   min-width: 0;
+  overscroll-behavior-y: contain;
   padding-block: var(--side-padding);
   scrollbar-gutter: stable;
 }
@@ -123,6 +124,7 @@
 }
 
 .filter-sheet {
+  overscroll-behavior-y: contain;
   padding-bottom: max(var(--bs-offcanvas-padding-y), env(safe-area-inset-bottom));
 }
 

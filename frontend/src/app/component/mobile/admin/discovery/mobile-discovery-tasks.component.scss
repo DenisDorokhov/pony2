@@ -9,6 +9,7 @@
   flex: 1;
   min-height: 7rem;
   overflow: auto;
+  overscroll-behavior-y: contain;
 }
 
 .form-select {

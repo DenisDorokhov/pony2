@@ -136,6 +136,10 @@ ngb-offcanvas-panel.offcanvas-bottom.h-auto {
 
 ngb-modal-window.modal {
   padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+
+  &:has(pony-mobile-artwork) {
+    overscroll-behavior-y: contain;
+  }
 }
 
 ngb-offcanvas-panel.pony-skip-panel-enter.showing,
