@@ -119,35 +119,44 @@
 }
 
 .album-controls {
+  --control-height: 44px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 10px;
   margin-bottom: 16px;
 }
 
 .artist-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   min-width: 0;
-  min-height: 44px;
   margin-inline-end: auto;
-  padding-inline: 0;
+  padding: 0;
+  border: 0;
   text-align: start;
   font-size: 14px;
 
   pony-image-loader {
     flex: none;
-    width: 23px;
-    height: 23px;
+    width: var(--control-height);
+    height: var(--control-height);
   }
+}
+
+.artist-label {
+  min-width: 0;
+}
+
+.artist-details {
+  font-size: 12px;
 }
 
 .album-play {
   display: grid;
   place-items: center;
   flex: 0 0 50px;
-  height: 44px;
+  height: var(--control-height);
   padding: 0;
   font-size: 20px;
 }

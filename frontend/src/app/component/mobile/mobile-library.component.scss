@@ -124,6 +124,7 @@ pony-mobile-artists, pony-mobile-playlists, pony-mobile-history {
     border-radius: 8px;
     font-size: 11px;
     font-weight: 600;
+    transition-duration: 100ms;
     --bs-nav-link-color: var(--color-text-muted);
     --bs-nav-link-hover-color: var(--bs-body-color);
 

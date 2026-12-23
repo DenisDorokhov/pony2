@@ -62,7 +62,12 @@
       <a class="btn artist-link" [routerLink]="['/library/m/artist', albumSongs.album.artist.id]" [info]="albumSongs.album.artist">
         <pony-image-loader [url]="albumSongs.album.artist.discoveryData?.avatarExternalImageUrl || albumSongs.album.artist.smallArtworkUrl"
                            [rounded]="!!albumSongs.album.artist.discoveryData?.avatarExternalImageUrl" />
-        <span class="text-truncate">{{ albumSongs.album.artist.name | ponyUnknownArtist }}</span>
+        <span class="artist-label">
+          <strong class="d-block text-truncate">{{ albumSongs.album.artist.name | ponyUnknownArtist }}</strong>
+          @if (albumSongs.album.artist | ponyArtistSubtitle; as details) {
+            <span class="artist-details d-block text-truncate text-body-secondary">{{ details }}</span>
+          }
+        </span>
       </a>
       <button type="button" class="btn btn-light album-play" [disabled]="!albumSongs.songs.length"
               [title]="'mobile.play' | translate"

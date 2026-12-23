@@ -60,7 +60,7 @@
     --mobile-screen-view-transition-name: mobile-screen;
 
     &::view-transition-group(mobile-screen) {
-      animation-duration: 180ms;
+      animation-duration: 100ms;
     }
   }
 
@@ -68,7 +68,7 @@
     view-transition-name: root;
 
     &::view-transition-group(root) {
-      animation-duration: 150ms;
+      animation-duration: 100ms;
     }
   }
 

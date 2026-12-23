@@ -114,7 +114,7 @@
           </div>
         </div>
         <label for="mobile-artist-sort" class="form-label">{{ 'mobile.sortBy' | translate }}</label>
-        <select id="mobile-artist-sort" class="form-select" [ngModel]="sortingOrder" (ngModelChange)="changeSorting($event)">
+        <select id="mobile-artist-sort" class="form-select mb-3" [ngModel]="sortingOrder" (ngModelChange)="changeSorting($event)">
           <option [ngValue]="ArtistSortingOrder.NAME_ASCENDING">{{ 'library.artist.sortByNameAsc' | translate }}</option>
           <option [ngValue]="ArtistSortingOrder.MODIFICATION_DESCENDING">{{ 'library.artist.sortByModificationDesc' | translate }}</option>
         </select>

@@ -9,6 +9,7 @@ import {finalize} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {AlbumDiscoveryDataDto} from '../../../domain/library.dto';
 import {Album, AlbumSongs, Song} from '../../../domain/library.model';
+import {ArtistSubtitlePipe} from '../../common/artist-subtitle.pipe';
 import {UnknownAlbumPipe} from '../../common/unknown-album.pipe';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../common/unknown-song.pipe';
@@ -40,7 +41,7 @@ interface AlbumDisc {
 
 @Component({
   imports: [
-    ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobileAlbumActionsComponent,
+    ArtistSubtitlePipe, ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobileAlbumActionsComponent,
     MobileArtworkComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NoContentIndicatorComponent, RouterLink, TranslateModule,
     UnknownAlbumPipe, UnknownArtistPipe, UnknownSongPipe,
   ],
