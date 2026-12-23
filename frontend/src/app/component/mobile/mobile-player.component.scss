@@ -72,6 +72,14 @@
     display: none;
   }
 
+  &:has(> .spinner-border) {
+    --bs-btn-disabled-opacity: 1;
+  }
+
+  .spinner-border {
+    font-size: 1rem;
+  }
+
   &.mini-control, .transport & {
     --bs-btn-bg: transparent;
     --bs-btn-hover-bg: transparent;
@@ -84,6 +92,10 @@
 
   &.mini-control {
     flex-shrink: 0;
+
+    .spinner-border {
+      scale: 0.5;
+    }
   }
 }
 
