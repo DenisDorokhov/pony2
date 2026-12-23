@@ -1,5 +1,5 @@
 import {Component, DestroyRef, inject, OnInit} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {DesktopCurrentUserComponent} from './user/desktop-current-user.component';
 import {DesktopLogComponent} from './admin/desktop-log.component';
 import {DesktopScanningComponent} from './admin/scanning/desktop-scanning.component';
@@ -38,11 +38,12 @@ export class DesktopToolbarComponent implements OnInit {
   protected scanToDiscoveryTransition = false;
   protected playbackMode: PlaybackMode;
   protected currentTheme: Theme;
+  protected readonly playbackService = inject(PlaybackService);
+  protected readonly queue = toSignal(this.playbackService.observeQueue(), {requireSync: true});
 
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
   private readonly authenticationService = inject(AuthenticationService);
-  private readonly playbackService = inject(PlaybackService);
   private readonly themeService = inject(ThemeService);
   private readonly modal = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);

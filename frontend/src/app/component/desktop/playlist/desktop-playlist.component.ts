@@ -90,6 +90,7 @@ export class DesktopPlaylistComponent implements OnInit {
     this.libraryService.observeGenres().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(genres => {
       this.genres = genres;
       this.selectedGenre = this.genres.filter(genre => genre.id === this.selectedGenre?.id)[0];
+      this.filterSongs();
     });
   }
 
@@ -204,7 +205,7 @@ export class DesktopPlaylistComponent implements OnInit {
       id: this.selectedPlaylistSongs!.playlist.id,
       overrideName: this.selectedPlaylistSongs!.playlist.name!,
       overriddenSongIds: this.selectedPlaylistSongs!.songs
-        .filter((_, nextIndex) => index !== nextIndex)
+        .filter(next => next.id !== this.filteredSongs[index].id)
         .map(next => {
           return {
             id: next.id,
@@ -233,6 +234,7 @@ export class DesktopPlaylistComponent implements OnInit {
     moveItemInArray(songs, this.dragFromIndex!, toIndex);
     this.dragFromIndex = undefined;
     this.selectedPlaylistSongs!.songs = songs;
+    this.filterSongs();
     this.selectedIndex = toIndex;
     const command: PlaylistUpdateCommandDto = {
       id: this.selectedPlaylistSongs!.playlist.id,

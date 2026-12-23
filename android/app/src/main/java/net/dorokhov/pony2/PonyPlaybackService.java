@@ -11,8 +11,10 @@ import androidx.media3.common.C;
 import androidx.media3.common.ForwardingSimpleBasePlayer;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.common.util.Util;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
@@ -67,6 +69,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     private @Nullable PlaybackSession session;
     private boolean started;
     private boolean taskRemoved;
+    private int stopRequestId;
     private @Nullable Call artworkCall;
     private final Set<Consumer<JSObject>> listeners = new LinkedHashSet<>();
     private final List<Consumer<Boolean>> restoreCallbacks = new ArrayList<>();
@@ -77,6 +80,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     private boolean appCommand;
     private boolean applyingBatch;
     private int currentIndex = -1;
+    private @Nullable PlaybackSong loadedSong;
     private List<PlaybackSong> queue = new ArrayList<>();
     private PlaybackMode mode = PlaybackMode.NORMAL;
     private @Nullable List<PlaybackSong> originalQueue;
@@ -158,17 +162,32 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     }
 
     private void stopQueue() {
-        if (artworkCall != null) {
-            artworkCall.cancel();
-            artworkCall = null;
-        }
         handler.removeCallbacks(tick);
         player.pause();
         player.stop();
-        player.clearMediaItems();
+        if (currentIndex < 0) {
+            if (artworkCall != null) {
+                artworkCall.cancel();
+                artworkCall = null;
+            }
+            loadedSong = null;
+            player.clearMediaItems();
+        }
         stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
         started = false;
+        int requestId = ++stopRequestId;
+        if (!taskRemoved) {
+            // Removing the current track can save the queue at the end of a command batch.
+            handler.post(() -> stopAfterPendingWrites(requestId, this::stopSelf));
+        }
+    }
+
+    private void stopAfterPendingWrites(int requestId, Runnable stop) {
+        PlaybackQueueState.afterPendingWrites(handler, () -> {
+            if (requestId == stopRequestId) {
+                stop.run();
+            }
+        });
     }
 
     void attach(Consumer<JSObject> listener, Consumer<Boolean> onRestore) {
@@ -248,11 +267,11 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     }
 
     private long durationMs() {
-        if (currentIndex < 0) {
+        if (currentIndex < 0 || loadedSong == null) {
             return 0;
         }
         return player.getDuration() > 0 ? player.getDuration() :
-                Math.round(queue.get(currentIndex).song().optDouble("duration", 0) * 1000);
+                Math.round(loadedSong.song().optDouble("duration", 0) * 1000);
     }
 
     private void scheduleProgress() {
@@ -340,6 +359,9 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         if (mode != value) {
             mode = value;
             cancelRandomSongs();
+            if (originalQueue != null && originalQueue.isEmpty()) {
+                originalQueue = null;
+            }
             if (mode == PlaybackMode.SHUFFLE) {
                 shuffleQueue(originalQueue != null ? originalQueue : queue, null);
             }
@@ -363,16 +385,14 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     }
 
     private void shuffleQueue(List<PlaybackSong> songs, @Nullable Runnable songFetcher) {
-        // The current index belongs to the materialized queue, even when the source is the original queue.
-        PlaybackSong selected = currentSong();
         originalQueue = new ArrayList<>(songs);
         queue = new ArrayList<>();
         queueChanged = true;
-        if (selected != null) {
-            queue.add(selected);
-            currentIndex = 0;
-        }
-        if (!originalQueue.isEmpty() || selected != null) {
+        if (!originalQueue.isEmpty()) {
+            if (loadedSong != null) {
+                queue.add(loadedSong);
+                currentIndex = 0;
+            }
             if (songFetcher != null) {
                 cancelRandomSongs();
                 songFetcher.run();
@@ -580,6 +600,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         if (play) {
             startPlaybackService();
         }
+        loadedSong = song;
         player.setMediaSource(session.mediaSource(song));
         player.prepare();
         player.setPlayWhenReady(play);
@@ -599,8 +620,8 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
 
     private void applyArtwork(Call call, byte[] image) {
         MediaItem current = player.getCurrentMediaItem();
-        if (call != artworkCall || current == null || currentIndex < 0 ||
-                !current.mediaId.equals(queue.get(currentIndex).occurrenceId())) {
+        if (call != artworkCall || current == null || loadedSong == null ||
+                !current.mediaId.equals(loadedSong.occurrenceId())) {
             return;
         }
         artworkCall = null;
@@ -684,10 +705,9 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     }
 
     private void play(int index) {
-        if (currentIndex == index) {
-            PlaybackSong song = queue.get(index);
-            load(song, true);
-            session.addSongToHistory(song.id());
+        if (currentIndex == index && loadedSong != null) {
+            load(loadedSong, true);
+            session.addSongToHistory(loadedSong.id());
         } else {
             switchToIndex(index, true, true);
         }
@@ -698,16 +718,12 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         if (state != PlaybackState.STOPPED) {
             if (state == PlaybackState.PLAYING) {
                 player.pause();
-            } else if (state == PlaybackState.ERROR && currentSong() != null) {
-                PlaybackSong song = currentSong();
-                load(song, true);
-                session.addSongToHistory(song.id());
+            } else if (state == PlaybackState.ERROR && loadedSong != null) {
+                load(loadedSong, true);
+                session.addSongToHistory(loadedSong.id());
             } else {
                 startPlaybackService();
-                if (state == PlaybackState.ENDED) {
-                    player.seekTo(0);
-                }
-                player.play();
+                Util.handlePlayButtonAction(player);
             }
         }
     }
@@ -740,15 +756,15 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         if (state == PlaybackState.PLAYING || state == PlaybackState.PAUSED) {
             if (!hasPreviousSong() || (mode == PlaybackMode.REPEAT_ONE && currentIndex == 0)) {
                 seek(0);
-                return currentSong();
+                return loadedSong;
             }
             if (player.getCurrentPosition() > 3000) {
                 seek(0);
-                return currentSong();
+                return loadedSong;
             }
         } else if (state == PlaybackState.ENDED) {
             playOrPause();
-            return currentSong();
+            return loadedSong;
         }
         if (hasPreviousSong()) {
             if (mode == PlaybackMode.REPEAT_ALL && currentIndex == 0) {
@@ -773,6 +789,19 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
             };
         }
         return null;
+    }
+
+    @Override
+    public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+        if (playWhenReady && !taskRemoved) {
+            // Cancel a pending stop even if Play and Pause arrive in the same event batch.
+            stopRequestId++;
+        }
+    }
+
+    @Override
+    public void onPlayerError(PlaybackException error) {
+        setShowNotificationForIdlePlayer(SHOW_NOTIFICATION_FOR_IDLE_PLAYER_AFTER_STOP_OR_ERROR);
     }
 
     @Override
@@ -817,16 +846,15 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
             return;
         }
         setMode(PlaybackMode.NORMAL);
-        PlaybackSong selected = currentSong();
         queue = songs;
         queueChanged = true;
         currentIndex = 0;
         PlaybackSong firstSong = queue.get(0);
-        if (selected == null || !firstSong.id().equals(selected.id())) {
+        if (loadedSong == null || !firstSong.id().equals(loadedSong.id())) {
             load(firstSong, true);
             session.addSongToHistory(firstSong.id());
         } else {
-            queue.set(0, selected);
+            queue.set(0, loadedSong);
         }
         storeState();
     }
@@ -892,7 +920,15 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
 
         @Override
         protected ListenableFuture<?> handleStop() {
-            currentIndex = -1;
+            if (taskRemoved) {
+                return Futures.immediateVoidFuture();
+            }
+            // Stop can leave the player in IDLE with its previous error still set.
+            setShowNotificationForIdlePlayer(SHOW_NOTIFICATION_FOR_IDLE_PLAYER_NEVER);
+            // A system Stop releases playback resources without removing the selected queue item.
+            if (player.getPlaybackState() == Player.STATE_ENDED) {
+                seekToProgress(0);
+            }
             stopQueue();
             storeState();
             publishState();
@@ -905,7 +941,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         taskRemoved = true;
         connected = null;
         clearSession();
-        pauseAllPlayersAndStopSelf();
+        stopAfterPendingWrites(stopRequestId, this::pauseAllPlayersAndStopSelf);
     }
 
     @Override

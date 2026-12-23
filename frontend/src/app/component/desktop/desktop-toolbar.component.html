@@ -29,7 +29,9 @@
         <i class="bi bi-shuffle"></i>
         {{ 'library.toolbar.shuffleModeButton' | translate }}
       </button>
-      <button ngbDropdownItem [class.selected]="playbackMode === PlaybackMode.RADIO" (click)="setPlaybackMode(PlaybackMode.RADIO)">
+      <button ngbDropdownItem [class.selected]="playbackMode === PlaybackMode.RADIO"
+              [disabled]="queue().length > 0 && playbackService.currentSongIndex < 0"
+              (click)="setPlaybackMode(PlaybackMode.RADIO)">
         <i class="bi bi-broadcast-pin"></i>
         {{ 'library.toolbar.radioModeButton' | translate }}
       </button>

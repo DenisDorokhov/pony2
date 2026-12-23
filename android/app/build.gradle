@@ -25,6 +25,13 @@ android {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all {
+            // Robolectric accesses file descriptors when initializing Android 16 shared memory.
+            jvmArgs '--add-opens=java.base/jdk.internal.access=ALL-UNNAMED'
+        }
+    }
 }
 
 dependencies {
@@ -36,6 +43,9 @@ dependencies {
     implementation 'androidx.media3:media3-session:1.11.1'
     implementation 'androidx.media3:media3-datasource-okhttp:1.11.1'
     implementation 'com.capacitorjs:core:8.6.3'
+
+    testImplementation "junit:junit:$junitVersion"
+    testImplementation 'org.robolectric:robolectric:4.17'
 }
 
 tasks.register('copyFrontendAssets', Sync) {

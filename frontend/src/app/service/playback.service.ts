@@ -8,7 +8,6 @@ import {LibraryService} from './library.service';
 import {AudioPlayer, PlaybackEvent, PlaybackState} from './audio-player.service';
 import {BrowserNotificationService} from './browser-notification.service';
 import {PlaybackHistoryService} from './playback-history.service';
-import {RandomSongsRequestDto} from '../domain/library.dto';
 import {TokenStorageService} from './token-storage.service';
 
 export enum PlaybackMode {
@@ -99,18 +98,18 @@ export class BrowserPlaybackService implements PlaybackService {
   private _mode = PlaybackMode.NORMAL;
 
   private originalQueue: Song[] | undefined;
-  private queueShuffleSubscription: Subscription | undefined;
+  private radioSubscription = Subscription.EMPTY;
   private lastPlaybackProgress: number | undefined;
 
   constructor() {
     this.authenticationService.observeLogout().subscribe(() => {
         this.audioPlayer.stop();
+        this._currentIndex = -1;
         this.currentSongSubject.next(undefined);
         this._queue = [];
         this.originalQueue = undefined;
         this.clearCuePlaybackState();
-        this.queueShuffleSubscription?.unsubscribe();
-        this.queueShuffleSubscription = undefined;
+        this.radioSubscription.unsubscribe();
         this.queueSubject.next([]);
       });
     this.audioPlayer.observePlaybackEvent().subscribe(playbackEvent =>
@@ -158,24 +157,16 @@ export class BrowserPlaybackService implements PlaybackService {
   set mode(value: PlaybackMode) {
     if (this._mode !== value) {
       this._mode = value;
-      this.queueShuffleSubscription?.unsubscribe();
-      this.queueShuffleSubscription = undefined;
+      this.radioSubscription.unsubscribe();
+      if (this.originalQueue?.length === 0) {
+        this.originalQueue = undefined;
+      }
       if (this._mode === PlaybackMode.SHUFFLE) {
-        this.shuffleQueue(this.originalQueue !== undefined ? this.originalQueue : this._queue);
+        this.shuffleQueue(this.originalQueue ?? this._queue);
       }
       if (this._mode === PlaybackMode.RADIO) {
-        this.shuffleQueue(
-          this.originalQueue !== undefined ? this.originalQueue : this._queue,
-          () => {
-            const genreIds = this._queue.map(next => next.genreId);
-            const request = {
-              count: BrowserPlaybackService.RANDOM_SONGS_COUNT - 1,
-              genreIds: Array.from(new Set<string>(genreIds).values()),
-              lastArtistId: this._queue[0].album.artist.id
-            } as RandomSongsRequestDto;
-            return this.libraryService.getRandomSongs(request);
-          }
-        );
+        this.shuffleQueue(this.originalQueue ?? this._queue, () =>
+          this.fetchRandomSongs(this._queue, BrowserPlaybackService.RANDOM_SONGS_COUNT - 1));
       }
       if (this.originalQueue !== undefined && (
           this._mode === PlaybackMode.NORMAL ||
@@ -189,30 +180,36 @@ export class BrowserPlaybackService implements PlaybackService {
     }
   }
 
-  private shuffleQueue(queue: Song[], songFetcher?: () => Observable<Song[]>) {
+  private shuffleQueue(queue: Song[], songFetcher?: () => void) {
     this.originalQueue = [...queue];
     this._queue = [];
     if (this.originalQueue.length > 0) {
-      if (this._currentIndex > -1) {
-        this._queue.push(this.originalQueue[this._currentIndex]);
+      if (this.currentSongSubject.value) {
+        this._queue.push(this.currentSongSubject.value);
         this._currentIndex = 0;
       }
       if (songFetcher) {
         this.queueSubject.next(this._queue.slice());
-        this.queueShuffleSubscription?.unsubscribe();
-        this.queueShuffleSubscription = songFetcher().subscribe(songs => {
-          this.addFetchedRandomSongsToQueue(songs);
-          this.queueShuffleSubscription = undefined;
-        });
+        songFetcher();
       } else {
         this.addRandomSongsToQueue(BrowserPlaybackService.RANDOM_SONGS_COUNT - 1);
       }
     }
   }
 
-  private addFetchedRandomSongsToQueue(songs: Song[]) {
-    songs.forEach(song => this._queue.push(song));
-    this.queueSubject.next(this._queue.slice());
+  private fetchRandomSongs(queue: Song[], count: number) {
+    if (!this.radioSubscription.closed) {
+      return;
+    }
+    this.radioSubscription = this.libraryService.getRandomSongs({
+      count,
+      genreIds: Array.from(new Set(queue.map(song => song.genreId))),
+      lastArtistId: queue[0]?.album.artist.id,
+    }).subscribe(songs => {
+      songs.forEach(song => this._queue.push(song));
+      this.queueSubject.next(this._queue.slice());
+      this.storeState();
+    });
   }
 
   private restoreOriginalQueue() {
@@ -233,21 +230,25 @@ export class BrowserPlaybackService implements PlaybackService {
   }
 
   private addRandomSongsToQueue(count: number) {
-    let shufflePool = this.shuffleUniqueSongs(this.originalQueue!
+    if (!this.originalQueue?.length) {
+      return;
+    }
+    let shufflePool = this.shuffleUniqueSongs(this.originalQueue
       .filter(song => this._queue.findIndex(next => next.id === song.id) === -1));
     for (let i = 0; i < count; i++) {
       if (shufflePool.length === 0) {
         // Avoid repeating last song after the pool is empty.
         const lastSong = this._queue.at(-1);
-        shufflePool = this.shuffleUniqueSongs(this.originalQueue!
+        shufflePool = this.shuffleUniqueSongs(this.originalQueue
           .filter(song => song.id !== lastSong?.id));
       }
       if (shufflePool.length === 0) {
-        shufflePool = this.shuffleUniqueSongs(this.originalQueue!);
+        shufflePool = this.shuffleUniqueSongs(this.originalQueue);
       }
       this._queue.push(shufflePool.pop()!);
     }
     this.queueSubject.next(this._queue.slice());
+    this.storeState();
   }
 
   private shuffleUniqueSongs(songs: Song[]): Song[] {
@@ -275,6 +276,7 @@ export class BrowserPlaybackService implements PlaybackService {
   }
 
   restoreQueueState(): Observable<any | undefined> {
+    this.radioSubscription.unsubscribe();
     const state = this.loadQueueState();
     if (state) {
       this._mode = state.mode;
@@ -290,10 +292,10 @@ export class BrowserPlaybackService implements PlaybackService {
             return result;
           }, {});
           const queue: Song[] = state.queueSongIds.flatMap(songId => idToSong[songId] ? [idToSong[songId]] : []);
+          if (state.originalQueueSongIds !== undefined) {
+            this.originalQueue = state.originalQueueSongIds.flatMap(songId => idToSong[songId] ? idToSong[songId] : []);
+          }
           if (queue.length > 0) {
-            if (state.originalQueueSongIds !== undefined) {
-              this.originalQueue = state.originalQueueSongIds.flatMap(songId => idToSong[songId] ? idToSong[songId] : []);
-            }
             this._queue = queue;
             this.queueSubject.next(this._queue.slice());
             const currentSongId = state.currentIndex > -1 ? state.queueSongIds[state.currentIndex] : undefined;
@@ -347,6 +349,10 @@ export class BrowserPlaybackService implements PlaybackService {
   }
 
   switchQueue(queue: Song[], switchToIndex: number, play = true) {
+    if (!queue[switchToIndex]) {
+      return;
+    }
+    this.radioSubscription.unsubscribe();
     this._queue = queue;
     this.queueSubject.next(this._queue.slice());
     // Avoid appending random songs before the new source queue when shuffling.
@@ -355,18 +361,16 @@ export class BrowserPlaybackService implements PlaybackService {
       this.shuffleQueue(this._queue);
     }
     if (this._mode === PlaybackMode.RADIO) {
-      const genreIds = this._queue.map(next => next.genreId);
-      const request = {
-        count: BrowserPlaybackService.RANDOM_SONGS_COUNT - 1,
-        genreIds: Array.from(new Set<string>(genreIds).values()),
-        lastArtistId: this._queue[0].album.artist.id
-      } as RandomSongsRequestDto;
-      this.shuffleQueue(this._queue, () => this.libraryService.getRandomSongs(request));
+      this.shuffleQueue(this._queue, () => this.fetchRandomSongs(queue, BrowserPlaybackService.RANDOM_SONGS_COUNT - 1));
+      this.storeState();
     }
   }
 
-  private switchToIndex(index: number, play = true, addRandomSongsIfNeeded = true): Song {
+  private switchToIndex(index: number, play = true, addRandomSongsIfNeeded = true): Song | undefined {
     const song = this._queue[index];
+    if (!song) {
+      return undefined;
+    }
     if (song.id !== this.currentSongSubject.value?.id) {
       this.clearCuePlaybackState();
     }
@@ -391,14 +395,7 @@ export class BrowserPlaybackService implements PlaybackService {
         this.addRandomSongsToQueue(BrowserPlaybackService.RANDOM_SONGS_COUNT);
       }
       if (this._mode === PlaybackMode.RADIO) {
-        const genreIds = this._queue.map(next => next.genreId);
-        const request = {
-          count: BrowserPlaybackService.RANDOM_SONGS_COUNT,
-          genreIds: Array.from(new Set<string>(genreIds).values()),
-          lastArtistId: this._queue[0].album.artist.id
-        } as RandomSongsRequestDto;
-        this.libraryService.getRandomSongs(request).subscribe(songs =>
-          this.addFetchedRandomSongsToQueue(songs));
+        this.fetchRandomSongs(this._queue, BrowserPlaybackService.RANDOM_SONGS_COUNT);
       }
     }
   }
@@ -627,7 +624,7 @@ export class BrowserPlaybackService implements PlaybackService {
       this.lastPlaybackEvent.state === PlaybackState.PLAYING ||
       this.lastPlaybackEvent.state === PlaybackState.PAUSED
     ) {
-      if (!this.hasPreviousSong()) {
+      if (!this.hasPreviousSong() || (this._mode === PlaybackMode.REPEAT_ONE && this._currentIndex === 0)) {
         return seekToBeginning();
       }
       if (this.lastPlaybackEvent.progress) {

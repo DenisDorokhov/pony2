@@ -85,4 +85,8 @@ record PlaybackQueueState(List<String> queueSongIds, @Nullable List<String> orig
             }
         });
     }
+
+    static void afterPendingWrites(Handler handler, Runnable action) {
+        FILES.execute(() -> handler.post(action));
+    }
 }
