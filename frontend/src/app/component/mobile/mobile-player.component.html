@@ -21,7 +21,7 @@
 @if (mobileViewOverlayService.has(MobilePanelId.PLAYER)) {
   <ng-template [ponyMobilePanel]="MobilePanelId.PLAYER" let-panel (panelOpened)="cancelSeekPreview()"
                [panelOptions]="{panelClass: 'h-100 border-0', backdrop: false}">
-    <div #nowPlaying class="now-playing" [style.--player-artwork-color]="artworkColor">
+    <div #nowPlaying class="now-playing" [style.--player-artwork-color]="artworkColor ?? miniArtworkColor">
       <header class="offcanvas-header">
         <button type="button" class="btn now-playing-back" (click)="panel.close()">
           <i class="bi bi-chevron-down"></i>

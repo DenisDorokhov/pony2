@@ -26,11 +26,12 @@ export class NativeInitializerService {
   private readonly installationService = inject(InstallationService);
   private readonly nativeSessionService = inject(NativeSessionService);
   private readonly serverConnectionService = inject(ServerConnectionService);
+  private readonly themeService = inject(ThemeService);
   private readonly tokenStorageService = inject(TokenStorageService);
 
   constructor() {
-    inject(ThemeService).observeTheme().pipe(takeUntilDestroyed()).subscribe(theme => {
-      ponyActivity.setTheme({theme})
+    this.themeService.observeTheme().pipe(takeUntilDestroyed()).subscribe(theme => {
+      ponyActivity.setTheme({theme, followSystem: !this.themeService.hasSavedTheme})
         .then(() => SystemBars.setStyle({style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light}))
         .catch(error => console.warn('Could not apply the Android system bar theme.', error));
     });

@@ -1,5 +1,6 @@
 package net.dorokhov.pony2;
 
+import android.app.UiModeManager;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -13,9 +14,12 @@ public class PonyActivityPlugin extends Plugin {
 
     @PluginMethod
     public void setTheme(PluginCall call) {
-        int style = "dark".equals(call.getString("theme")) ? R.style.PonyWindowDark : R.style.PonyWindowLight;
+        boolean dark = "dark".equals(call.getString("theme"));
+        int nightMode = call.getBoolean("followSystem", false) ? UiModeManager.MODE_NIGHT_AUTO :
+                dark ? UiModeManager.MODE_NIGHT_YES : UiModeManager.MODE_NIGHT_NO;
         getActivity().runOnUiThread(() -> {
-            getActivity().getTheme().applyStyle(style, true);
+            getActivity().getSystemService(UiModeManager.class).setApplicationNightMode(nightMode);
+            getActivity().getTheme().applyStyle(dark ? R.style.PonyWindowDark : R.style.PonyWindowLight, true);
             call.resolve();
         });
     }

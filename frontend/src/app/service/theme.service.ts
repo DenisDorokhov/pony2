@@ -26,6 +26,10 @@ export class ThemeService {
     this.themeSubject.next(theme);
   }
 
+  get hasSavedTheme(): boolean {
+    return localStorage.getItem(ThemeService.THEME_LOCAL_STORAGE_KEY) === this.theme;
+  }
+
   get logoSrc(): string {
     return `./logo-${this.theme}.svg`;
   }
