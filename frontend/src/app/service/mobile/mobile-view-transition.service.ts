@@ -69,12 +69,16 @@ export class MobileViewTransitionService {
     if (this.isPathPrefix(source.path, target.path) && source.path.length === target.path.length) {
       return undefined;
     }
+    const navigation = this.router.currentNavigation();
+    const nextEntry = readMobileNavigationState(navigation?.extras.state);
+    // The closing panel provides the animation only when following its link, not on Back or Forward.
+    if (navigation?.trigger === 'imperative' && nextEntry.mobileOverlayNavigation) {
+      return undefined;
+    }
     if (source.path.length <= 1 && target.path.length <= 1) {
       return 'mobile-tab-fade';
     }
 
-    const navigation = this.router.currentNavigation();
-    const nextEntry = readMobileNavigationState(navigation?.extras.state);
     if (navigation?.trigger === 'popstate') {
       const currentPosition = this.currentEntry.mobileHistoryPosition;
       const nextPosition = nextEntry.mobileHistoryPosition;

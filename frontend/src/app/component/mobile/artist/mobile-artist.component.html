@@ -73,10 +73,11 @@
             <i class="bi bi-book"></i>
           </button>
           @if (mobileViewOverlayService.has(MobilePanelId.ABOUT)) {
+            @let biographyArtistId = artistSongs.artist.id;
             <ng-template [ponyMobilePanel]="MobilePanelId.ABOUT" let-panel
                          [panelOptions]="{panelClass: 'h-100 border-0', backdrop: false}">
               <div class="artist-detail-panel">
-                <pony-mobile-artist-biography [artistId]="artistSongs.artist.id" (closeRequested)="panel.close()" />
+                <pony-mobile-artist-biography [artistId]="biographyArtistId" (closeRequested)="panel.close()" />
               </div>
             </ng-template>
           }

@@ -32,6 +32,7 @@ export interface MobileNavigationState {
   mobileHistoryPosition?: number;
   mobileTabNavigation?: boolean;
   mobileTransitionBack?: boolean;
+  mobileOverlayNavigation?: boolean;
   mobileOverlayDepth?: number;
   returnToSettings?: boolean;
   returnToUsers?: boolean;
@@ -49,6 +50,7 @@ export function readMobileNavigationState(value: unknown): MobileNavigationState
     mobileHistoryPosition: readInteger(state.mobileHistoryPosition),
     mobileTabNavigation: state.mobileTabNavigation === true,
     mobileTransitionBack: state.mobileTransitionBack === true,
+    mobileOverlayNavigation: state.mobileOverlayNavigation === true,
     mobileOverlayDepth: readInteger(state.mobileOverlayDepth),
     returnToSettings: state.returnToSettings === true,
     returnToUsers: state.returnToUsers === true,

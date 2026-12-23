@@ -1,8 +1,8 @@
 import {Location} from '@angular/common';
 import {computed, DestroyRef, inject, Injectable, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, NavigationStart, Router, UrlTree} from '@angular/router';
-import {filter, firstValueFrom, map, Subject, takeUntil} from 'rxjs';
+import {NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, Router, UrlTree} from '@angular/router';
+import {filter, firstValueFrom} from 'rxjs';
 import {
   MobileNavigationExtras, MobileNavigationState, MobilePanelId, readMobileNavigationState
 } from '../../component/mobile/mobile-navigation.model';
@@ -15,7 +15,6 @@ export class MobileViewOverlayService {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly panels = signal<{fragment: string; isScreen: boolean; closing: boolean}[]>([]);
-  private readonly dialogsHidden = new Subject<void>();
   private readonly followingLink = signal(false);
   readonly linkNavigationPending = this.followingLink.asReadonly();
   readonly restoringBrowserReload = computed(() => {
@@ -29,7 +28,7 @@ export class MobileViewOverlayService {
   private readonly fragments = computed(() => this.router.lastSuccessfulNavigation()?.finalUrl?.fragment?.split('/') ?? []);
   private readonly availableFragments = computed(() => {
     if (this.linkNavigationPending()) {
-      // Keep the source screen visible while its dialogs close and the router captures the outgoing view.
+      // Keep the source screen visible until the destination replaces it under the closing dialogs.
       return this.panels().filter(panel => panel.isScreen).map(panel => panel.fragment);
     }
     const fragments = this.fragments();
@@ -92,13 +91,6 @@ export class MobileViewOverlayService {
   panelHidden(name: MobilePanelId, itemId?: string): void {
     const fragment = this.panelFragment(name, itemId);
     this.panels.update(panels => panels.filter(panel => panel.fragment !== fragment));
-    if (!this.hasOpenDialogs()) {
-      this.dialogsHidden.next();
-    }
-  }
-
-  private hasOpenDialogs(): boolean {
-    return this.panels().some(panel => !panel.isScreen);
   }
 
   async show(name: MobilePanelId, itemId?: string): Promise<boolean> {
@@ -156,31 +148,13 @@ export class MobileViewOverlayService {
     }
     this.followingLink.set(true);
     try {
-      if (!await this.goBack(this.historyDepth) || this.destroyRef.destroyed) {
+      if (!await this.goBack(this.historyDepth) || this.destroyRef.destroyed || this.router.currentNavigation()) {
         return;
       }
-
-      const target = this.router.createUrlTree(commands);
-      const changesScreen = !this.router.isActive(target, {
-        paths: 'exact',
-        queryParams: 'ignored',
-        matrixParams: 'ignored',
-        fragment: 'ignored',
+      await this.navigate(this.router.createUrlTree(commands), {
+        ...extras,
+        state: {...extras?.state, mobileOverlayNavigation: true},
       });
-      if (changesScreen && this.hasOpenDialogs()) {
-        const nextNavigation = this.router.events.pipe(
-          filter(event => event instanceof NavigationStart || event instanceof NavigationSkipped),
-        );
-        const hidden = await firstValueFrom(this.dialogsHidden.pipe(
-          map(() => true), takeUntil(nextNavigation), takeUntilDestroyed(this.destroyRef),
-        ), {defaultValue: false});
-        if (!hidden) {
-          return;
-        }
-      }
-      if (!this.destroyRef.destroyed && !this.router.currentNavigation()) {
-        await this.navigate(target, extras);
-      }
     } finally {
       this.followingLink.set(false);
     }

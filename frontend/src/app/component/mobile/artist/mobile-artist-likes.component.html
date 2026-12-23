@@ -59,7 +59,7 @@
 </div>
 
 @if (mobileViewOverlayService.has(MobilePanelId.TOP_TRACK_ACTIONS) && actionSong; as song) {
-  <ng-template [ponyMobilePanel]="MobilePanelId.TOP_TRACK_ACTIONS" [panelOptions]="{container: element.nativeElement}" let-panel>
+  <ng-template [ponyMobilePanel]="MobilePanelId.TOP_TRACK_ACTIONS" let-panel>
     <div class="offcanvas-header gap-2">
       <pony-image-loader class="sheet-artwork" [url]="song.album.smallArtworkUrl" />
       <h2 class="offcanvas-title h5 text-truncate">{{ song.name | ponyUnknownSong }}</h2>
