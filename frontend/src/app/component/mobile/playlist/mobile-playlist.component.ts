@@ -1,4 +1,4 @@
-import {Component, DestroyRef, inject, OnInit, ViewChild} from '@angular/core';
+import {ChangeDetectorRef, Component, DestroyRef, inject, OnInit, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {moveItemInArray} from '@angular/cdk/drag-drop';
 import {ActivatedRoute, RouterLink} from '@angular/router';
@@ -56,6 +56,7 @@ export class MobilePlaylistComponent implements OnInit {
   private readonly translateService = inject(TranslateService);
   private readonly notificationService = inject(NotificationService);
   private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
   @ViewChild(MobileSongListComponent, {static: true}) private songList!: MobileSongListComponent;
@@ -164,6 +165,7 @@ export class MobilePlaylistComponent implements OnInit {
     moveItemInArray(songs, from, to);
     this.filteredSongs = songs;
     this.saveSongs(songs);
+    this.changeDetectorRef.detectChanges();
   }
 
   protected removeSong(id: string): void {

@@ -3,11 +3,11 @@ import {
   ViewChild
 } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {CdkDrag, CdkDragDrop, CdkDropList} from '@angular/cdk/drag-drop';
+import {CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray} from '@angular/cdk/drag-drop';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {NgbActiveOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {finalize} from 'rxjs';
+import {finalize, take} from 'rxjs';
 import {Song} from '../../domain/library.model';
 import {UnknownArtistPipe} from '../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../common/unknown-song.pipe';
@@ -33,7 +33,10 @@ import {MobilePanelId} from './mobile-navigation.model';
   selector: 'pony-mobile-queue',
   templateUrl: './mobile-queue.component.html',
   styleUrl: './mobile-queue.component.scss',
-  host: {'(window:resize)': 'scheduleVisibilityCheck()'},
+  host: {
+    '(window:resize)': 'scheduleVisibilityCheck()',
+    '(document:visibilitychange)': 'onVisibilityChange()',
+  },
 })
 export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
 
@@ -45,6 +48,7 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly PlaybackMode = PlaybackMode;
   protected playbackMode: PlaybackMode;
   protected queue: Song[] = [];
+  protected originalIndices: number[] | undefined;
   protected songActions: {song: Song; index: number} | undefined;
   protected duration = '';
   protected currentSongVisible = false;
@@ -72,6 +76,9 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected get currentIndex(): number {
     const index = this.playbackService.currentSongIndex;
+    if (this.originalIndices) {
+      return this.originalIndices.indexOf(index);
+    }
     return index < this.queue.length ? index : -1;
   }
 
@@ -81,6 +88,7 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.playbackService.observeQueue().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(queue => {
+      this.originalIndices = undefined;
       this.queue = queue;
       this.duration = formatDuration(queue.reduce((total, song) => total + song.duration, 0), this.translateService, 'compact');
       this.scheduleVisibilityCheck();
@@ -120,6 +128,16 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   protected async showSongActions(song: Song, index: number): Promise<void> {
     if (await this.mobileViewOverlayService.show(MobilePanelId.QUEUE_SONG_ACTIONS)) {
       this.songActions = {song, index};
+    }
+  }
+
+  protected onVisibilityChange(): void {
+    if (!document.hidden && this.originalIndices) {
+      this.playbackService.observeQueue().pipe(take(1)).subscribe(queue => {
+        this.originalIndices = undefined;
+        this.queue = queue;
+        this.scheduleVisibilityCheck();
+      });
     }
   }
 
@@ -177,7 +195,7 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.currentIndex === index) {
       this.playbackService.playOrPause();
     } else {
-      this.playbackService.play(index);
+      this.playbackService.play(this.originalIndices?.[index] ?? index);
     }
   }
 
@@ -227,7 +245,7 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected removeSong(index: number): void {
-    this.playbackService.removeFromQueue(index);
+    this.playbackService.removeFromQueue(this.originalIndices?.[index] ?? index);
   }
 
   protected startDrag(index: number): void {
@@ -240,6 +258,11 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
     if (drag?.queue === this.queue && event.isPointerOverContainer &&
       event.event.type !== 'touchcancel' && event.currentIndex !== event.previousIndex) {
       const toIndex = drag.index - event.previousIndex + event.currentIndex;
+      this.originalIndices = this.queue.map((_, index) => index);
+      moveItemInArray(this.originalIndices, drag.index, toIndex);
+      this.queue = this.originalIndices.map(index => drag.queue[index]);
+      this.scheduleVisibilityCheck();
+      this.changeDetectorRef.detectChanges();
       this.playbackService.moveInQueue(drag.index, toIndex);
     }
   }
