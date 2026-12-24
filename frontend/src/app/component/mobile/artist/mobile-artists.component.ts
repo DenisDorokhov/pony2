@@ -54,7 +54,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
 
   protected readonly ArtistSortingOrder = ArtistSortingOrder;
   protected readonly LoadingState = LoadingState;
-  protected readonly rowHeight = 51;
+  protected readonly rowHeight = 64;
   protected loadingState = LoadingState.LOADING;
   protected scanStatistics: ScanStatisticsDto | null | undefined;
   protected commonOptions: ArtistFilterOption[] = [];

@@ -28,6 +28,13 @@
         <li *cdkVirtualFor="let song of songs; let i = index; trackBy: trackBySong"
             class="artist-likes-row" [class.current]="song.id === currentSongId">
           <button type="button" class="btn artist-likes-song stretched-link" (click)="playOrPause(song)">
+            <span class="track-number" [style.min-width.ch]="songs.length.toString().length">
+              @if (song.id === currentSongId) {
+                <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
+              } @else {
+                {{ i + 1 }}
+              }
+            </span>
             <pony-image-loader [url]="song.album.smallArtworkUrl" />
             <span class="track-label">
               <strong class="d-block text-truncate">{{ song.name | ponyUnknownSong }}</strong>

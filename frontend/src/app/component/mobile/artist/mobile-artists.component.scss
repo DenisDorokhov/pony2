@@ -61,9 +61,9 @@
 .artist-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 51px;
-  padding: 4.5px;
+  gap: 12px;
+  height: 64px;
+  padding: 6px;
   border-radius: 9px;
   background: transparent;
   -webkit-tap-highlight-color: transparent;
@@ -83,9 +83,9 @@
   }
 
   pony-image-loader {
-    flex: 0 0 42px;
-    width: 42px;
-    height: 42px;
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
   }
 }
 
@@ -95,11 +95,11 @@
 }
 
 .artist-name {
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .artist-details {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .playback-indicator {

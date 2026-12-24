@@ -98,6 +98,18 @@
   }
 }
 
+.track-number {
+  flex: 0 0 3ch;
+  color: var(--color-text-muted);
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+
+  .bi-volume-up-fill::before {
+    transform: translateX(0.25em);
+  }
+}
+
 .track-label {
   min-width: 0;
 }

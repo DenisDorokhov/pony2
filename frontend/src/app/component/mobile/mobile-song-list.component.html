@@ -10,15 +10,14 @@
           class="song-row" [class.current]="entry.song.id === currentSongId"
           cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
         <button type="button" class="btn song-link stretched-link" (click)="playOrPause(i)">
-          @if (showPlayedAt) {
-            <span class="played-at text-body-secondary text-truncate">
-              @if (entry.song.id === currentSongId) {
-                <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
-              } @else {
-                {{ formatPlayedAt(entry) }}
-              }
-            </span>
-          }
+          <span [class]="showPlayedAt ? 'played-at text-body-secondary text-truncate' : 'song-position'"
+                [style.min-width.ch]="showPlayedAt ? null : entries.length.toString().length">
+            @if (entry.song.id === currentSongId) {
+              <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
+            } @else {
+              {{ showPlayedAt ? formatPlayedAt(entry) : i + 1 }}
+            }
+          </span>
           <pony-image-loader [url]="entry.song.album.smallArtworkUrl" />
           <span class="song-label">
             <strong class="d-block text-truncate">{{ entry.song.name | ponyUnknownSong }}</strong>

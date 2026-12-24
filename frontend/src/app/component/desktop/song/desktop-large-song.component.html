@@ -12,13 +12,14 @@
       </button>
       <i [hidden]="isMouseOver || !isCurrentSong"
          [class.bi-volume-up-fill]="playbackState === PlaybackState.PLAYING"
-         [class.bi-volume-off-fill]="playbackState === PlaybackState.LOADING || playbackState === PlaybackState.PAUSED"
+         [class.bi-volume-off-fill]="playbackState === PlaybackState.LOADING || playbackState === PlaybackState.PAUSED || playbackState === PlaybackState.ERROR"
          class="bi playback-indicator"></i>
       {{
         (!isMouseOver || !playOrPauseRequested.observed) && (
           !isCurrentSong || (
             playbackState !== PlaybackState.LOADING &&
             playbackState !== PlaybackState.PLAYING &&
+            playbackState !== PlaybackState.ERROR &&
             playbackState !== PlaybackState.PAUSED
           )) ? (overrideIndex ?? (index + 1)) : ''
       }}

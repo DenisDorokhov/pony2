@@ -122,6 +122,12 @@
   padding: 0 0 0 4px;
   text-align: start;
   font-size: 14px;
+
+  pony-image-loader {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+  }
 }
 
 .queue-position {

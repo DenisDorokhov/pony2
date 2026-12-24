@@ -32,7 +32,7 @@
   <pony-no-content-indicator [message]="'queue.emptyQueueLabel' | translate" />
 }
 
-<div #scroller class="queue-scroll" cdkVirtualScrollingElement
+<div #scroller class="queue-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
      (scroll)="updateCurrentSongVisibility()" (wheel)="onWheel($event)">
   <cdk-virtual-scroll-viewport [itemSize]="rowHeight" [minBufferPx]="rowHeight * 8" [maxBufferPx]="rowHeight * 16"
     [style.min-height.px]="queue.length * rowHeight">
@@ -44,13 +44,14 @@
         @let name = (song.name | ponyUnknownSong);
         @let liked = isFavorite(song);
         <button type="button" class="btn queue-song stretched-link" (click)="playOrPause(i)">
-          <span class="queue-position">
+          <span class="queue-position" [style.min-width.ch]="queue.length.toString().length">
             @if (i === currentIndex) {
               <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
             } @else {
               {{ i + 1 }}
             }
           </span>
+          <pony-image-loader [url]="song.album.smallArtworkUrl" />
           <span class="queue-song-label">
             <strong class="d-block text-truncate">{{ name }}</strong>
             <span class="d-flex align-items-center gap-1 text-body-secondary queue-artist">

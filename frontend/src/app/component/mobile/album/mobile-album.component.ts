@@ -111,7 +111,7 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
       this.currentSong = song;
     });
     this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
-      this.isPlaying = event.state === PlaybackState.PLAYING || event.state === PlaybackState.LOADING;
+      this.isPlaying = event.state === PlaybackState.PLAYING;
     });
     this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(playlist => {
       this.favoriteIds = new Set(playlist?.songs.map(entry => entry.song.id));

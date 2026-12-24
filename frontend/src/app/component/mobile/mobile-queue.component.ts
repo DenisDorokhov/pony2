@@ -76,7 +76,7 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected get isPlaying(): boolean {
-    return this.state === PlaybackState.PLAYING || this.state === PlaybackState.LOADING;
+    return this.state === PlaybackState.PLAYING;
   }
 
   ngOnInit(): void {

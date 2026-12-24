@@ -4,7 +4,7 @@
   align-items: center;
   gap: 1px;
   margin: 0 8px 4px;
-  padding: 7px 8px 9px 4px;
+  padding: 5px 8px 7px 4px;
   overflow: hidden;
   border-radius: 10px;
   background: color-mix(in srgb, var(--bs-tertiary-bg) 90%, var(--mini-player-artwork-color, var(--bs-tertiary-bg)));
@@ -14,7 +14,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   min-width: 0;
   padding: 0 4px;
   border: 0;
@@ -23,18 +23,18 @@
 }
 
 .mini-artwork {
-  flex: 0 0 44px;
+  flex: 0 0 52px;
   aspect-ratio: 1;
   border-radius: var(--bs-border-radius);
 }
 
 .mini-song-info {
   min-width: 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 
   strong {
-    font-size: 14px;
+    font-size: 16px;
   }
 
   span {

@@ -8,6 +8,7 @@ import {finalize} from 'rxjs';
 import {ArtistSongs, Song} from '../../../domain/library.model';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../common/unknown-song.pipe';
+import {PlaybackState} from '../../../service/audio-player.service';
 import {LibraryService} from '../../../service/library.service';
 import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
 import {NotificationService} from '../../../service/notification.service';
@@ -45,6 +46,7 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
   protected readonly MobilePanelId = MobilePanelId;
   protected readonly rowHeight = 52;
   protected currentSongId: string | undefined;
+  protected isPlaying = false;
   protected favoritePending = false;
 
   private readonly libraryService = inject(LibraryService);
@@ -76,6 +78,9 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.playbackService.observeCurrentSong().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(song => {
       this.currentSongId = song?.id;
+    });
+    this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
+      this.isPlaying = event.state === PlaybackState.PLAYING;
     });
   }
 

@@ -70,9 +70,11 @@ export class MobileSongListComponent implements OnInit {
   private favoriteIds = new Set<string>();
 
   ngOnInit(): void {
+    this.playbackService.observeCurrentSong().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(song => {
+      this.currentSongId = song?.id;
+    });
     this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
-      this.currentSongId = event.song?.id;
-      this.isPlaying = event.state === PlaybackState.PLAYING || event.state === PlaybackState.LOADING;
+      this.isPlaying = event.state === PlaybackState.PLAYING;
     });
     this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(playlist => {
       this.favoriteIds = new Set(playlist?.songs.map(entry => entry.song.id));
