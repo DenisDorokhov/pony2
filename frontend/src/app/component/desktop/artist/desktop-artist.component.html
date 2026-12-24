@@ -11,7 +11,7 @@
         </span>
       }
     </span>
-    @if (artist | ponyArtistSubtitle; as details) {
+    @if (artist | ponyArtistSubtitle:false; as details) {
       <span class="artist-details small text-truncate" [title]="details">{{ details }}</span>
     }
   </span>

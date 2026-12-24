@@ -78,7 +78,7 @@
                     <span class="new-indicator">{{ 'shared.newLabel' | translate }}</span>
                   }
                 </div>
-                @if (artist | ponyArtistSubtitle; as details) {
+                @if (artist | ponyArtistSubtitle:false; as details) {
                   <div class="artist-details small text-body-secondary text-truncate">{{ details }}</div>
                 }
               </div>

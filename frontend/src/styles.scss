@@ -137,6 +137,11 @@ ngb-offcanvas-panel.offcanvas-bottom.h-auto {
 ngb-modal-window.modal {
   padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
 
+  .modal-header .btn-close:focus:not(:focus-visible),
+  &:has(pony-mobile-artwork) .modal-header .btn-close:focus {
+    box-shadow: none;
+  }
+
   html.android & > .modal-dialog-centered {
     // Reducing the centering area by two insets moves its midpoint up by one.
     min-height: calc(100% - 2 * (var(--bs-modal-margin) + env(safe-area-inset-top, 0px)));
@@ -144,6 +149,11 @@ ngb-modal-window.modal {
 
   &:has(pony-mobile-artwork) {
     overscroll-behavior-y: contain;
+
+    .modal-content {
+      max-width: calc(300px + 2 * (var(--bs-modal-padding) + var(--bs-modal-border-width)));
+      margin-inline: auto;
+    }
   }
 }
 

@@ -1,15 +1,17 @@
-<div class="modal-header">
-  <h4 class="modal-title">
-    <i class="bi bi-image me-2"></i>{{ 'artwork.header' | translate }}
-  </h4>
-  <button type="button" class="btn-close" [title]="'shared.closeButton' | translate" (click)="activeModal.dismiss()"></button>
-</div>
-<div class="modal-body">
-  <pony-image-loader [url]="url" [fit]="true" />
-  <div class="mt-3 text-center text-break">
-    <strong>{{ artist.name | ponyUnknownArtist }}</strong>
-    @if (album) {
-      <div class="text-body-secondary">{{ album.name | ponyUnknownAlbum }}{{ album.year ? ' (' + album.year + ')' : '' }}</div>
+<div class="modal-header align-items-start gap-3 border-0">
+  <div>
+    <h4 class="modal-title fs-5 fw-semibold">
+      {{ album ? (album.name | ponyUnknownAlbum) : (artist.name | ponyUnknownArtist) }}
+    </h4>
+    @let subtitle = album
+      ? (artist.name | ponyUnknownArtist) + (album.year ? ' · ' + album.year : '')
+      : (artist | ponyArtistSubtitle);
+    @if (subtitle) {
+      <div class="mt-1 small text-body-secondary">{{ subtitle }}</div>
     }
   </div>
+  <button type="button" class="btn-close flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="activeModal.dismiss()"></button>
+</div>
+<div class="modal-body pt-0">
+  <pony-image-loader [url]="url" [fit]="true" />
 </div>
