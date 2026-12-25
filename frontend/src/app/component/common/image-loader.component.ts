@@ -62,7 +62,7 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
       if (url) {
         if (ImageLoaderComponent.LOADED_URLS.has(url)) {
           this.animate = false;
-          this.state = ImageLoaderComponentState.LOADED;
+          this.state = ImageLoaderComponentState.LOADING;
         } else {
           this.animate = true;
           this.state = ImageLoaderComponentState.PENDING;

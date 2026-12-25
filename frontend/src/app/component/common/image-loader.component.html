@@ -10,7 +10,7 @@
     <img #image alt="" class="loaded"
       [src]="url"
       [class.fade-in]="animate && state === State.LOADED"
-      [class.animated]="!animate"
+      [class.animated]="!animate && state === State.LOADED"
       (load)="onLoaded(image)" (error)="onError()" (animationend)="onAnimationEnd()">
   }
   <div class="new" [hidden]="!showNewIndicator">{{ 'shared.newLabel' | translate }}</div>

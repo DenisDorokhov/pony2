@@ -11,7 +11,7 @@
   top: 0;
   z-index: 1;
   display: flex;
-  margin: 0 calc(-1 * var(--side-padding)) var(--content-fade-height);
+  margin: 0 calc(-1 * var(--side-padding)) 12px;
   padding: var(--mobile-top-padding) var(--side-padding) 4px;
   background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
 }

@@ -27,13 +27,13 @@
     }
     @case (LoadingState.LOADED) {
       @if (playlistSongs) {
-        <div class="playlist-heading d-flex align-items-center gap-3 mb-3">
+        <div class="playlist-heading d-flex align-items-center gap-2 mb-3">
           @if (playlistSongs.playlist.type === PlaylistType.LIKE) {
             <span class="playlist-icon favorite-icon"><i class="bi bi-star-fill"></i></span>
           } @else {
             <span class="playlist-icon"><i class="bi bi-music-note-list"></i></span>
           }
-          <div class="playlist-info">
+          <div class="playlist-info me-auto">
             <h2 class="mb-1">
               @if (playlistSongs.playlist.type === PlaylistType.LIKE) {
                 {{ 'mobile.favorites' | translate }}
@@ -50,22 +50,23 @@
               </p>
             }
           </div>
-        </div>
-
-        <div class="playlist-controls d-flex align-items-center gap-1 mb-3">
-          <button type="button" class="btn btn-light genre-button text-truncate me-auto" [class.active]="selectedGenre"
-                  (click)="mobileViewOverlayService.show(MobilePanelId.PLAYLIST_GENRES)">
-            @if (selectedGenre) {
-              {{ selectedGenre.name | ponyUnknownGenre }}
-            } @else {
-              {{ 'playlist.allGenresLabel' | translate }}
-            }
+          <button type="button" class="btn btn-light filter-button" [title]="'mobile.genres' | translate"
+                  [disabled]="!playlistSongs.songs.length" (click)="mobileViewOverlayService.show(MobilePanelId.PLAYLIST_GENRES)">
+            <i class="bi bi-sliders"></i>
           </button>
-          <button type="button" class="btn btn-light playlist-control play-button" [title]="'mobile.play' | translate"
+          <button type="button" class="btn btn-light play-button" [title]="'mobile.play' | translate"
                   [disabled]="!filteredSongs.length" (click)="playPlaylist()">
             <i class="bi bi-play-fill"></i>
           </button>
         </div>
+
+        @if (selectedGenre) {
+          <button type="button" class="btn btn-light active d-inline-flex align-items-center gap-1 mw-100 mb-3"
+                  [title]="'library.artist.resetButton' | translate" (click)="selectGenre()">
+            <span class="text-truncate">{{ selectedGenre.name | ponyUnknownGenre }}</span>
+            <i class="bi bi-x flex-shrink-0"></i>
+          </button>
+        }
 
         @if (!playlistSongs.songs.length) {
           <pony-no-content-indicator [message]="'playlist.noSongsLabel' | translate" />
@@ -86,22 +87,13 @@
     </div>
     <div class="offcanvas-body playlist-sheet">
       <div class="list-group">
-        <button type="button" class="list-group-item list-group-item-action playlist-option d-flex align-items-center gap-2 border-0 rounded-2"
-                (click)="selectGenre(); panel.close()">
-          <i class="bi bi-filter"></i>{{ 'playlist.allGenresLabel' | translate }} ({{ playlistSongs.songs.length }})
-          @if (!selectedGenre) {
-            <i class="bi bi-check-lg ms-auto"></i>
-          }
-        </button>
         @for (genre of genres; track genre.id) {
           @if (genreCounter[genre.id]) {
-            <button type="button" class="list-group-item list-group-item-action playlist-option d-flex align-items-center gap-2 border-0 rounded-2"
-                    (click)="selectGenre(genre); panel.close()">
-              <i class="bi bi-filter"></i>
-              <span class="text-truncate">{{ genre.name | ponyUnknownGenre }} ({{ genreCounter[genre.id] }})</span>
-              @if (selectedGenre?.id === genre.id) {
-                <i class="bi bi-check-lg ms-auto"></i>
-              }
+            <button type="button"
+                    class="list-group-item list-group-item-action playlist-option border-0 rounded-2 d-flex align-items-center gap-2 px-2"
+                    [class.selected]="selectedGenre?.id === genre.id" (click)="selectGenre(genre); panel.close()">
+              <span class="text-break">{{ genre.name | ponyUnknownGenre }}</span>
+              <small class="ms-auto text-body-secondary">{{ genreCounter[genre.id] }}</small>
             </button>
           }
         }

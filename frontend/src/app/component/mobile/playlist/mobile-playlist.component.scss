@@ -20,7 +20,7 @@ pony-mobile-song-list {
   position: sticky;
   top: 0;
   z-index: 1;
-  margin: 0 calc(-1 * var(--side-padding)) var(--content-fade-height);
+  margin: 0 calc(-1 * var(--side-padding)) 12px;
   padding: var(--mobile-top-padding) var(--side-padding) 4px;
   background: linear-gradient(to bottom, var(--bs-body-bg), transparent);
 }
@@ -63,22 +63,23 @@ pony-mobile-song-list {
   vertical-align: baseline;
 }
 
-.genre-button {
-  min-width: 0;
-  min-height: 44px;
-}
-
-.playlist-control {
-  display: grid;
-  place-items: center;
+.filter-button {
   flex: 0 0 44px;
   height: 44px;
   padding: 0;
-  font-size: 18px;
+
+  .bi {
+    font-size: 20px;
+  }
 }
 
 .play-button {
-  flex-basis: 50px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 50px;
+  height: 44px;
+  padding: 0;
+  font-size: 18px;
 }
 
 .playlist-sheet {
@@ -89,4 +90,8 @@ pony-mobile-song-list {
 
 .playlist-option {
   min-height: 44px;
+
+  &.selected {
+    --bs-list-group-bg: var(--bs-secondary-bg);
+  }
 }
