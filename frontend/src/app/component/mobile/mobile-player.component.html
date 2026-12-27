@@ -223,8 +223,6 @@
     <span class="spinner-border text-body-secondary">
       <span class="visually-hidden">{{ 'shared.loadingIndicatorLabel' | translate }}</span>
     </span>
-  } @else if (isError) {
-    <i class="bi bi-arrow-clockwise"></i>
   } @else {
     <i class="bi" [class.bi-pause-fill]="isPlaying" [class.bi-play-fill]="!isPlaying"></i>
   }

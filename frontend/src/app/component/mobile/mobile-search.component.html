@@ -35,17 +35,21 @@
           <h2 class="h5 mb-2">{{ 'fastSearch.foundArtistsHeader' | translate }}</h2>
           <div class="list-group">
             @for (artist of searchResult.artists; track artist.id) {
-              <a class="search-row list-group-item list-group-item-action border-0"
-                 [routerLink]="['/library/m/artist', artist.id]" [info]="artist">
-                <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
-                                   [rounded]="!!artist.discoveryData?.avatarExternalImageUrl" />
-                <span class="search-label">
-                  <strong class="d-block text-truncate">{{ artist.name | ponyUnknownArtist }}</strong>
-                  @if (artist | ponyArtistSubtitle; as details) {
-                    <span class="search-details d-block text-truncate text-body-secondary">{{ details }}</span>
-                  }
-                </span>
-              </a>
+              <div class="d-flex align-items-center">
+                <a class="search-row list-group-item list-group-item-action border-0"
+                   [routerLink]="['/library/m/artist', artist.id]" [info]="artist">
+                  <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
+                                     [rounded]="!!artist.discoveryData?.avatarExternalImageUrl" />
+                  <span class="search-label">
+                    <strong class="d-block text-truncate">{{ artist.name | ponyUnknownArtist }}</strong>
+                    @if (artist | ponyArtistSubtitle; as details) {
+                      <span class="search-details d-block text-truncate text-body-secondary">{{ details }}</span>
+                    }
+                  </span>
+                </a>
+                <pony-mobile-menu-button [title]="'mobile.artistActions' | translate"
+                                         (menuRequested)="showActions(artist)" />
+              </div>
             }
           </div>
         </section>
@@ -55,22 +59,26 @@
           <h2 class="h5 mb-2">{{ 'fastSearch.foundSongsHeader' | translate }}</h2>
           <div class="list-group">
             @for (song of searchResult.songs; track song.id) {
-              <a class="search-row list-group-item list-group-item-action border-0"
-                 [routerLink]="['/library/m/album', song.album.id]" [info]="song">
-                <pony-image-loader [url]="song.album.smallArtworkUrl" />
-                <span class="search-label">
-                  <strong class="d-block text-truncate">{{ song.name | ponyUnknownSong }}</strong>
-                  <span class="search-details d-block text-truncate text-body-secondary">
-                    {{ song.album.artist.name | ponyUnknownArtist }} · {{ song.album.name | ponyUnknownAlbum }}
+              <div class="d-flex align-items-center">
+                <a class="search-row list-group-item list-group-item-action border-0"
+                   [routerLink]="['/library/m/album', song.album.id]" [info]="song" [state]="{playSong: true}">
+                  <pony-image-loader [url]="song.album.smallArtworkUrl" />
+                  <span class="search-label">
+                    <strong class="d-block text-truncate">{{ song.name | ponyUnknownSong }}</strong>
+                    <span class="search-details d-flex align-items-center gap-1 text-body-secondary">
+                      <span class="text-truncate">{{ song.album.artist.name | ponyUnknownArtist }} · {{ song.album.name | ponyUnknownAlbum }}</span>
+                      @if (isTopTrack(song)) {
+                        <i class="bi bi-fire top-track-icon"></i>
+                      }
+                    </span>
                   </span>
-                </span>
-                @if (likedSongIds.has(song.id)) {
-                  <i class="bi bi-star-fill favorite-icon"></i>
-                }
-                @if (isTopTrack(song)) {
-                  <i class="bi bi-fire top-track-icon"></i>
-                }
-              </a>
+                  @if (likedSongIds.has(song.id)) {
+                    <i class="bi bi-star-fill favorite-icon"></i>
+                  }
+                </a>
+                <pony-mobile-menu-button [title]="'mobile.songActions' | translate:{name: (song.name | ponyUnknownSong)}"
+                                         (menuRequested)="showActions(song)" />
+              </div>
             }
           </div>
         </section>
@@ -80,16 +88,20 @@
           <h2 class="h5 mb-2">{{ 'fastSearch.foundAlbumsHeader' | translate }}</h2>
           <div class="list-group">
             @for (album of searchResult.albums; track album.id) {
-              <a class="search-row list-group-item list-group-item-action border-0"
-                 [routerLink]="['/library/m/album', album.id]" [info]="album">
-                <pony-image-loader [url]="album.smallArtworkUrl" />
-                <span class="search-label">
-                  <strong class="d-block text-truncate">{{ album.name | ponyUnknownAlbum }}</strong>
-                  <span class="search-details d-block text-truncate text-body-secondary">
-                    {{ album.artist.name | ponyUnknownArtist }}{{ album.year ? ' · ' + album.year : '' }}
+              <div class="d-flex align-items-center">
+                <a class="search-row list-group-item list-group-item-action border-0"
+                   [routerLink]="['/library/m/album', album.id]" [info]="album">
+                  <pony-image-loader [url]="album.smallArtworkUrl" />
+                  <span class="search-label">
+                    <strong class="d-block text-truncate">{{ album.name | ponyUnknownAlbum }}</strong>
+                    <span class="search-details d-block text-truncate text-body-secondary">
+                      {{ album.artist.name | ponyUnknownArtist }}{{ album.year ? ' · ' + album.year : '' }}
+                    </span>
                   </span>
-                </span>
-              </a>
+                </a>
+                <pony-mobile-menu-button [title]="'mobile.albumActions' | translate:{name: (album.name | ponyUnknownAlbum)}"
+                                         (menuRequested)="showActions(album)" />
+              </div>
             }
           </div>
         </section>
@@ -97,3 +109,91 @@
     }
   </div>
 </div>
+
+@if (active && mobileViewOverlayService.has(MobilePanelId.SEARCH_ACTIONS) && actionItem; as item) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.SEARCH_ACTIONS" let-panel>
+    <div class="offcanvas-header gap-2">
+      @if (item instanceof Artist) {
+        <pony-image-loader class="sheet-artwork" [url]="item.discoveryData?.avatarExternalImageUrl || item.smallArtworkUrl"
+                           [rounded]="!!item.discoveryData?.avatarExternalImageUrl" />
+        <h2 class="offcanvas-title h5 text-truncate">{{ item.name | ponyUnknownArtist }}</h2>
+      } @else if (item instanceof Song) {
+        <pony-image-loader class="sheet-artwork" [url]="item.album.smallArtworkUrl" />
+        <h2 class="offcanvas-title h5 text-truncate">{{ item.name | ponyUnknownSong }}</h2>
+      } @else {
+        <pony-image-loader class="sheet-artwork" [url]="item.smallArtworkUrl" />
+        <h2 class="offcanvas-title h5 text-truncate">{{ item.name | ponyUnknownAlbum }}</h2>
+      }
+      <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
+              (click)="panel.dismiss()"></button>
+    </div>
+    <div class="offcanvas-body actions-sheet">
+      <div class="list-group">
+        @if (item instanceof Song) {
+          @let liked = likedSongIds.has(item.id);
+          <button type="button" class="list-group-item list-group-item-action border-0 rounded-2"
+                  [disabled]="pendingFavorites.has(item.id)" (click)="panel.close(); toggleFavorite(item)">
+            <i class="bi me-2" [class.bi-star]="!liked" [class.bi-star-fill]="liked" [class.favorite-icon]="liked"></i>
+            {{ (liked ? 'library.song.likedSongButtonTooltip' : 'library.song.notLikedSongButtonTooltip') | translate }}
+          </button>
+        } @else {
+          <button type="button" class="list-group-item list-group-item-action border-0 rounded-2" (click)="panel.close(); play(item)">
+            <i class="bi bi-play-fill me-2"></i>{{ 'mobile.play' | translate }}
+          </button>
+        }
+        @if (item instanceof Artist) {
+          <button type="button" class="list-group-item list-group-item-action border-0 rounded-2"
+                  (click)="panel.close(); startArtistRadio(item)">
+            <i class="bi bi-broadcast me-2"></i>{{ 'library.artist.radio' | translate }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action border-0 rounded-2"
+                  (click)="panel.close(); startArtistShuffle(item)">
+            <i class="bi bi-shuffle me-2"></i>{{ 'library.artist.shuffle' | translate }}
+          </button>
+        } @else {
+          @let artist = item instanceof Song ? item.album.artist : item.artist;
+          @let labelPrefix = item instanceof Song ? 'library.song.' : 'library.album.';
+          <button type="button" class="list-group-item list-group-item-action border-0 rounded-2"
+                  (click)="panel.close(); playNext(item)">
+            <i class="bi bi-play-circle-fill me-2"></i>{{ (labelPrefix + 'playNext') | translate }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action border-0 rounded-2"
+                  (click)="panel.close(); addToQueue(item)">
+            <i class="bi bi-plus-circle me-2"></i>{{ (labelPrefix + 'addToQueue') | translate }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action border-0 rounded-2"
+                  (click)="panel.close(); switchQueue(item)">
+            <i class="bi bi-sign-merge-right me-2"></i>{{ (labelPrefix + 'switchQueue') | translate }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action border-0 rounded-2"
+                  (click)="panel.close(); createQueue(item)">
+            <i class="bi bi-plus me-2"></i>{{ (labelPrefix + 'createQueue') | translate }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action border-0 rounded-2" (click)="addToPlaylist(item)">
+            <i class="bi bi-music-note-list me-2"></i>{{ (labelPrefix + 'selectOrCreatePlaylist') | translate }}
+          </button>
+          @if (item instanceof Song) {
+            <a class="list-group-item list-group-item-action border-0 rounded-2" [href]="'/library/m/album/' + item.album.id"
+               (click)="mobileViewOverlayService.followLink($event, ['/library/m/album', item.album.id], {initialData: item})">
+              <i class="bi bi-chevron-right me-2"></i>{{ 'largeSong.goToSongButton' | translate }}
+            </a>
+          }
+          <a class="list-group-item list-group-item-action border-0 rounded-2" [href]="'/library/m/artist/' + artist.id"
+             (click)="mobileViewOverlayService.followLink($event, ['/library/m/artist', artist.id], {initialData: artist})">
+            <i class="bi bi-person me-2"></i>{{ 'mobile.goToArtist' | translate }}
+          </a>
+          <button type="button" class="list-group-item list-group-item-action border-0 rounded-2"
+                  (click)="panel.close(); download(item)">
+            <i class="bi bi-download me-2"></i>{{ (labelPrefix + 'download') | translate }}
+          </button>
+        }
+      </div>
+    </div>
+  </ng-template>
+}
+
+@if (active && mobileViewOverlayService.has(MobilePanelId.SEARCH_PLAYLIST) && playlistSongs.length) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.SEARCH_PLAYLIST">
+    <pony-mobile-playlist-add-song [songs]="playlistSongs" />
+  </ng-template>
+}

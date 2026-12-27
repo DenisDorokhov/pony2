@@ -8,6 +8,7 @@ import {AlbumSortingOrder, LibraryService} from '../../../service/library.servic
 import {PlaybackMode, PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
 import {MobileAlbumComponent} from '../album/mobile-album.component';
+import {readMobileNavigationState} from '../mobile-navigation.model';
 import {MobileArtistComponent} from './mobile-artist.component';
 
 @Component({
@@ -36,7 +37,7 @@ export class MobileArtistRouteComponent implements OnInit {
   private readonly playbackService = inject(PlaybackService);
   private readonly playlistService = inject(PlaylistService);
   private readonly destroyRef = inject(DestroyRef);
-  private requestedSongId: string | undefined;
+  private requestedSong: {id: string; play: boolean} | undefined;
   private likePlaylist: PlaylistSongs | undefined;
 
   ngOnInit(): void {
@@ -56,9 +57,9 @@ export class MobileArtistRouteComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(event => {
       const initialData = this.router.currentNavigation()?.extras.info;
-      if (initialData instanceof Song && initialData.album.id === this.albumId) {
+      if (event.id !== this.navigationId && initialData instanceof Song && initialData.album.id === this.albumId) {
         this.navigationId = event.id;
-        this.requestedSongId = initialData.id;
+        this.requestedSong = {id: initialData.id, play: false};
         this.updateScrollSong();
       }
     });
@@ -80,6 +81,7 @@ export class MobileArtistRouteComponent implements OnInit {
         this.updateScrollSong();
       }
       this.loadingState = LoadingState.LOADED;
+      this.playRequestedSong();
     });
   }
 
@@ -95,12 +97,16 @@ export class MobileArtistRouteComponent implements OnInit {
       const album = initialData instanceof Album ? initialData : song?.album;
       this.initialArtist = artistId ? (artist?.id === artistId ? artist : this.libraryService.findCachedArtist(artistId)) : undefined;
       this.initialAlbum = album?.id === albumId ? album : undefined;
-      this.requestedSongId = song?.id;
+      this.requestedSong = song ? {
+        id: song.id,
+        play: readMobileNavigationState(navigation?.extras.state).playSong === true,
+      } : undefined;
       this.navigationId = navigation?.id ?? 0;
       this.albumId = albumId;
       this.updateAlbumSongs();
       if (this.albumSongs || (artistId && this.artistSongs?.artist.id === artistId)) {
         this.updateScrollSong();
+        this.playRequestedSong();
         return EMPTY;
       }
       this.loadingState = LoadingState.LOADING;
@@ -113,9 +119,19 @@ export class MobileArtistRouteComponent implements OnInit {
     const request = albumId ? this.libraryService.getArtistSongsByAlbumId(albumId) :
       this.libraryService.getArtistSongs(artistId!);
     return request.pipe(catchError(() => {
+      if (this.requestedSong) {
+        this.requestedSong.play = false;
+      }
       this.loadingState = this.artistSongs ? LoadingState.LOADED : LoadingState.ERROR;
       return EMPTY;
     }));
+  }
+
+  private playRequestedSong(): void {
+    if (this.requestedSong?.play) {
+      this.requestedSong.play = false;
+      this.playArtist(this.requestedSong.id);
+    }
   }
 
   private updateAlbumSongs(): void {
@@ -146,7 +162,7 @@ export class MobileArtistRouteComponent implements OnInit {
   private updateScrollSong(): void {
     const songs = this.albumSongs?.songs;
     const currentSongId = this.playbackService.currentSong?.id;
-    this.scrollSongId = songs?.find(song => song.id === this.requestedSongId)?.id ??
+    this.scrollSongId = songs?.find(song => song.id === this.requestedSong?.id)?.id ??
       songs?.find(song => song.id === currentSongId)?.id ?? null;
   }
 
@@ -154,12 +170,15 @@ export class MobileArtistRouteComponent implements OnInit {
     this.libraryService.updateAlbumSortingOrder(sort);
   }
 
-  protected playArtist(song?: Song): void {
+  protected playArtist(songId?: string): void {
     const songs = this.collectArtistSongs();
     if (songs.length) {
-      const songId = song?.id ?? this.artistSongs?.artist.discoveryData?.topSongIds
+      const startSongId = songId ?? this.artistSongs?.artist.discoveryData?.topSongIds
         .find(id => songs.some(candidate => candidate.id === id));
-      const index = songs.findIndex(candidate => candidate.id === songId);
+      const index = songs.findIndex(candidate => candidate.id === startSongId);
+      if (songId !== undefined && (index < 0 || songs[index].album.id !== this.albumId)) {
+        return;
+      }
       this.playbackService.switchQueue(songs, Math.max(0, index));
     }
   }

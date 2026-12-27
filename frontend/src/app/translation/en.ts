@@ -78,6 +78,7 @@ export default {
     artistActions: 'Artist actions',
     albumActions: 'Actions for {name}',
     songActions: 'Actions for {name}',
+    goToArtist: 'Go to artist',
     albumSongCount: '{songCount, plural, one {# song} other {# songs}}',
     noAlbums: 'No albums yet.',
     noSongs: 'No songs yet.',

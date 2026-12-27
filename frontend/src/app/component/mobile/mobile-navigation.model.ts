@@ -31,6 +31,7 @@ export interface MobileNavigationState {
   navigationId?: number;
   mobileHistoryPosition?: number;
   mobileTabNavigation?: boolean;
+  playSong?: boolean;
   mobileTransitionBack?: boolean;
   mobileOverlayNavigation?: boolean;
   mobileOverlayDepth?: number;
@@ -49,6 +50,7 @@ export function readMobileNavigationState(value: unknown): MobileNavigationState
     navigationId: readInteger(state.navigationId),
     mobileHistoryPosition: readInteger(state.mobileHistoryPosition),
     mobileTabNavigation: state.mobileTabNavigation === true,
+    playSong: state.playSong === true,
     mobileTransitionBack: state.mobileTransitionBack === true,
     mobileOverlayNavigation: state.mobileOverlayNavigation === true,
     mobileOverlayDepth: readInteger(state.mobileOverlayDepth),
@@ -103,6 +105,8 @@ export enum MobilePanelId {
   QUEUE_MODES = 'queue-modes',
   QUEUE_SONG_ACTIONS = 'queue-song-actions',
   QUEUE_SONG_PLAYLIST = 'queue-song-playlist',
+  SEARCH_ACTIONS = 'search-actions',
+  SEARCH_PLAYLIST = 'search-playlist',
   TOP_TRACK_ACTIONS = 'top-track-actions',
   TOP_TRACK_PLAYLIST = 'top-track-playlist',
   TOP_TRACKS = 'top-tracks',
