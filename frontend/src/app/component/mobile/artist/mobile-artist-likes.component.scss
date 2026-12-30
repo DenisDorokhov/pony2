@@ -105,6 +105,10 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 
+  .artist-likes-row:not(.current) & {
+    text-box: trim-both cap alphabetic;
+  }
+
   .bi-volume-up-fill::before {
     transform: translateX(0.25em);
   }

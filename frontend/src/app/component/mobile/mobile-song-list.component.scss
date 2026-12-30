@@ -82,6 +82,10 @@
   color: var(--color-text-muted);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+
+  .song-row:not(.current) & {
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 .played-at {
