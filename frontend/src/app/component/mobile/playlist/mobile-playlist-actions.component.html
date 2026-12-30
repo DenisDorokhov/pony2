@@ -1,0 +1,51 @@
+@if (mobileViewOverlayService.has(MobilePanelId.PLAYLIST_ACTIONS)) {
+  <ng-template [ponyMobilePanel]="MobilePanelId.PLAYLIST_ACTIONS" let-panel>
+    <div class="offcanvas-header gap-2">
+      <h2 class="offcanvas-title h5 text-truncate">
+        {{ playlist().type === PlaylistType.LIKE ? ('mobile.favorites' | translate) : playlist().name }}
+      </h2>
+      <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
+              (click)="panel.dismiss()"></button>
+    </div>
+    <div class="offcanvas-body playlist-sheet">
+      <div class="list-group">
+        @let playbackDisabled = saving() || !songs().length;
+        <button type="button" class="list-group-item list-group-item-action playlist-option border-0 rounded-2"
+                [disabled]="playbackDisabled" (click)="panel.close(); shuffle()">
+          <i class="bi bi-shuffle me-2"></i>{{ 'library.artist.shuffle' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action playlist-option border-0 rounded-2"
+                [disabled]="playbackDisabled" (click)="panel.close(); playNext()">
+          <i class="bi bi-play-circle-fill me-2"></i>{{ 'library.album.playNext' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action playlist-option border-0 rounded-2"
+                [disabled]="playbackDisabled" (click)="panel.close(); addToQueue()">
+          <i class="bi bi-plus-circle me-2"></i>{{ 'library.album.addToQueue' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action playlist-option border-0 rounded-2"
+                [disabled]="playbackDisabled" (click)="panel.close(); switchQueue()">
+          <i class="bi bi-sign-merge-right me-2"></i>{{ 'library.album.switchQueue' | translate }}
+        </button>
+        <button type="button" class="list-group-item list-group-item-action playlist-option border-0 rounded-2"
+                [disabled]="playbackDisabled" (click)="panel.close(); createQueue()">
+          <i class="bi bi-plus me-2"></i>{{ 'library.album.createQueue' | translate }}
+        </button>
+        @if (playlist().type === PlaylistType.NORMAL) {
+          <button type="button" class="list-group-item list-group-item-action playlist-option border-0 rounded-2"
+                  [disabled]="saving()" (click)="mobileViewOverlayService.replace(MobilePanelId.EDIT_PLAYLIST)">
+            <i class="bi bi-pencil me-2"></i>{{ 'mobile.editPlaylist' | translate }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action playlist-option text-danger border-0 rounded-2"
+                  [disabled]="saving()" (click)="deletePlaylist($event)">
+            <i class="bi bi-trash me-2"></i>{{ 'playlist.deleteButton' | translate }}
+          </button>
+        }
+      </div>
+      @if (saving() || loadingState === LoadingState.LOADING) {
+        <pony-loading-indicator />
+      } @else if (saveFailed() || loadingState === LoadingState.ERROR) {
+        <pony-error-indicator />
+      }
+    </div>
+  </ng-template>
+}

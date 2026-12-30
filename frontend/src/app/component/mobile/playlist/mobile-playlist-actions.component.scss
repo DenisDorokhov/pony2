@@ -1,0 +1,9 @@
+.playlist-sheet {
+  padding-top: 0;
+  padding-bottom: max(var(--bs-offcanvas-padding-y), env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+
+.playlist-option {
+  min-height: 44px;
+}
