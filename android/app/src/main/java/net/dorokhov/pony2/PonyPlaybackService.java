@@ -61,6 +61,9 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     private enum PlaybackMode { NORMAL, REPEAT_ALL, REPEAT_ONE, SHUFFLE, RADIO }
     private enum PlaybackState { STOPPED, LOADING, ERROR, PLAYING, PAUSED, ENDED }
 
+    record QueueTransfer(String id, int total, List<PlaybackSong> songs, Consumer<JSObject> sender) {
+    }
+
     private static @Nullable PonyPlaybackService connected;
     private ExoPlayer player;
     private SessionPlayer sessionPlayer;
@@ -224,10 +227,25 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     }
 
     private void publishState() {
+        publishState(null);
+    }
+
+    private void publishState(@Nullable QueueTransfer prepared) {
         sessionPlayer.refresh();
         if (!listeners.isEmpty()) {
-            JSObject state = snapshot(queueChanged);
-            listeners.forEach(listener -> listener.accept(state));
+            if (prepared != null && queue == prepared.songs() &&
+                    listeners.size() == 1 && listeners.contains(prepared.sender())) {
+                // Only the sender knows these details, and only if Shuffle or Radio did not rebuild the queue.
+                JSONArray ids = new JSONArray();
+                for (PlaybackSong song : queue) {
+                    ids.put(song.occurrenceId());
+                }
+                prepared.sender().accept(snapshot(false).put("acceptedQueue", new JSObject()
+                        .put("id", prepared.id()).put("occurrenceIds", ids)));
+            } else {
+                JSObject state = snapshot(queueChanged);
+                listeners.forEach(listener -> listener.accept(state));
+            }
         }
         queueChanged = false;
         scheduleProgress();
@@ -292,7 +310,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         scheduleProgress();
     }
 
-    void command(JSONArray commands) throws JSONException {
+    void command(JSONArray commands, @Nullable QueueTransfer prepared) throws JSONException {
         if (session == null || taskRemoved || !restoreCallbacks.isEmpty()) {
             throw new IllegalStateException("Playback is unavailable");
         }
@@ -300,7 +318,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         applyingBatch = commands.length() > 1;
         try {
             for (int i = 0; i < commands.length(); i++) {
-                executeCommand(commands.getJSONObject(i));
+                executeCommand(commands.getJSONObject(i), prepared);
             }
         } finally {
             // If a later edit targets a removed occurrence, still report earlier successful edits.
@@ -315,14 +333,14 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
             if (save) {
                 storeState();
             }
-            publishState();
+            publishState(prepared);
         }
     }
 
-    private void executeCommand(JSONObject args) throws JSONException {
+    private void executeCommand(JSONObject args, @Nullable QueueTransfer prepared) throws JSONException {
         String action = args.getString("action");
         switch (action) {
-            case "switchQueue" -> switchQueue(PlaybackSong.parse(args.getJSONArray("songs")),
+            case "switchQueue" -> switchQueue(prepared != null ? prepared.songs() : PlaybackSong.parse(args.getJSONArray("songs")),
                     args.getInt("index"), args.optBoolean("play", true));
             case "createListQueue" -> createListQueue(PlaybackSong.parse(args.getJSONArray("songs")));
             case "switchListQueueTail" -> switchListQueueTail(PlaybackSong.parse(args.getJSONArray("songs")),

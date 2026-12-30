@@ -211,6 +211,7 @@
 
 .track-number {
   flex: 0 0 3ch;
+  overflow-anchor: none;
   text-align: center;
   font-size: 13px;
   font-variant-numeric: tabular-nums;

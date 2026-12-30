@@ -11,6 +11,17 @@ import {AuthenticationService} from '../authentication.service';
 import {PlaybackMode, PlaybackService} from '../playback.service';
 import {NativePlaybackCommand, NativePlaybackState, playbackSong, ponyPlayback} from './plugin/pony-playback.plugin';
 
+interface QueueSelection {
+  action: 'switchQueue';
+  queue: Song[];
+  index: number;
+  play: boolean;
+}
+
+type PendingCommand = Exclude<NativePlaybackCommand, {action: 'switchQueue'}> | QueueSelection;
+
+const QUEUE_CHUNK_SIZE = 64;
+
 interface PlaybackSnapshot {
   queue: Song[];
   occurrenceIds: string[];
@@ -46,7 +57,9 @@ export class NativePlaybackService implements PlaybackService, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly snapshot = new BehaviorSubject<PlaybackSnapshot>(emptySnapshot());
-  private readonly pendingCommands: NativePlaybackCommand[] = [];
+  private readonly pendingCommands: PendingCommand[] = [];
+  private sending: Promise<void> | undefined;
+  private transfer: {id: string; queue: Song[]} | undefined;
   private listener: Promise<PluginListenerHandle> | undefined;
   private attachment: Promise<void> | undefined;
 
@@ -110,6 +123,8 @@ export class NativePlaybackService implements PlaybackService, OnDestroy {
 
   private detach(): void {
     this.pendingCommands.length = 0;
+    this.transfer = undefined;
+    this.sending = undefined;
     this.listener?.then(handle => handle.remove()).catch(error => console.warn('Could not remove playback listener.', error));
     this.listener = undefined;
     this.attachment = undefined;
@@ -144,7 +159,14 @@ export class NativePlaybackService implements PlaybackService, OnDestroy {
 
   private applyState(state: NativePlaybackState): void {
     let {queue, occurrenceIds} = this.snapshot.value;
-    if (state.queue) {
+    if (state.acceptedQueue) {
+      if (state.acceptedQueue.id !== this.transfer?.id || state.acceptedQueue.occurrenceIds.length !== this.transfer.queue.length) {
+        void ponyPlayback.attach().catch(error => console.warn('Could not refresh the playback queue.', error));
+        return;
+      }
+      queue = this.transfer.queue;
+      occurrenceIds = state.acceptedQueue.occurrenceIds;
+    } else if (state.queue) {
       const songs = new Map(occurrenceIds.map((id, index) => [id, queue[index]]));
       occurrenceIds = state.queue.map(entry => entry.occurrenceId);
       queue = state.queue.map(({occurrenceId, details}) => songs.get(occurrenceId) ??
@@ -157,7 +179,7 @@ export class NativePlaybackService implements PlaybackService, OnDestroy {
     });
   }
 
-  private command(command: NativePlaybackCommand): void {
+  private command(command: PendingCommand): void {
     this.pendingCommands.push(command);
     if (this.pendingCommands.length === 1) {
       // Artist Shuffle and Radio set Normal, replace the queue and set the target mode synchronously.
@@ -171,8 +193,65 @@ export class NativePlaybackService implements PlaybackService, OnDestroy {
       return;
     }
     const attachment = this.attach();
-    attachment.then(() => this.attachment === attachment ? ponyPlayback.command({commands}) : undefined)
-      .catch(error => console.warn('Android playback command failed.', error));
+    // Keep later commands behind all chunks of a queue replacement.
+    this.sending = this.ngZone.runOutsideAngular(() => (this.sending ?? attachment)
+      .then(() => this.attachment === attachment ? this.sendBatch(commands, attachment) : undefined)
+      .catch(error => console.warn('Android playback command failed.', error)));
+  }
+
+  private sendBatch(commands: PendingCommand[], attachment: Promise<void>): Promise<void> {
+    if (commands.length === 1 && commands[0].action === 'switchQueue') {
+      // Check the confirmed order after earlier edits and rapid taps have reached the player.
+      if (this.canPlayFromQueue(commands[0])) {
+        return ponyPlayback.command({commands: [{
+          action: 'play', occurrenceId: this.snapshot.value.occurrenceIds[commands[0].index],
+        }]});
+      }
+      if (commands[0].queue.length > QUEUE_CHUNK_SIZE) {
+        return this.sendQueue(commands[0], attachment);
+      }
+    }
+    return ponyPlayback.command({commands: commands.map(command => {
+      if (command.action !== 'switchQueue') {
+        return command;
+      }
+      const {queue, ...selection} = command;
+      return {...selection, songs: queue.map(playbackSong)};
+    })});
+  }
+
+  private canPlayFromQueue({play, queue, index}: QueueSelection): boolean {
+    return play && !!queue[index] && this.mode !== PlaybackMode.SHUFFLE && this.mode !== PlaybackMode.RADIO &&
+      queue.length === this.snapshot.value.queue.length &&
+      queue.every((song, i) => this.matchesQueueSong(song, this.snapshot.value.queue[i]));
+  }
+
+  private matchesQueueSong(song: Song, queued: Song): boolean {
+    return song === queued || (
+      song.id === queued.id && song.updateDate?.getTime() === queued.updateDate?.getTime() &&
+      song.name === queued.name && song.artistName === queued.artistName && song.genreId === queued.genreId &&
+      song.album.id === queued.album.id && song.album.updateDate?.getTime() === queued.album.updateDate?.getTime() &&
+      song.album.artworkId === queued.album.artworkId &&
+      song.album.artist.id === queued.album.artist.id &&
+      song.album.artist.updateDate?.getTime() === queued.album.artist.updateDate?.getTime()
+    );
+  }
+
+  private async sendQueue({queue, index, play}: QueueSelection, attachment: Promise<void>): Promise<void> {
+    const id = crypto.randomUUID();
+    this.transfer = {id, queue};
+    try {
+      for (let offset = 0; offset < queue.length && this.attachment === attachment; offset += QUEUE_CHUNK_SIZE) {
+        await ponyPlayback.command({commands: [{
+          action: 'switchQueue', index, play, transfer: {id, offset, total: queue.length},
+          songs: queue.slice(offset, offset + QUEUE_CHUNK_SIZE).map(playbackSong),
+        }]});
+      }
+    } finally {
+      if (this.transfer?.id === id) {
+        this.transfer = undefined;
+      }
+    }
   }
 
   get lastPlaybackEvent(): PlaybackEvent {
@@ -217,7 +296,7 @@ export class NativePlaybackService implements PlaybackService, OnDestroy {
   }
 
   switchQueue(queue: Song[], switchToIndex: number, play = true): void {
-    this.command({action: 'switchQueue', songs: queue.map(playbackSong), index: switchToIndex, play});
+    this.command({action: 'switchQueue', queue: queue.slice(), index: switchToIndex, play});
   }
 
   removeFromQueue(index: number): Song {

@@ -17,7 +17,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.common.util.concurrent.ListenableFuture;
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
@@ -35,6 +37,7 @@ public class NativePlaybackPlugin extends Plugin {
     private @Nullable Credentials configured;
     private @Nullable Credentials credentials;
     private boolean destroyed;
+    private @Nullable PonyPlaybackService.QueueTransfer transfer;
 
     @Override
     public void load() {
@@ -55,6 +58,7 @@ public class NativePlaybackPlugin extends Plugin {
 
     @PluginMethod
     public void configure(PluginCall call) {
+        transfer = null;
         getActivity().runOnUiThread(() -> {
             Credentials next = new Credentials(call.getString("origin", ""), call.getString("userId", ""),
                     call.getString("accessToken", ""));
@@ -135,6 +139,7 @@ public class NativePlaybackPlugin extends Plugin {
 
     @PluginMethod
     public void clearSession(PluginCall call) {
+        transfer = null;
         getActivity().runOnUiThread(() -> {
             credentials = null;
             PonyPlaybackService service = PonyPlaybackService.connected();
@@ -169,23 +174,67 @@ public class NativePlaybackPlugin extends Plugin {
 
     @PluginMethod
     public void command(PluginCall call) {
+        JSONArray commands;
+        PonyPlaybackService.QueueTransfer prepared;
+        try {
+            commands = call.getData().getJSONArray("commands");
+            if (commands.length() == 1 && commands.getJSONObject(0).has("transfer")) {
+                prepared = appendChunk(commands.getJSONObject(0));
+                if (prepared == null) {
+                    call.resolve();
+                    return;
+                }
+            } else {
+                prepared = null;
+            }
+        } catch (JSONException | IllegalArgumentException exception) {
+            transfer = null;
+            call.reject("Invalid playback command.");
+            return;
+        }
         getActivity().runOnUiThread(() -> withService(call, service -> {
             if (service == attachedService) {
-                execute(call, service);
+                execute(call, service, commands, prepared);
             } else {
-                attach(call, service, () -> execute(call, service));
+                attach(call, service, () -> execute(call, service, commands, prepared));
             }
         }));
     }
 
-    private void execute(PluginCall call, PonyPlaybackService service) {
+    /**
+     * Assemble on Capacitor's serial plugin thread. The player sees only the complete replacement.
+     */
+    private @Nullable PonyPlaybackService.QueueTransfer appendChunk(JSONObject command) throws JSONException {
+        JSONObject chunk = command.getJSONObject("transfer");
+        JSONArray songs = command.getJSONArray("songs");
+        String id = chunk.getString("id");
+        int offset = chunk.getInt("offset");
+        int total = chunk.getInt("total");
+        if (offset == 0) {
+            transfer = new PonyPlaybackService.QueueTransfer(id, total, new ArrayList<>(), listener);
+        }
+        if (!"switchQueue".equals(command.getString("action")) || transfer == null ||
+                !transfer.id().equals(id) || transfer.total() != total || transfer.songs().size() != offset ||
+                songs.length() == 0 || songs.length() > total - offset) {
+            throw new IllegalArgumentException("Invalid queue chunk");
+        }
+        transfer.songs().addAll(PlaybackSong.parse(songs));
+        if (transfer.songs().size() < total) {
+            return null;
+        }
+        PonyPlaybackService.QueueTransfer complete = transfer;
+        transfer = null;
+        return complete;
+    }
+
+    private void execute(PluginCall call, PonyPlaybackService service, JSONArray commands,
+                         @Nullable PonyPlaybackService.QueueTransfer prepared) {
         if (!getActivity().getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
             call.reject("Open Pony before controlling playback.");
             return;
         }
         try {
-            JSONArray commands = call.getData().getJSONArray("commands");
-            service.command(commands);
+            service.command(commands, prepared);
             call.resolve();
         } catch (JSONException | IllegalArgumentException | IllegalStateException exception) {
             call.reject("The Android playback service rejected the command.");

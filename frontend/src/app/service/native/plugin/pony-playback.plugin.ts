@@ -6,6 +6,7 @@ import type {PlaybackMode} from '../../playback.service';
 
 export interface NativePlaybackState {
   queue?: {occurrenceId: string; details: Omit<SongDetailsDto, 'genre'>}[];
+  acceptedQueue?: {id: string; occurrenceIds: string[]};
   currentIndex: number;
   mode: PlaybackMode;
   state: PlaybackState;
@@ -13,14 +14,26 @@ export interface NativePlaybackState {
   durationMs: number;
 }
 
-export function playbackSong({album: {artist, ...album}, ...song}: Song) {
+// Leave out derived display values, discovery data and image URLs when crossing the Android bridge.
+export function playbackSong(song: Song) {
   return {
-    song: {...song, albumId: album.id},
+    song: {
+      id: song.id, creationDate: song.creationDate, updateDate: song.updateDate,
+      path: song.path, mimeType: song.mimeType, fileExtension: song.fileExtension, size: song.size,
+      duration: song.duration, bitRate: song.bitRate, bitRateVariable: song.bitRateVariable,
+      discNumber: song.discNumber, trackNumber: song.trackNumber, name: song.name, artistName: song.artistName,
+      genreName: song.genreName, genreId: song.genreId, albumId: song.album.id,
+    },
     albumDetails: {
-      album: {...album, artistId: artist.id},
+      album: {
+        id: song.album.id, creationDate: song.album.creationDate, updateDate: song.album.updateDate,
+        name: song.album.name, year: song.album.year, artworkId: song.album.artworkId, artistId: song.album.artist.id,
+      },
       artist: {
-        id: artist.id, name: artist.name, creationDate: artist.creationDate, updateDate: artist.updateDate,
-        artworkId: artist.artworkId, genres: artist.genres,
+        id: song.album.artist.id, name: song.album.artist.name, creationDate: song.album.artist.creationDate,
+        updateDate: song.album.artist.updateDate, artworkId: song.album.artist.artworkId,
+        genres: song.album.artist.genres.map(({id, name, creationDate, updateDate, artworkId}) =>
+          ({id, name, creationDate, updateDate, artworkId})),
       },
     },
   };
@@ -29,7 +42,7 @@ export function playbackSong({album: {artist, ...album}, ...song}: Song) {
 type PlaybackSongs = ReturnType<typeof playbackSong>[];
 
 export type NativePlaybackCommand =
-  | {action: 'switchQueue'; songs: PlaybackSongs; index: number; play: boolean}
+  | {action: 'switchQueue'; songs: PlaybackSongs; index: number; play: boolean; transfer?: {id: string; offset: number; total: number}}
   | {action: 'switchListQueueTail'; songs: PlaybackSongs; startIndex: number}
   | {action: 'createListQueue' | 'addListToQueue' | 'playListNext'; songs: PlaybackSongs}
   | {action: 'moveInQueue'; occurrenceId: string; targetOccurrenceId: string}
