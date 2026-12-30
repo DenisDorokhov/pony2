@@ -14,7 +14,6 @@ import {NotificationService} from '../../service/notification.service';
 import {PlaybackMode, PlaybackService} from '../../service/playback.service';
 import {PlaylistService} from '../../service/playlist.service';
 import {ArtistSubtitlePipe} from '../common/artist-subtitle.pipe';
-import {AutoFocusDirective} from '../common/auto-focus.directive';
 import {ErrorIndicatorComponent} from '../common/error-indicator.component';
 import {ImageLoaderComponent} from '../common/image-loader.component';
 import {LoadingIndicatorComponent} from '../common/loading-indicator.component';
@@ -26,7 +25,7 @@ import {MobilePlaylistAddSongComponent} from './playlist/mobile-playlist-add-son
 
 @Component({
   imports: [
-    RouterLink, TranslateModule, ArtistSubtitlePipe, AutoFocusDirective, ImageLoaderComponent, LoadingIndicatorComponent,
+    RouterLink, TranslateModule, ArtistSubtitlePipe, ImageLoaderComponent, LoadingIndicatorComponent,
     ErrorIndicatorComponent, NoContentIndicatorComponent, UnknownArtistPipe, UnknownAlbumPipe, UnknownSongPipe,
     MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistAddSongComponent,
   ],
@@ -58,6 +57,7 @@ export class MobileSearchComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly queryChanges = new Subject<string>();
   private readonly searchClosed = new Subject<void>();
+  private queryInputElement?: HTMLInputElement;
   private scrollOffset = 0;
   private _active = false;
 
@@ -65,7 +65,12 @@ export class MobileSearchComponent implements OnInit {
   private results!: ElementRef<HTMLElement>;
 
   @ViewChild('queryInput')
-  private queryInput?: ElementRef<HTMLInputElement>;
+  private set queryInput(element: ElementRef<HTMLInputElement> | undefined) {
+    this.queryInputElement = element?.nativeElement;
+    if (this.loadingState !== LoadingState.LOADED) {
+      this.queryInputElement?.focus();
+    }
+  }
 
   @Input()
   get active(): boolean {
@@ -133,7 +138,7 @@ export class MobileSearchComponent implements OnInit {
       .subscribe(({touches}) => {
         if (startPoint && touches.length === 1 && this.isVerticalSwipe(startPoint, touches[0])) {
           startPoint = undefined;
-          this.queryInput?.nativeElement.blur();
+          this.queryInputElement?.blur();
         }
       });
   }

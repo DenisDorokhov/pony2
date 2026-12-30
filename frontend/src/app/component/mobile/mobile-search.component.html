@@ -2,7 +2,7 @@
   <header class="search-header">
     <div class="search-box position-relative">
       <label for="mobile-search-query" class="visually-hidden">{{ 'mobile.search' | translate }}</label>
-      <input #queryInput id="mobile-search-query" ponyAutoFocus class="form-control pe-5" type="search" autocomplete="off"
+      <input #queryInput id="mobile-search-query" class="form-control pe-5" type="search" autocomplete="off"
              [placeholder]="'mobile.search' | translate" [value]="query" (input)="search(queryInput.value)">
       @if (query) {
         <button type="button" class="btn clear-search position-absolute top-50 end-0 translate-middle-y"
