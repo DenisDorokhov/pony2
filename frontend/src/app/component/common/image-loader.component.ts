@@ -1,7 +1,7 @@
 import {AfterViewInit, Component, DestroyRef, ElementRef, EventEmitter, inject, Input, NgZone, OnDestroy, Output, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {Observable, Subscription} from 'rxjs';
-import {filter} from 'rxjs/operators';
+import {EMPTY, fromEvent, Observable, Subscription} from 'rxjs';
+import {filter, switchMap, take} from 'rxjs/operators';
 import {TranslateModule} from '@ngx-translate/core';
 
 enum ImageLoaderComponentState {
@@ -50,6 +50,7 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
 
   private intersectionSubscription: Subscription | undefined;
   private intersectionRetryTimeout: ReturnType<typeof setTimeout> | undefined;
+  private foregroundRetrySubscription: Subscription | undefined;
 
   @Input()
   get url(): string | undefined {
@@ -58,6 +59,7 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
 
   set url(url: string | undefined) {
     if (this._url !== url) {
+      this.foregroundRetrySubscription?.unsubscribe();
       this._url = url;
       if (url) {
         if (ImageLoaderComponent.LOADED_URLS.has(url)) {
@@ -161,6 +163,14 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
 
   protected onError() {
     this.state = ImageLoaderComponentState.ERROR;
+    this.foregroundRetrySubscription = fromEvent(document, 'visibilitychange').pipe(
+      switchMap(() => document.hidden
+        ? EMPTY
+        : this.createIntersectionObservable({root: null}).pipe(take(1))),
+      filter(entry => entry.intersectionRect.width > 0 && entry.intersectionRect.height > 0),
+      take(1),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.startLoading());
     this.imageError.emit();
   }
 
