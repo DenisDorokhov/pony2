@@ -34,13 +34,14 @@
 
 <div #scroller class="queue-scroll" cdkVirtualScrollingElement data-pony-image-loader-scroller
      (scroll)="updateCurrentSongVisibility()" (wheel)="onWheel($event)">
+  @let currentQueueIndex = currentIndex;
   <cdk-virtual-scroll-viewport [itemSize]="rowHeight" [minBufferPx]="rowHeight * 8" [maxBufferPx]="rowHeight * 16"
     [style.min-height.px]="queue.length * rowHeight">
     <div class="queue-rows" cdkDropList cdkDropListLockAxis="y" cdkDropListAutoScrollDisabled
          [cdkDropListData]="queue" [cdkDropListDisabled]="!!originalIndices"
          (cdkDropListDropped)="dropSong($event)">
       <div *cdkVirtualFor="let song of queue; let i = index; trackBy: trackByPosition"
-           class="queue-row" [class.current]="i === currentIndex"
+           class="queue-row" [class.current]="i === currentQueueIndex"
            cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
         @let name = (song.name | ponyUnknownSong);
         @let liked = isFavorite(song);
@@ -49,8 +50,8 @@
                 (touchend)="endSongPress($event)" (touchcancel)="cancelSongPress()"
                 (contextmenu)="songPress && $event.preventDefault()">
           <span class="queue-position" [style.min-width.ch]="queue.length.toString().length">
-            @if (i === currentIndex) {
-              <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
+            @if (i === currentQueueIndex && lastPlaybackEvent.state !== PlaybackState.LOADING) {
+              <i class="bi" [class]="lastPlaybackEvent.state === PlaybackState.PLAYING ? 'bi-volume-up-fill' : 'bi-volume-off-fill'"></i>
             } @else {
               {{ i + 1 }}
             }

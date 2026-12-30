@@ -92,7 +92,7 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 
-  .song-row:not(.current) & {
+  &:not(:has(> .bi)) {
     text-box: trim-both cap alphabetic;
   }
 }

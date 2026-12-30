@@ -8,7 +8,7 @@ import {finalize, Subscription, takeUntil, timer} from 'rxjs';
 import {ArtistSongs, Song} from '../../../domain/library.model';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../common/unknown-song.pipe';
-import {PlaybackState} from '../../../service/audio-player.service';
+import {PlaybackEvent, PlaybackState} from '../../../service/audio-player.service';
 import {LibraryService} from '../../../service/library.service';
 import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
 import {NotificationService} from '../../../service/notification.service';
@@ -44,11 +44,11 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
 
   protected readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected lastPlaybackEvent!: PlaybackEvent;
+  protected readonly PlaybackState = PlaybackState;
   protected readonly MobilePanelId = MobilePanelId;
   protected readonly rowHeight = 52;
-  protected currentSongId: string | undefined;
   protected songPress: {x: number; y: number; timer: Subscription; triggered: boolean} | undefined;
-  protected isPlaying = false;
   protected favoritePending = false;
 
   private readonly libraryService = inject(LibraryService);
@@ -68,7 +68,7 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
   }
 
   private scrollToCurrentSong(): void {
-    const index = this.songs.findIndex(song => song.id === this.currentSongId);
+    const index = this.songs.findIndex(song => song.id === this.lastPlaybackEvent.song?.id);
     if (this.viewport && index >= 0) {
       const offset = this.viewport.measureViewportOffset() + (index + 0.5) * this.rowHeight -
         this.viewport.scrollable.measureViewportSize('vertical') / 2;
@@ -78,12 +78,8 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.playbackService.observeCurrentSong().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(song => {
-      this.currentSongId = song?.id;
-    });
-    this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
-      this.isPlaying = event.state === PlaybackState.PLAYING;
-    });
+    this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(event => this.lastPlaybackEvent = event);
   }
 
   ngOnDestroy(): void {
@@ -95,7 +91,7 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
   }
 
   protected playOrPause(song: Song): void {
-    if (this.currentSongId === song.id) {
+    if (this.lastPlaybackEvent.song?.id === song.id) {
       this.playbackService.playOrPause();
     } else {
       this.playRequested.emit(song);

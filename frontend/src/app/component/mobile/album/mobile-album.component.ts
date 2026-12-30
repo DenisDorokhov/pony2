@@ -13,7 +13,7 @@ import {ArtistSubtitlePipe} from '../../common/artist-subtitle.pipe';
 import {UnknownAlbumPipe} from '../../common/unknown-album.pipe';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../common/unknown-song.pipe';
-import {PlaybackState} from '../../../service/audio-player.service';
+import {PlaybackEvent, PlaybackState} from '../../../service/audio-player.service';
 import {InstallationService} from '../../../service/installation.service';
 import {LibraryService} from '../../../service/library.service';
 import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
@@ -64,14 +64,14 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
 
   protected readonly backState: MobileNavigationState = {mobileTransitionBack: true};
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected lastPlaybackEvent!: PlaybackEvent;
+  protected readonly PlaybackState = PlaybackState;
   protected readonly MobilePanelId = MobilePanelId;
   protected readonly LoadingState = LoadingState;
   protected readonly releaseTypes = AlbumDiscoveryDataDto.ReleaseType;
   protected readonly pendingFavorites = new Map<string, boolean>();
-  protected currentSong: Song | undefined;
   protected actionSong: Song | undefined;
   protected press: {x: number; y: number; timer: Subscription; triggered: boolean} | undefined;
-  protected isPlaying = false;
   protected discs: AlbumDisc[] = [];
   protected duration = '';
   protected isNew = false;
@@ -106,16 +106,12 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(event => this.lastPlaybackEvent = event);
     this.mobileScrollRestorationService.revisitedHistoryOffset.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(offset => {
       this.scrollRestore?.destroy();
       this.scrollRestore = undefined;
       this.scroller.nativeElement.scrollTop = offset;
-    });
-    this.playbackService.observeCurrentSong().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(song => {
-      this.currentSong = song;
-    });
-    this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
-      this.isPlaying = event.state === PlaybackState.PLAYING;
     });
     this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(playlist => {
       this.favoriteIds = new Set(playlist?.songs.map(entry => entry.song.id));
@@ -232,7 +228,7 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   protected playSong(song: Song): void {
-    if (this.currentSong?.id === song.id) {
+    if (this.lastPlaybackEvent.song?.id === song.id) {
       this.playbackService.playOrPause();
     } else {
       this.playRequested.emit(song);

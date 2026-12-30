@@ -9,7 +9,9 @@
      (mousedown)="onMouseDown($event)" (dblclick)="onDoubleClick($event)"
      (mousemove)="onMouseMove()" (mouseleave)="onMouseLeave()">
   <div class="track-number">
-    <span class="value" [hidden]="isMouseOver() || lastPlaybackEvent()?.state === PlaybackState.LOADING || lastPlaybackEvent()?.state === PlaybackState.PLAYING || lastPlaybackEvent()?.state === PlaybackState.PAUSED || lastPlaybackEvent()?.state === PlaybackState.ERROR">
+    @let showSpeaker = lastPlaybackEvent()?.state === PlaybackState.PLAYING ||
+      lastPlaybackEvent()?.state === PlaybackState.PAUSED || lastPlaybackEvent()?.state === PlaybackState.ERROR;
+    <span class="value" [hidden]="isMouseOver() || showSpeaker">
       {{ song().trackNumber }}
     </span>
     <button class="playback" [hidden]="!isMouseOver()" (click)="onPlaybackClick()">
@@ -18,9 +20,9 @@
          [class.bi-pause-fill]="lastPlaybackEvent()?.song?.id === song().id && (lastPlaybackEvent()?.state === PlaybackState.PLAYING || lastPlaybackEvent()?.state === PlaybackState.LOADING)"
       ></i>
     </button>
-    <span class="playback-indicator" [hidden]="isMouseOver() || (lastPlaybackEvent()?.state !== PlaybackState.LOADING && lastPlaybackEvent()?.state !== PlaybackState.PLAYING && lastPlaybackEvent()?.state !== PlaybackState.PAUSED && lastPlaybackEvent()?.state !== PlaybackState.ERROR)">
+    <span class="playback-indicator" [hidden]="isMouseOver() || !showSpeaker">
       <i [class.bi-volume-up-fill]="lastPlaybackEvent()?.state === PlaybackState.PLAYING"
-         [class.bi-volume-off-fill]="lastPlaybackEvent()?.state === PlaybackState.LOADING || lastPlaybackEvent()?.state === PlaybackState.PAUSED || lastPlaybackEvent()?.state === PlaybackState.ERROR"
+         [class.bi-volume-off-fill]="lastPlaybackEvent()?.state === PlaybackState.PAUSED || lastPlaybackEvent()?.state === PlaybackState.ERROR"
          class="bi"></i>
     </span>
   </div>

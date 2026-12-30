@@ -12,7 +12,7 @@ import {PlaybackHistorySong, PlaylistSong, Song} from '../../domain/library.mode
 import {UnknownAlbumPipe} from '../common/unknown-album.pipe';
 import {UnknownArtistPipe} from '../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../common/unknown-song.pipe';
-import {PlaybackState} from '../../service/audio-player.service';
+import {PlaybackEvent, PlaybackState} from '../../service/audio-player.service';
 import {LibraryService} from '../../service/library.service';
 import {MobileViewOverlayService} from '../../service/mobile/mobile-view-overlay.service';
 import {NotificationService} from '../../service/notification.service';
@@ -52,12 +52,12 @@ export class MobileSongListComponent implements OnInit {
   @Output() scrolled = new EventEmitter<number>();
 
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected lastPlaybackEvent!: PlaybackEvent;
+  protected readonly PlaybackState = PlaybackState;
   protected readonly MobilePanelId = MobilePanelId;
   protected readonly rowHeight = 52;
   protected readonly dragDelay = {touch: TOUCH_DRAG_DELAY, mouse: 0};
   protected readonly pendingFavorites = new Map<string, boolean>();
-  protected currentSongId: string | undefined;
-  protected isPlaying = false;
   protected actionEntry: PlaylistSong | PlaybackHistorySong | undefined;
   protected songPress: {x: number; y: number; timer: Subscription; triggered: boolean} | undefined;
 
@@ -75,12 +75,8 @@ export class MobileSongListComponent implements OnInit {
   private favoriteIds = new Set<string>();
 
   ngOnInit(): void {
-    this.playbackService.observeCurrentSong().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(song => {
-      this.currentSongId = song?.id;
-    });
-    this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
-      this.isPlaying = event.state === PlaybackState.PLAYING;
-    });
+    this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(event => this.lastPlaybackEvent = event);
     this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(playlist => {
       this.favoriteIds = new Set(playlist?.songs.map(entry => entry.song.id));
     });
@@ -104,7 +100,7 @@ export class MobileSongListComponent implements OnInit {
   }
 
   protected playOrPause(index: number): void {
-    if (this.entries[index]?.song.id === this.currentSongId) {
+    if (this.entries[index]?.song.id === this.lastPlaybackEvent.song?.id) {
       this.playbackService.playOrPause();
     } else {
       this.playbackService.switchQueue(this.entries.map(entry => entry.song), index);

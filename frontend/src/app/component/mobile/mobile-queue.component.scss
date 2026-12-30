@@ -133,7 +133,7 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 
-  .queue-row:not(.current) & {
+  &:not(:has(> .bi)) {
     text-box: trim-both cap alphabetic;
   }
 

@@ -11,7 +11,7 @@ import {finalize, Subscription, take, takeUntil, timer} from 'rxjs';
 import {Song} from '../../domain/library.model';
 import {UnknownArtistPipe} from '../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../common/unknown-song.pipe';
-import {PlaybackState} from '../../service/audio-player.service';
+import {PlaybackEvent, PlaybackState} from '../../service/audio-player.service';
 import {LibraryService} from '../../service/library.service';
 import {MobileViewOverlayService} from '../../service/mobile/mobile-view-overlay.service';
 import {NotificationService} from '../../service/notification.service';
@@ -44,6 +44,8 @@ const TOUCH_DRAG_DELAY = 250;
 export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected lastPlaybackEvent!: PlaybackEvent;
+  protected readonly PlaybackState = PlaybackState;
   protected readonly MobilePanelId = MobilePanelId;
   protected readonly rowHeight = 52;
   protected readonly dragDelay = {touch: TOUCH_DRAG_DELAY, mouse: 0};
@@ -71,7 +73,6 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
   private scrollFrame: number | undefined;
   private resumeScrollFrame: number | undefined;
   private drag: {queue: Song[]; index: number} | undefined;
-  private state = PlaybackState.STOPPED;
   private favoriteIds = new Set<string>();
 
   constructor() {
@@ -86,11 +87,9 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
     return index < this.queue.length ? index : -1;
   }
 
-  protected get isPlaying(): boolean {
-    return this.state === PlaybackState.PLAYING;
-  }
-
   ngOnInit(): void {
+    this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(event => this.lastPlaybackEvent = event);
     this.playbackService.observeQueue().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(queue => {
       this.originalIndices = undefined;
       this.queue = queue;
@@ -99,8 +98,6 @@ export class MobileQueueComponent implements OnInit, AfterViewInit, OnDestroy {
     });
     this.playbackService.observeCurrentSong().pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.scheduleVisibilityCheck());
-    this.playbackService.observePlaybackEvent().pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(event => this.state = event.state);
     this.playbackService.observeMode().pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(mode => this.playbackMode = mode);
     this.playlistService.observeLikePlaylist().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(playlist => {

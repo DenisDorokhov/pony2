@@ -10,19 +10,13 @@
            [class.bi-pause-fill]="isCurrentSong && (playbackState === PlaybackState.PLAYING || playbackState === PlaybackState.LOADING)"
         ></i>
       </button>
-      <i [hidden]="isMouseOver || !isCurrentSong"
+      @let showSpeaker = isCurrentSong && (playbackState === PlaybackState.PLAYING ||
+        playbackState === PlaybackState.PAUSED || playbackState === PlaybackState.ERROR);
+      <i [hidden]="isMouseOver || !showSpeaker"
          [class.bi-volume-up-fill]="playbackState === PlaybackState.PLAYING"
-         [class.bi-volume-off-fill]="playbackState === PlaybackState.LOADING || playbackState === PlaybackState.PAUSED || playbackState === PlaybackState.ERROR"
+         [class.bi-volume-off-fill]="playbackState === PlaybackState.PAUSED || playbackState === PlaybackState.ERROR"
          class="bi playback-indicator"></i>
-      {{
-        (!isMouseOver || !playOrPauseRequested.observed) && (
-          !isCurrentSong || (
-            playbackState !== PlaybackState.LOADING &&
-            playbackState !== PlaybackState.PLAYING &&
-            playbackState !== PlaybackState.ERROR &&
-            playbackState !== PlaybackState.PAUSED
-          )) ? (overrideIndex ?? (index + 1)) : ''
-      }}
+      {{ (!isMouseOver || !playOrPauseRequested.observed) && !showSpeaker ? (overrideIndex ?? (index + 1)) : '' }}
     </div>
   </div>
   <button type="button" ponyDesktopSelectableButton class="song-link"

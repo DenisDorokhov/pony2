@@ -216,7 +216,7 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 
-  .album-song-row:not(.current) & {
+  &:not(:has(> .bi)) {
     text-box: trim-both cap alphabetic;
   }
 
