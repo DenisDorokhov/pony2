@@ -41,12 +41,11 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
 
   private static LOADED_URLS = new Set<string>();
-  @ViewChild('container') private containerElement!: ElementRef;
+  @ViewChild('container') private containerElement?: ElementRef<HTMLElement>;
 
   private _url: string | undefined;
 
   private scroller: HTMLElement | undefined;
-  private isIntersecting = false;
 
   private intersectionSubscription: Subscription | undefined;
   private intersectionRetryTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -61,20 +60,9 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
     if (this._url !== url) {
       this.foregroundRetrySubscription?.unsubscribe();
       this._url = url;
-      if (url) {
-        if (ImageLoaderComponent.LOADED_URLS.has(url)) {
-          this.animate = false;
-          this.state = ImageLoaderComponentState.LOADED;
-        } else {
-          this.animate = true;
-          this.state = ImageLoaderComponentState.PENDING;
-          if (this.isIntersecting) {
-            this.startLoading();
-          }
-        }
-      } else {
-        this.state = ImageLoaderComponentState.EMPTY;
-      }
+      this.animate = !url || !ImageLoaderComponent.LOADED_URLS.has(url);
+      this.state = url ? ImageLoaderComponentState.PENDING : ImageLoaderComponentState.EMPTY;
+      this.subscribeToIntersections();
     }
   }
 
@@ -83,48 +71,52 @@ export class ImageLoaderComponent implements AfterViewInit, OnDestroy {
     this.subscribeToIntersections();
     // Fix for a bug of intersection not detected during application bootstrap.
     this.intersectionRetryTimeout = setTimeout(() => {
-      if (this.state !== ImageLoaderComponentState.LOADING && this.state !== ImageLoaderComponentState.LOADED) {
+      if (this.state === ImageLoaderComponentState.PENDING) {
         this.subscribeToIntersections();
       }
     }, 50);
   }
 
   private subscribeToIntersections() {
-    let eventsCount = 0;
+    this.intersectionSubscription?.unsubscribe();
+    if (!this.containerElement || this.state !== ImageLoaderComponentState.PENDING) {
+      return;
+    }
     this.ngZone.runOutsideAngular(() => {
-      this.intersectionSubscription?.unsubscribe();
       this.intersectionSubscription = this.createIntersectionObservable({
         root: this.scroller,
         rootMargin: '0px',
-        threshold: 0
+        threshold: 0.001
       }).pipe(
-        filter(entry => {
-          if (eventsCount > 0) {
-            // Workaround for wrong entry.isIntersecting in some Chrome versions.
-            // In such cases event is fired multiple times, so we consider second time a positive intersection.
-            this.isIntersecting = true;
-          } else {
-            this.isIntersecting = entry.isIntersecting;
-          }
-          eventsCount++;
-          return this.isIntersecting;
-        }),
+        filter(entry => entry.intersectionRect.width > 0 && entry.intersectionRect.height > 0),
         takeUntilDestroyed(this.destroyRef)
-      ).subscribe(() => {
-        if (this.state === ImageLoaderComponentState.PENDING) {
+      ).subscribe(() => this.startLoading());
+    });
+    if (!this.animate) {
+      // Check recycled rows after layout updates but before the observer can leave a blank frame.
+      queueMicrotask(() => {
+        if (!this.destroyRef.destroyed && this.state === ImageLoaderComponentState.PENDING && !this.animate && this.isVisible()) {
           this.startLoading();
         }
       });
-    });
+    }
+  }
+
+  private isVisible(): boolean {
+    const rect = this.containerElement!.nativeElement.getBoundingClientRect();
+    const bounds = this.scroller?.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 &&
+      rect.bottom > (bounds?.top ?? 0) && rect.top < (bounds?.bottom ?? window.innerHeight) &&
+      rect.right > (bounds?.left ?? 0) && rect.left < (bounds?.right ?? window.innerWidth);
   }
 
   private findScroller(): HTMLElement | undefined {
-    let currentParent: HTMLElement | undefined = this.containerElement!.nativeElement.parentElement;
+    let currentParent = this.containerElement!.nativeElement.parentElement;
     while (currentParent) {
       if (currentParent.hasAttribute('data-pony-image-loader-scroller')) {
         return currentParent;
       } else {
-        currentParent = currentParent.parentElement ?? undefined;
+        currentParent = currentParent.parentElement;
       }
     }
     return undefined;
