@@ -140,11 +140,13 @@
   border: 0;
   text-align: start;
   font-size: 14px;
+  -webkit-touch-callout: none;
 
   pony-image-loader {
     flex: none;
     width: var(--control-height);
     height: var(--control-height);
+    pointer-events: none;
   }
 }
 
@@ -201,6 +203,7 @@
   padding: 0 0 0 4px;
   text-align: start;
   font-size: 14px;
+  -webkit-touch-callout: none;
   --bs-btn-color: inherit;
   --bs-btn-hover-color: inherit;
   --bs-btn-active-color: inherit;
@@ -255,12 +258,6 @@
 
 .favorite-button.liked {
   color: var(--color-like-icon);
-}
-
-.sheet-artwork {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
 }
 
 .actions-sheet {

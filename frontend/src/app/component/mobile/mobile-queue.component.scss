@@ -43,12 +43,6 @@
   min-height: 44px;
 }
 
-.song-sheet-heading pony-image-loader {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-}
-
 .scroll-to-current-song {
   position: absolute;
   z-index: 1;
@@ -122,11 +116,13 @@
   padding: 0 0 0 4px;
   text-align: start;
   font-size: 14px;
+  -webkit-touch-callout: none;
 
   pony-image-loader {
     flex: 0 0 42px;
     width: 42px;
     height: 42px;
+    pointer-events: none;
   }
 }
 

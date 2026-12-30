@@ -149,6 +149,7 @@
   font-size: 14px;
   font-weight: 550;
   overflow-wrap: anywhere;
+  -webkit-touch-callout: none;
 
   &:active {
     background-color: var(--bs-secondary-bg);
@@ -164,6 +165,7 @@
   pony-image-loader {
     width: min(86px, 100%);
     aspect-ratio: 1;
+    pointer-events: none;
   }
 
   > span {

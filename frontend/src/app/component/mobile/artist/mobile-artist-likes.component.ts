@@ -4,7 +4,7 @@ import {
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {finalize} from 'rxjs';
+import {finalize, Subscription, takeUntil, timer} from 'rxjs';
 import {ArtistSongs, Song} from '../../../domain/library.model';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {UnknownSongPipe} from '../../common/unknown-song.pipe';
@@ -16,6 +16,7 @@ import {PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
+import {MobileActionArtworkComponent} from '../mobile-action-artwork.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from '../playlist/mobile-playlist-add-song.component';
 import {MobilePanelId} from '../mobile-navigation.model';
@@ -23,7 +24,7 @@ import {MobilePanelId} from '../mobile-navigation.model';
 @Component({
   imports: [
     CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport,
-    ImageLoaderComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NoContentIndicatorComponent,
+    ImageLoaderComponent, MobileActionArtworkComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NoContentIndicatorComponent,
     TranslateModule, UnknownArtistPipe, UnknownSongPipe
   ],
   selector: 'pony-mobile-artist-likes',
@@ -46,6 +47,7 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
   protected readonly MobilePanelId = MobilePanelId;
   protected readonly rowHeight = 52;
   protected currentSongId: string | undefined;
+  protected songPress: {x: number; y: number; timer: Subscription; triggered: boolean} | undefined;
   protected isPlaying = false;
   protected favoritePending = false;
 
@@ -117,6 +119,50 @@ export class MobileArtistLikesComponent implements OnInit, OnDestroy {
           liked ? 'library.song.unlikeNotificationTextFailure' : 'library.song.likeNotificationTextFailure'),
       ),
     });
+  }
+
+  protected startSongPress(event: TouchEvent, index: number): void {
+    this.cancelSongPress();
+    if (event.touches.length !== 1 || !this.viewport) {
+      return;
+    }
+    const song = this.songs[index];
+    this.songPress = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+      triggered: false,
+      timer: timer(500).pipe(
+        takeUntil(this.viewport.scrollable.elementScrolled()),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(() => {
+        if (this.songPress && this.songs[index] === song) {
+          this.songPress.triggered = true;
+          this.showSongActions(song);
+        }
+      }),
+    };
+  }
+
+  protected moveSongPress(event: TouchEvent): void {
+    if (!this.songPress || this.songPress.triggered) {
+      return;
+    }
+    if (event.touches.length !== 1 ||
+        Math.hypot(event.touches[0].clientX - this.songPress.x, event.touches[0].clientY - this.songPress.y) > 10) {
+      this.cancelSongPress();
+    }
+  }
+
+  protected endSongPress(event: TouchEvent): void {
+    if (this.songPress?.triggered) {
+      event.preventDefault();
+    }
+    this.cancelSongPress();
+  }
+
+  protected cancelSongPress(): void {
+    this.songPress?.timer.unsubscribe();
+    this.songPress = undefined;
   }
 
   protected async showSongActions(song: Song): Promise<void> {

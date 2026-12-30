@@ -9,14 +9,17 @@ import {LibraryDiscoveryService} from '../../../service/library-discovery.servic
 import {LibraryService} from '../../../service/library.service';
 import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
 import {PlaybackService} from '../../../service/playback.service';
-import {ImageLoaderComponent} from '../../common/image-loader.component';
+import {MobileActionArtworkComponent} from '../mobile-action-artwork.component';
 import {MobileMenuButtonComponent} from '../mobile-menu-button.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from '../playlist/mobile-playlist-add-song.component';
 import {MobilePanelId} from '../mobile-navigation.model';
 
 @Component({
-  imports: [ImageLoaderComponent, MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, TranslateModule, UnknownAlbumPipe],
+  imports: [
+    MobileActionArtworkComponent, MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistAddSongComponent,
+    TranslateModule, UnknownAlbumPipe,
+  ],
   selector: 'pony-mobile-album-actions',
   templateUrl: './mobile-album-actions.component.html',
   styleUrl: './mobile-album-actions.component.scss',
@@ -25,6 +28,7 @@ export class MobileAlbumActionsComponent implements OnInit {
 
   @Input({required: true})
   albumSongs!: AlbumSongs;
+  @Input() showButton = true;
 
   @Output() switchQueueRequested = new EventEmitter<Song>();
 

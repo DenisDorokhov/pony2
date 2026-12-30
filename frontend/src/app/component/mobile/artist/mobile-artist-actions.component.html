@@ -1,0 +1,30 @@
+<ng-template [ponyMobilePanel]="MobilePanelId.ARTIST_ACTIONS" let-panel [panelOptions]="{container}">
+  <div class="offcanvas-header artist-sheet-header gap-2">
+    <pony-mobile-action-artwork [item]="artist" />
+    <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+  </div>
+  <div class="offcanvas-body artist-sheet">
+    <div class="list-group">
+      <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
+              [disabled]="playbackDisabled" (click)="radioRequested.emit(); panel.close()">
+        <i class="bi bi-broadcast"></i>{{ 'library.artist.radio' | translate }}
+      </button>
+      <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
+              [disabled]="playbackDisabled" (click)="shuffleRequested.emit(); panel.close()">
+        <i class="bi bi-shuffle"></i>{{ 'library.artist.shuffle' | translate }}
+      </button>
+      @if (isAdmin && discoveryStatus()?.discoveryEnabled !== false) {
+        <a class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
+           [href]="'/library/m/artist/' + artist.id + '/discovery'"
+           (click)="mobileViewOverlayService.followLink($event, ['/library/m/artist', artist.id, 'discovery'])">
+          <i class="bi bi-stars"></i>{{ 'library.artist.discover' | translate }}
+        </a>
+        <a class="list-group-item list-group-item-action d-flex align-items-center gap-2 border-0 rounded-2"
+           [href]="'/library/m/artist/' + artist.id + '/edit'"
+           (click)="mobileViewOverlayService.followLink($event, ['/library/m/artist', artist.id, 'edit'], {initialData: artist})">
+          <i class="bi bi-pencil"></i>{{ 'library.artist.edit' | translate }}
+        </a>
+      }
+    </div>
+  </div>
+</ng-template>

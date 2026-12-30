@@ -132,6 +132,10 @@ $dropdown-min-width: 100px;
 // ng-bootstrap renders these elements outside the mobile components' styles.
 ngb-offcanvas-panel.offcanvas-bottom.h-auto {
   max-height: calc(100% - env(safe-area-inset-top, 0px));
+
+  .offcanvas-header .btn-close:focus {
+    box-shadow: none;
+  }
 }
 
 ngb-modal-window.modal {

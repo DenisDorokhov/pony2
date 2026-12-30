@@ -2,7 +2,7 @@ import {Component, DestroyRef, ElementRef, inject, Input, NgZone, OnInit, ViewCh
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {catchError, distinctUntilChanged, EMPTY, finalize, fromEvent, map, Subject, switchMap, takeUntil, timer} from 'rxjs';
+import {catchError, distinctUntilChanged, EMPTY, finalize, fromEvent, map, Subject, Subscription, switchMap, takeUntil, timer} from 'rxjs';
 import {LoadingState} from '../../domain/common.model';
 import {Album, Artist, ArtistSongs, SearchResult, Song} from '../../domain/library.model';
 import {UnknownAlbumPipe} from '../common/unknown-album.pipe';
@@ -18,6 +18,7 @@ import {ErrorIndicatorComponent} from '../common/error-indicator.component';
 import {ImageLoaderComponent} from '../common/image-loader.component';
 import {LoadingIndicatorComponent} from '../common/loading-indicator.component';
 import {NoContentIndicatorComponent} from '../common/no-content-indicator.component';
+import {MobileActionArtworkComponent} from './mobile-action-artwork.component';
 import {MobileMenuButtonComponent} from './mobile-menu-button.component';
 import {MobilePanelId} from './mobile-navigation.model';
 import {MobilePanelDirective} from './mobile-panel.directive';
@@ -27,7 +28,7 @@ import {MobilePlaylistAddSongComponent} from './playlist/mobile-playlist-add-son
   imports: [
     RouterLink, TranslateModule, ArtistSubtitlePipe, ImageLoaderComponent, LoadingIndicatorComponent,
     ErrorIndicatorComponent, NoContentIndicatorComponent, UnknownArtistPipe, UnknownAlbumPipe, UnknownSongPipe,
-    MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistAddSongComponent,
+    MobileActionArtworkComponent, MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistAddSongComponent,
   ],
   selector: 'pony-mobile-search',
   templateUrl: './mobile-search.component.html',
@@ -42,6 +43,7 @@ export class MobileSearchComponent implements OnInit {
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
   protected readonly pendingFavorites = new Set<string>();
   protected actionItem: Artist | Album | Song | undefined;
+  protected resultPress: {timer: Subscription; triggered: boolean} | undefined;
   protected playlistSongs: Song[] = [];
   protected query = '';
   protected loadingState: LoadingState | undefined;
@@ -79,6 +81,7 @@ export class MobileSearchComponent implements OnInit {
 
   set active(active: boolean) {
     if (!active) {
+      this.cancelResultPress();
       this.searchClosed.next();
       if (this.results?.nativeElement.clientHeight) {
         this.scrollOffset = this.results.nativeElement.scrollTop;
@@ -95,11 +98,12 @@ export class MobileSearchComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.ngZone.runOutsideAngular(() => this.dismissKeyboardOnSwipe());
+    this.ngZone.runOutsideAngular(() => this.observeResultSwipes());
     this.queryChanges.pipe(
       map(query => query.trim()),
       distinctUntilChanged(),
       switchMap(query => {
+        this.cancelResultPress();
         this.searchResult = undefined;
         if (query.length < 2) {
           this.loadingState = undefined;
@@ -125,18 +129,29 @@ export class MobileSearchComponent implements OnInit {
     });
   }
 
-  private dismissKeyboardOnSwipe(): void {
+  private observeResultSwipes(): void {
     let startPoint: {x: number; y: number} | undefined;
     fromEvent<TouchEvent>(this.results.nativeElement, 'touchstart', {passive: true})
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(({touches}) => {
         startPoint = this.loadingState === LoadingState.LOADED && touches.length === 1 ?
           {x: touches[0].clientX, y: touches[0].clientY} : undefined;
+        if (!startPoint) {
+          this.cancelResultPress();
+        }
       });
     fromEvent<TouchEvent>(this.results.nativeElement, 'touchmove', {passive: true})
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(({touches}) => {
-        if (startPoint && touches.length === 1 && this.isVerticalSwipe(startPoint, touches[0])) {
+        if (!startPoint || touches.length !== 1) {
+          return;
+        }
+        const verticalSwipe = this.isVerticalSwipe(startPoint, touches[0]);
+        if (this.resultPress && !this.resultPress.triggered &&
+            (verticalSwipe || Math.hypot(touches[0].clientX - startPoint.x, touches[0].clientY - startPoint.y) > 10)) {
+          this.cancelResultPress();
+        }
+        if (verticalSwipe) {
           startPoint = undefined;
           this.queryInputElement?.blur();
         }
@@ -157,6 +172,35 @@ export class MobileSearchComponent implements OnInit {
 
   protected isTopTrack(song: Song): boolean {
     return this.libraryService.isTopTrack(song);
+  }
+
+  protected startResultPress(event: TouchEvent, item: Artist | Album | Song): void {
+    this.cancelResultPress();
+    if (event.touches.length !== 1) {
+      return;
+    }
+    this.resultPress = {
+      triggered: false,
+      timer: timer(500).pipe(
+        takeUntil(fromEvent(this.results.nativeElement, 'scroll')),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(() => {
+        this.resultPress!.triggered = true;
+        this.showActions(item);
+      }),
+    };
+  }
+
+  protected endResultPress(event: TouchEvent): void {
+    if (this.resultPress?.triggered) {
+      event.preventDefault();
+    }
+    this.cancelResultPress();
+  }
+
+  protected cancelResultPress(): void {
+    this.resultPress?.timer.unsubscribe();
+    this.resultPress = undefined;
   }
 
   protected async showActions(item: Artist | Album | Song): Promise<void> {

@@ -15,16 +15,23 @@
     @if (playlists.length) {
       <div class="list-group">
         @for (playlist of playlists; track playlist.id) {
-          <a class="playlist-row list-group-item list-group-item-action border-0"
-             [routerLink]="['/library/m/playlist', playlist.id]">
-            @if (playlist.type === PlaylistType.LIKE) {
-              <span class="playlist-icon favorite-icon"><i class="bi bi-star-fill"></i></span>
-              <strong class="text-truncate">{{ 'mobile.favorites' | translate }}</strong>
-            } @else {
-              <span class="playlist-icon"><i class="bi bi-music-note-list"></i></span>
-              <strong class="text-truncate">{{ playlist.name }}</strong>
-            }
-          </a>
+          <div class="d-flex align-items-center">
+            <a class="playlist-row list-group-item list-group-item-action border-0" draggable="false"
+               [routerLink]="['/library/m/playlist', playlist.id]"
+               (touchstart)="startPlaylistPress($event, playlist)" (touchmove)="movePlaylistPress($event)"
+               (touchend)="endPlaylistPress($event)" (touchcancel)="cancelPlaylistPress()"
+               (contextmenu)="playlistPress && $event.preventDefault()">
+              @if (playlist.type === PlaylistType.LIKE) {
+                <span class="playlist-icon favorite-icon"><i class="bi bi-star-fill"></i></span>
+                <strong class="text-truncate">{{ 'mobile.favorites' | translate }}</strong>
+              } @else {
+                <span class="playlist-icon"><i class="bi bi-music-note-list"></i></span>
+                <strong class="text-truncate">{{ playlist.name }}</strong>
+              }
+            </a>
+            <pony-mobile-menu-button [title]="'mobile.playlistActions' | translate"
+                                     (menuRequested)="showPlaylistActions(playlist)" />
+          </div>
         }
       </div>
     } @else {
@@ -33,8 +40,20 @@
   </div>
 </div>
 
-@if (active && mobileViewOverlayService.has(MobilePanelId.CREATE_PLAYLIST)) {
+@if (active && mobileViewOverlayService.has(MobilePanelId.CREATE_PLAYLIST) && !mobileViewOverlayService.has(MobilePanelId.PLAYER_PLAYLIST)) {
   <ng-template [ponyMobilePanel]="MobilePanelId.CREATE_PLAYLIST" (panelClosed)="openCreatedPlaylist($event)">
     <pony-mobile-playlist-edit />
   </ng-template>
+}
+
+@if (active && actionPlaylist; as playlist) {
+  @if (mobileViewOverlayService.has(MobilePanelId.PLAYLIST_ACTIONS)) {
+    <pony-mobile-playlist-actions [playlist]="playlist" [entries]="playlist.type === PlaylistType.LIKE ? likePlaylist?.songs : undefined"
+                                  (deleted)="mobileViewOverlayService.close()" />
+  }
+  @if (playlist.type === PlaylistType.NORMAL && mobileViewOverlayService.has(MobilePanelId.EDIT_PLAYLIST)) {
+    <ng-template [ponyMobilePanel]="MobilePanelId.EDIT_PLAYLIST">
+      <pony-mobile-playlist-edit [playlist]="playlist" />
+    </ng-template>
+  }
 }

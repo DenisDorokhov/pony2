@@ -79,6 +79,7 @@ export interface MobileNavigationExtras {
 
 export enum MobilePanelId {
   ABOUT = 'about',
+  ACTION_ARTWORK = 'action-artwork',
   ALBUM_ACTIONS = 'album-actions',
   ALBUM_ARTWORK = 'album-artwork',
   ALBUM_PLAYLIST = 'album-playlist',

@@ -1,11 +1,12 @@
-<pony-mobile-menu-button [title]="'mobile.albumActions' | translate:{name: (albumSongs.album.name | ponyUnknownAlbum)}"
-                         (menuRequested)="mobileViewOverlayService.show(MobilePanelId.ALBUM_ACTIONS)" />
+@if (showButton) {
+  <pony-mobile-menu-button [title]="'mobile.albumActions' | translate:{name: (albumSongs.album.name | ponyUnknownAlbum)}"
+                           (menuRequested)="mobileViewOverlayService.show(MobilePanelId.ALBUM_ACTIONS)" />
+}
 
 @if (mobileViewOverlayService.has(MobilePanelId.ALBUM_ACTIONS)) {
   <ng-template [ponyMobilePanel]="MobilePanelId.ALBUM_ACTIONS" let-panel>
     <div class="offcanvas-header gap-2">
-      <pony-image-loader class="sheet-artwork" [url]="albumSongs.album.smallArtworkUrl" />
-      <h2 class="offcanvas-title h5 text-truncate">{{ albumSongs.album.name | ponyUnknownAlbum }}</h2>
+      <pony-mobile-action-artwork [item]="albumSongs.album" />
       <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
               (click)="panel.dismiss()"></button>
     </div>

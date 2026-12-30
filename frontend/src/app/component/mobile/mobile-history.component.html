@@ -11,7 +11,7 @@
   </p>
 </header>
 
-<pony-mobile-song-list [active]="active" [showPlayedAt]="true"
+<pony-mobile-song-list [active]="active" [showPlayedAt]="true" [longPressActions]="true"
                        [entries]="loadingState === LoadingState.LOADED ? (playbackHistory?.songs ?? []) : []"
                        (scrolled)="rememberScroll($event)">
   @switch (loadingState) {

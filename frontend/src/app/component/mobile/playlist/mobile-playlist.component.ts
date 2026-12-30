@@ -12,7 +12,6 @@ import {LibraryService} from '../../../service/library.service';
 import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
 import {MobilePanelId} from '../mobile-navigation.model';
 import {MobileScrollRestorationService} from '../../../service/mobile/mobile-scroll-restoration.service';
-import {NotificationService} from '../../../service/notification.service';
 import {PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
 import {formatDuration} from '../../../utils/format.utils';
@@ -22,12 +21,13 @@ import {NoContentIndicatorComponent} from '../../common/no-content-indicator.com
 import {MobileMenuButtonComponent} from '../mobile-menu-button.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
 import {MobileSongListComponent} from '../mobile-song-list.component';
+import {MobilePlaylistActionsComponent} from './mobile-playlist-actions.component';
 import {MobilePlaylistEditComponent} from './mobile-playlist-edit.component';
 
 @Component({
   imports: [
-    ErrorIndicatorComponent, LoadingIndicatorComponent, MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistEditComponent,
-    MobileSongListComponent, NoContentIndicatorComponent, RouterLink, TranslateModule, UnknownGenrePipe,
+    ErrorIndicatorComponent, LoadingIndicatorComponent, MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistActionsComponent,
+    MobilePlaylistEditComponent, MobileSongListComponent, NoContentIndicatorComponent, RouterLink, TranslateModule, UnknownGenrePipe,
   ],
   selector: 'pony-mobile-playlist',
   templateUrl: './mobile-playlist.component.html',
@@ -54,7 +54,6 @@ export class MobilePlaylistComponent implements OnInit {
   private readonly libraryService = inject(LibraryService);
   private readonly playbackService = inject(PlaybackService);
   private readonly translateService = inject(TranslateService);
-  private readonly notificationService = inject(NotificationService);
   private readonly mobileScrollRestorationService = inject(MobileScrollRestorationService);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -206,27 +205,5 @@ export class MobilePlaylistComponent implements OnInit {
     if (result instanceof PlaylistSongs && result.playlist.id === this.playlistId) {
       this.updatePlaylistSongs(result);
     }
-  }
-
-  protected deletePlaylist(event: MouseEvent): void {
-    const playlist = this.playlistSongs?.playlist;
-    if (!playlist || playlist.type !== PlaylistDto.Type.NORMAL || this.saving ||
-      !window.confirm(this.translateService.instant('playlist.deletionConfirmation'))) {
-      return;
-    }
-    this.saving = true;
-    this.saveFailed = false;
-    this.playlistService.deleteNormalPlaylist(playlist.id).pipe(finalize(() => this.saving = false)).subscribe({
-      next: () => {
-        this.notificationService.success(
-          this.translateService.instant('playlist.notificationTitle'),
-          this.translateService.instant('playlist.notificationTextDeletionSuccess'),
-        );
-        if (!this.destroyRef.destroyed && this.playlistId === playlist.id) {
-          this.mobileViewOverlayService.followLink(event, ['/library/m/playlists'], {replaceUrl: true});
-        }
-      },
-      error: () => this.saveFailed = true,
-    });
   }
 }

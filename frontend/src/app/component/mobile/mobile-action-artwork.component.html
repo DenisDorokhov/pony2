@@ -1,0 +1,37 @@
+@let source = item instanceof Song ? item.album : item;
+@let album = source instanceof Album ? source : undefined;
+@let artist = source instanceof Album ? source.artist : source;
+@let avatar = album ? undefined : artist.discoveryData?.avatarExternalImageUrl;
+@if (avatar || source.largeArtworkUrl; as artwork) {
+  <button type="button" class="btn p-0 border-0" [class.rounded-circle]="avatar"
+          (click)="mobileViewOverlayService.show(MobilePanelId.ACTION_ARTWORK)">
+    <pony-image-loader [url]="avatar || source.smallArtworkUrl || artwork" [rounded]="!!avatar" />
+  </button>
+  @if (mobileViewOverlayService.has(MobilePanelId.ACTION_ARTWORK)) {
+    <ng-template [ponyMobilePanel]="MobilePanelId.ACTION_ARTWORK" [modalOptions]="{centered: true}">
+      <pony-mobile-artwork [url]="artwork" [artist]="artist" [album]="album" />
+    </ng-template>
+  }
+} @else {
+  <pony-image-loader />
+}
+
+<div class="heading">
+  <h2 class="offcanvas-title fs-6 fw-semibold text-truncate">
+    @if (item instanceof Song) {
+      {{ item.name | ponyUnknownSong }}
+    } @else if (album) {
+      {{ album.name | ponyUnknownAlbum }}
+    } @else {
+      {{ artist.name | ponyUnknownArtist }}
+    }
+  </h2>
+  @let subtitle = item instanceof Song
+    ? (item.displayArtistName | ponyUnknownArtist) + ' · ' + (item.album.name | ponyUnknownAlbum) + (item.album.year ? ' (' + item.album.year + ')' : '')
+    : album
+      ? (artist.name | ponyUnknownArtist) + (album.year ? ' · ' + album.year : '')
+      : (artist | ponyArtistSubtitle);
+  @if (subtitle) {
+    <div class="subtitle text-body-secondary text-truncate">{{ subtitle }}</div>
+  }
+</div>

@@ -3,15 +3,17 @@ import {
   Output, SimpleChanges, ViewChild
 } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {TranslateModule} from '@ngx-translate/core';
-import {Subscription} from 'rxjs';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {fromEvent, Subscription, takeUntil, timer} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
-import {Artist, ArtistBiography} from '../../../domain/library.model';
+import {Artist, ArtistBiography, Song} from '../../../domain/library.model';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {UnknownGenrePipe} from '../../common/unknown-genre.pipe';
 import {CountryService} from '../../../service/country.service';
 import {LibraryService} from '../../../service/library.service';
 import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
+import {NotificationService} from '../../../service/notification.service';
+import {PlaybackMode, PlaybackService} from '../../../service/playback.service';
 import {
   ARTIST_BIOGRAPHY_LINKS, ArtistBiographyImageCrop, ArtistBiographyTextPart, cropArtistBiographyImage,
   formatArtistBiographyText
@@ -21,10 +23,12 @@ import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
+import {MobilePanelId} from '../mobile-navigation.model';
+import {MobileArtistActionsComponent} from './mobile-artist-actions.component';
 
 @Component({
   imports: [
-    ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, NoContentIndicatorComponent,
+    ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobileArtistActionsComponent, NoContentIndicatorComponent,
     TranslateModule, UnknownArtistPipe, UnknownGenrePipe
   ],
   selector: 'pony-mobile-artist-biography',
@@ -41,6 +45,9 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   @Output() closeRequested = new EventEmitter<void>();
 
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly MobilePanelId = MobilePanelId;
+  protected readonly PlaybackMode = PlaybackMode;
   protected readonly LoadingState = LoadingState;
   protected readonly similarArtistPreviewCount = 4;
   protected loadingState = LoadingState.LOADING;
@@ -55,10 +62,14 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   protected biographyCanExpand = false;
   protected biographyExpanded = false;
   protected similarArtistsExpanded = false;
+  protected actionArtist: Artist | undefined;
+  protected artistPress: {x: number; y: number; timer: Subscription; triggered: boolean} | undefined;
 
   private readonly libraryService = inject(LibraryService);
+  private readonly playbackService = inject(PlaybackService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly translateService = inject(TranslateService);
   private readonly countryService = inject(CountryService);
-  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ngZone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
   @ViewChild('scroller', {static: true}) private scroller!: ElementRef<HTMLElement>;
@@ -67,6 +78,7 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   @ViewChild('image') private imageElement?: ElementRef<HTMLImageElement>;
   @ViewChild('similarArtists') private similarArtistsElement?: ElementRef<HTMLElement>;
   private biographySubscription: Subscription | undefined;
+  private playbackRequest: Subscription | undefined;
   private imageResizeObserver: ResizeObserver | undefined;
   private textResizeObserver: ResizeObserver | undefined;
   private biographyContentElement: ElementRef<HTMLElement> | undefined;
@@ -98,6 +110,9 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   }
 
   private loadBiography(): void {
+    this.cancelArtistPress();
+    this.actionArtist = undefined;
+    this.playbackRequest?.unsubscribe();
     this.biographySubscription?.unsubscribe();
     this.imageResizeObserver?.disconnect();
     this.textResizeObserver?.disconnect();
@@ -182,6 +197,71 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
       const top = scroller.scrollTop + element.getBoundingClientRect().top - visibleTop - 16;
       scroller.scrollTop = Math.min(scroller.scrollTop, Math.max(0, top));
     }
+  }
+
+  protected startArtistPress(event: TouchEvent, artist: Artist): void {
+    this.cancelArtistPress();
+    if (event.touches.length !== 1) {
+      return;
+    }
+    this.artistPress = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+      triggered: false,
+      timer: timer(500).pipe(
+        takeUntil(fromEvent(this.scroller.nativeElement, 'scroll')),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(() => {
+        if (this.artistPress && this.mobileViewOverlayService.has(MobilePanelId.ABOUT)) {
+          this.artistPress.triggered = true;
+          this.actionArtist = artist;
+          this.mobileViewOverlayService.show(MobilePanelId.ARTIST_ACTIONS);
+        }
+      }),
+    };
+  }
+
+  protected moveArtistPress(event: TouchEvent): void {
+    if (!this.artistPress || this.artistPress.triggered) {
+      return;
+    }
+    if (event.touches.length !== 1 ||
+        Math.hypot(event.touches[0].clientX - this.artistPress.x, event.touches[0].clientY - this.artistPress.y) > 10) {
+      this.cancelArtistPress();
+    }
+  }
+
+  protected endArtistPress(event: TouchEvent): void {
+    if (this.artistPress?.triggered) {
+      event.preventDefault();
+    }
+    this.cancelArtistPress();
+  }
+
+  protected cancelArtistPress(): void {
+    this.artistPress?.timer.unsubscribe();
+    this.artistPress = undefined;
+  }
+
+  protected playArtist(artist: Artist, mode: PlaybackMode): void {
+    this.playbackRequest?.unsubscribe();
+    this.playbackRequest = this.libraryService.getArtistSongs(artist.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: artistSongs => {
+        const songs = artistSongs.albumSongs.flatMap(album => album.songs.sort(Song.compare));
+        if (!songs.length) {
+          this.showPlaybackError('mobile.noSongs');
+          return;
+        }
+        this.playbackService.mode = PlaybackMode.NORMAL;
+        this.playbackService.switchQueue(songs, Math.floor(Math.random() * songs.length));
+        this.playbackService.mode = mode;
+      },
+      error: () => this.showPlaybackError('shared.errorIndicatorLabel'),
+    });
+  }
+
+  private showPlaybackError(message: string): void {
+    this.notificationService.error(this.translateService.instant('mobile.artistActions'), this.translateService.instant(message));
   }
 
   protected toggleSimilarArtists(): void {

@@ -9,7 +9,10 @@
       <li *cdkVirtualFor="let entry of entries; let i = index; trackBy: trackByEntry"
           class="song-row" [class.current]="entry.song.id === currentSongId"
           cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
-        <button type="button" class="btn song-link stretched-link" (click)="playOrPause(i)">
+        <button type="button" class="btn song-link stretched-link" [attr.draggable]="longPressActions ? 'false' : null"
+                (click)="playOrPause(i)" (touchstart)="startSongPress($event, i)" (touchmove)="moveSongPress($event)"
+                (touchend)="endSongPress($event)" (touchcancel)="cancelSongPress()"
+                (contextmenu)="songPress && $event.preventDefault()">
           <span [class]="showPlayedAt ? 'played-at text-body-secondary text-truncate' : 'song-position'"
                 [style.min-width.ch]="showPlayedAt ? null : entries.length.toString().length">
             @if (entry.song.id === currentSongId) {
@@ -55,8 +58,7 @@
 @if (active && mobileViewOverlayService.has(MobilePanelId.LIST_SONG_ACTIONS) && actionEntry; as entry) {
   <ng-template [ponyMobilePanel]="MobilePanelId.LIST_SONG_ACTIONS" let-panel>
     <div class="offcanvas-header gap-2">
-      <pony-image-loader class="sheet-artwork" [url]="entry.song.album.smallArtworkUrl" />
-      <h2 class="offcanvas-title h5 flex-grow-1 text-truncate">{{ entry.song.name | ponyUnknownSong }}</h2>
+      <pony-mobile-action-artwork [item]="entry.song" />
       <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
               (click)="panel.dismiss()"></button>
     </div>

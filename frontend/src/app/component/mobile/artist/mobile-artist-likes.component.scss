@@ -90,11 +90,13 @@
   padding: 0 0 0 2px;
   text-align: start;
   font-size: 14px;
+  -webkit-touch-callout: none;
 
   pony-image-loader {
     flex: 0 0 42px;
     width: 42px;
     height: 42px;
+    pointer-events: none;
   }
 }
 
@@ -144,12 +146,6 @@
 
 .favorite-button.liked {
   color: var(--color-like-icon);
-}
-
-.sheet-artwork {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
 }
 
 .actions-sheet {

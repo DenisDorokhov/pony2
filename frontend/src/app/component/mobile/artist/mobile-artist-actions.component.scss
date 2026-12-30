@@ -1,0 +1,17 @@
+.artist-sheet-header .btn-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+}
+
+.artist-sheet {
+  padding-top: 0;
+  padding-bottom: calc(var(--bs-offcanvas-padding-y) + env(safe-area-inset-bottom, 0px));
+  overscroll-behavior: contain;
+
+  .list-group-item {
+    min-height: 44px;
+  }
+}

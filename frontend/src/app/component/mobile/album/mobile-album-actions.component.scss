@@ -3,12 +3,6 @@
   flex: 0 0 auto;
 }
 
-.sheet-artwork {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-}
-
 .actions-sheet {
   padding-top: 0;
   padding-bottom: max(var(--bs-offcanvas-padding-y), env(safe-area-inset-bottom));

@@ -1,0 +1,27 @@
+:host {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+button, :host > pony-image-loader {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+button pony-image-loader {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.heading {
+  min-width: 0;
+}
+
+.subtitle {
+  font-size: 13px;
+}

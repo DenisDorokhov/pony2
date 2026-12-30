@@ -44,7 +44,10 @@
            cdkDrag [cdkDragStartDelay]="dragDelay" (cdkDragStarted)="startDrag(i)">
         @let name = (song.name | ponyUnknownSong);
         @let liked = isFavorite(song);
-        <button type="button" class="btn queue-song stretched-link" (click)="playOrPause(i)">
+        <button type="button" class="btn queue-song stretched-link" draggable="false" (click)="playOrPause(i)"
+                (touchstart)="startSongPress($event, i)" (touchmove)="moveSongPress($event)"
+                (touchend)="endSongPress($event)" (touchcancel)="cancelSongPress()"
+                (contextmenu)="songPress && $event.preventDefault()">
           <span class="queue-position" [style.min-width.ch]="queue.length.toString().length">
             @if (i === currentIndex) {
               <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
@@ -90,9 +93,8 @@
 
 @if (mobileViewOverlayService.has(MobilePanelId.QUEUE_SONG_ACTIONS) && songActions; as selection) {
   <ng-template [ponyMobilePanel]="MobilePanelId.QUEUE_SONG_ACTIONS" let-panel>
-    <div class="offcanvas-header song-sheet-heading gap-2">
-      <pony-image-loader [url]="selection.song.album.smallArtworkUrl" />
-      <h2 class="offcanvas-title h5 flex-grow-1 text-truncate">{{ selection.song.name | ponyUnknownSong }}</h2>
+    <div class="offcanvas-header gap-2">
+      <pony-mobile-action-artwork [item]="selection.song" />
       <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
     </div>
     <div class="offcanvas-body song-sheet">

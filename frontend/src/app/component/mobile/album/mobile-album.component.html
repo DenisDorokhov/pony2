@@ -59,7 +59,9 @@
     </div>
 
     <div class="album-controls">
-      <a class="btn artist-link" [routerLink]="['/library/m/artist', albumSongs.album.artist.id]" [info]="albumSongs.album.artist">
+      <a class="btn artist-link" draggable="false" [routerLink]="['/library/m/artist', albumSongs.album.artist.id]"
+         [info]="albumSongs.album.artist" (touchstart)="startPress($event, albumSongs.album.artist)" (touchmove)="movePress($event)"
+         (touchend)="endPress($event)" (touchcancel)="cancelPress()" (contextmenu)="press && $event.preventDefault()">
         <pony-image-loader [url]="albumSongs.album.artist.discoveryData?.avatarExternalImageUrl || albumSongs.album.artist.smallArtworkUrl"
                            [rounded]="!!albumSongs.album.artist.discoveryData?.avatarExternalImageUrl" />
         <span class="artist-label">
@@ -85,7 +87,10 @@
           @for (song of disc.songs; track song.id) {
             @let liked = isFavorite(song);
             <li #songRow class="album-song-row" [class.current]="currentSong?.id === song.id">
-              <button type="button" class="btn album-song stretched-link" (click)="playSong(song)">
+              <button type="button" class="btn album-song stretched-link" draggable="false" (click)="playSong(song)"
+                      (touchstart)="startPress($event, song)" (touchmove)="movePress($event)"
+                      (touchend)="endPress($event)" (touchcancel)="cancelPress()"
+                      (contextmenu)="press && $event.preventDefault()">
                 <span class="track-number">
                   @if (currentSong?.id === song.id) {
                     <i class="bi" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
@@ -128,8 +133,7 @@
 @if (mobileViewOverlayService.has(MobilePanelId.ALBUM_SONG_ACTIONS) && actionSong; as song) {
   <ng-template [ponyMobilePanel]="MobilePanelId.ALBUM_SONG_ACTIONS" let-panel>
     <div class="offcanvas-header gap-2">
-      <pony-image-loader class="sheet-artwork" [url]="song.album.smallArtworkUrl" />
-      <h2 class="offcanvas-title h5 text-truncate">{{ song.name | ponyUnknownSong }}</h2>
+      <pony-mobile-action-artwork [item]="song" />
       <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
               (click)="panel.dismiss()"></button>
     </div>

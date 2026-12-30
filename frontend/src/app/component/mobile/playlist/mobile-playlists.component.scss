@@ -43,6 +43,20 @@
   padding: 4px 4.5px;
   border-radius: 9px;
   font-size: 14px;
+
+  &[draggable="false"] {
+    flex: 1;
+    min-width: 0;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+pony-mobile-menu-button {
+  --mobile-menu-icon-inset: 0;
+  justify-items: center;
+  font-size: 1rem;
+  color: var(--color-text-muted);
 }
 
 .playlist-icon {

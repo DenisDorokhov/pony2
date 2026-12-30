@@ -5,19 +5,23 @@ import {catchError, EMPTY, filter, map, merge, Observable, switchMap} from 'rxjs
 import {LoadingState} from '../../../domain/common.model';
 import {Album, AlbumSongs, Artist, ArtistSongs, PlaylistSongs, Song} from '../../../domain/library.model';
 import {AlbumSortingOrder, LibraryService} from '../../../service/library.service';
+import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
 import {PlaybackMode, PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
 import {MobileAlbumComponent} from '../album/mobile-album.component';
-import {readMobileNavigationState} from '../mobile-navigation.model';
+import {MobilePanelId, readMobileNavigationState} from '../mobile-navigation.model';
+import {MobileArtistActionsComponent} from './mobile-artist-actions.component';
 import {MobileArtistComponent} from './mobile-artist.component';
 
 @Component({
-  imports: [MobileAlbumComponent, MobileArtistComponent],
+  imports: [MobileAlbumComponent, MobileArtistActionsComponent, MobileArtistComponent],
   templateUrl: './mobile-artist-route.component.html',
   styleUrl: './mobile-artist-route.component.scss',
 })
 export class MobileArtistRouteComponent implements OnInit {
 
+  protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
+  protected readonly MobilePanelId = MobilePanelId;
   protected artistSongs: ArtistSongs | undefined;
   protected albumSongs: AlbumSongs | undefined;
   protected initialArtist: Artist | undefined;
@@ -211,6 +215,10 @@ export class MobileArtistRouteComponent implements OnInit {
     if (index >= 0) {
       this.playbackService.switchListQueueTail(this.collectArtistLikesQueue(), index);
     }
+  }
+
+  protected get hasArtistSongs(): boolean {
+    return !!this.artistSongs?.albumSongs.some(album => album.songs.length);
   }
 
   protected startArtistShuffle(): void {

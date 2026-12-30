@@ -6,16 +6,14 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
 import {NgbActiveOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule} from '@ngx-translate/core';
-import {distinctUntilChanged} from 'rxjs';
+import {distinctUntilChanged, Subscription, timer} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {AlbumDiscoveryDataDto} from '../../../domain/library.dto';
-import {Album, Artist, ArtistSongs, Song} from '../../../domain/library.model';
-import {UserDto} from '../../../domain/user.dto';
+import {Album, AlbumSongs, Artist, ArtistSongs, Song} from '../../../domain/library.model';
 import {UnknownAlbumPipe} from '../../common/unknown-album.pipe';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {UnknownGenrePipe} from '../../common/unknown-genre.pipe';
 import {PlaybackState} from '../../../service/audio-player.service';
-import {AuthenticationService} from '../../../service/authentication.service';
 import {CountryService} from '../../../service/country.service';
 import {InstallationService} from '../../../service/installation.service';
 import {LibraryDiscoveryService} from '../../../service/library-discovery.service';
@@ -28,6 +26,7 @@ import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
+import {MobileAlbumActionsComponent} from '../album/mobile-album-actions.component';
 import {MobileArtistBiographyComponent} from './mobile-artist-biography.component';
 import {MobileArtistLikesComponent} from './mobile-artist-likes.component';
 import {MobileArtworkComponent} from '../mobile-artwork.component';
@@ -37,7 +36,7 @@ import {MobilePanelId} from '../mobile-navigation.model';
 
 @Component({
   imports: [
-    ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent,
+    ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobileAlbumActionsComponent,
     MobileArtistBiographyComponent, MobileArtistLikesComponent, MobileArtworkComponent, MobileMenuButtonComponent, MobilePanelDirective,
     NoContentIndicatorComponent, RouterLink, TranslateModule, UnknownAlbumPipe, UnknownArtistPipe, UnknownGenrePipe
   ],
@@ -58,9 +57,8 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   @Output() sortChange = new EventEmitter<AlbumSortingOrder>();
   @Output() artistScrollOffsetChange = new EventEmitter<number>();
   @Output() playRequested = new EventEmitter<void>();
-  @Output() radioRequested = new EventEmitter<void>();
-  @Output() shuffleRequested = new EventEmitter<void>();
   @Output() playArtistLikeRequested = new EventEmitter<Song>();
+  @Output() switchQueueRequested = new EventEmitter<Song>();
   @Output() switchArtistLikesQueueRequested = new EventEmitter<Song>();
 
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
@@ -73,10 +71,11 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   protected countryName: string | undefined;
   protected songCount = 0;
   protected currentAlbumId: string | undefined;
+  protected actionAlbum: AlbumSongs | undefined;
+  protected albumPress: {x: number; y: number; timer: Subscription; triggered: boolean} | undefined;
   protected isPlaying = false;
   protected topTrackActionSong: Song | undefined;
 
-  private readonly authenticationService = inject(AuthenticationService);
   private readonly countryService = inject(CountryService);
   private readonly installationService = inject(InstallationService);
   private readonly libraryDiscoveryService = inject(LibraryDiscoveryService);
@@ -93,10 +92,6 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChildren('albumLink')
   private albumLinks!: QueryList<ElementRef<HTMLAnchorElement>>;
   private scrollRestore: AfterRenderRef | undefined;
-
-  protected get isAdmin(): boolean {
-    return this.authenticationService.currentUser?.role === UserDto.Role.ADMIN;
-  }
 
   ngOnInit(): void {
     this.playbackService.observePlaybackEvent().pipe(
@@ -117,6 +112,10 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['artistSongs']) {
+      this.cancelAlbumPress();
+      if (this.actionAlbum) {
+        this.actionAlbum = this.artistSongs?.albumSongs.find(album => album.album.id === this.actionAlbum?.album.id);
+      }
       if (this.topTrackActionSong?.album.artist.id !== this.artistSongs?.artist.id) {
         this.topTrackActionSong = undefined;
       }
@@ -156,11 +155,53 @@ export class MobileArtistComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   protected saveScrollPosition(): void {
+    if (this.albumPress && !this.albumPress.triggered) {
+      this.cancelAlbumPress();
+    }
     if (this.artistSongs) {
       const offset = this.scrollElement.nativeElement.scrollTop;
       this.artistScrollOffsetChange.emit(offset);
       this.mobileScrollRestorationService.saveOffset(offset);
     }
+  }
+
+  protected startAlbumPress(event: TouchEvent, album: AlbumSongs): void {
+    this.cancelAlbumPress();
+    if (event.touches.length !== 1) {
+      return;
+    }
+    this.albumPress = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+      triggered: false,
+      timer: timer(500).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        this.albumPress!.triggered = true;
+        this.actionAlbum = album;
+        this.mobileViewOverlayService.show(MobilePanelId.ALBUM_ACTIONS);
+      }),
+    };
+  }
+
+  protected moveAlbumPress(event: TouchEvent): void {
+    if (!this.albumPress || this.albumPress.triggered) {
+      return;
+    }
+    if (event.touches.length !== 1 ||
+        Math.hypot(event.touches[0].clientX - this.albumPress.x, event.touches[0].clientY - this.albumPress.y) > 10) {
+      this.cancelAlbumPress();
+    }
+  }
+
+  protected endAlbumPress(event: TouchEvent): void {
+    if (this.albumPress?.triggered) {
+      event.preventDefault();
+    }
+    this.cancelAlbumPress();
+  }
+
+  protected cancelAlbumPress(): void {
+    this.albumPress?.timer.unsubscribe();
+    this.albumPress = undefined;
   }
 
   protected changeSort(order: AlbumSortingOrder, panel: NgbActiveOffcanvas): void {

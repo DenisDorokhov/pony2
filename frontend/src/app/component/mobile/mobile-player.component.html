@@ -1,6 +1,9 @@
 @if (song; as currentSong) {
   <div class="mini-player" [style.--mini-player-artwork-color]="miniArtworkColor">
-    <button type="button" class="btn mini-player-song"
+    <button type="button" class="btn mini-player-song" draggable="false"
+            (touchstart)="startSongPress($event, currentSong)" (touchmove)="moveSongPress($event)"
+            (touchend)="endSongPress($event)" (touchcancel)="cancelSongPress()"
+            (contextmenu)="songPress && $event.preventDefault()"
             (click)="mobileViewOverlayService.show(MobilePanelId.PLAYER)">
       <pony-image-loader class="mini-artwork" [url]="currentSong.album.smallArtworkUrl"
                          (imageLoad)="miniArtworkColor = colorFromArtwork($event)" (imageError)="miniArtworkColor = undefined" />
@@ -29,11 +32,14 @@
         </button>
       </header>
 
-      <div class="offcanvas-body">
+      <div class="offcanvas-body" (scroll)="songPress && !songPress.triggered && cancelSongPress()">
         @if (song; as currentSong) {
           @let albumRoute = ['/library/m/album', currentSong.album.id];
           @let albumHref = albumRoute.join('/');
-          <a class="now-playing-artwork" [href]="albumHref"
+          <a class="now-playing-artwork" [href]="albumHref" draggable="false"
+             (touchstart)="startSongPress($event, currentSong)" (touchmove)="moveSongPress($event)"
+             (touchend)="endSongPress($event)" (touchcancel)="cancelSongPress()"
+             (contextmenu)="songPress && $event.preventDefault()"
              (click)="mobileViewOverlayService.followLink($event, albumRoute, {initialData: currentSong})">
             <span class="visually-hidden">{{ 'largeSong.goToSongButton' | translate }}</span>
             <pony-image-loader [url]="currentSong.album.largeArtworkUrl"
@@ -46,8 +52,10 @@
                       [disabled]="favoritePending" (click)="toggleFavorite(currentSong)">
                 <i class="bi" [class.bi-star-fill]="isLikedSong" [class.bi-star]="!isLikedSong"></i>
               </button>
-              <a class="song-info text-center text-decoration-none"
-                 [href]="albumHref"
+              <a class="song-info text-center text-decoration-none" [href]="albumHref" draggable="false"
+                 (touchstart)="startSongPress($event, currentSong)" (touchmove)="moveSongPress($event)"
+                 (touchend)="endSongPress($event)" (touchcancel)="cancelSongPress()"
+                 (contextmenu)="songPress && $event.preventDefault()"
                  (click)="mobileViewOverlayService.followLink($event, albumRoute, {initialData: currentSong})">
                 <h2 class="mb-1 text-body text-truncate">
                   {{ currentSong.name | ponyUnknownSong }}
@@ -171,52 +179,57 @@
         </ng-template>
       }
 
-      @if (mobileViewOverlayService.has(MobilePanelId.PLAYER_SONG_ACTIONS) && selectedSong; as song) {
-        <ng-template [ponyMobilePanel]="MobilePanelId.PLAYER_SONG_ACTIONS" let-panel [panelOptions]="{container: nowPlaying}">
-          <div class="offcanvas-header gap-2">
-            <pony-image-loader class="sheet-artwork" [url]="song.album.smallArtworkUrl" />
-            <h2 class="offcanvas-title h5 flex-grow-1 text-truncate">{{ song.name | ponyUnknownSong }}</h2>
-            <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
-          </div>
-          <div class="offcanvas-body player-sheet">
-            <div class="list-group">
-              <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
-                      (click)="panel.close(); playNext(song)">
-                <i class="bi bi-play-circle-fill"></i>{{ 'library.song.playNext' | translate }}
-              </button>
-              <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
-                      (click)="panel.close(); addToQueue(song)">
-                <i class="bi bi-plus-circle-fill"></i>{{ 'library.song.addToQueue' | translate }}
-              </button>
-              <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
-                      (click)="panel.close(); switchQueue(song)">
-                <i class="bi bi-sign-merge-right-fill"></i>{{ 'library.song.switchQueue' | translate }}
-              </button>
-              <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
-                      (click)="panel.close(); createQueue(song)">
-                <i class="bi bi-plus-lg"></i>{{ 'library.song.createQueue' | translate }}
-              </button>
-              <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
-                      (click)="mobileViewOverlayService.replace(MobilePanelId.PLAYER_PLAYLIST)">
-                <i class="bi bi-music-note-list"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
-              </button>
-              <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
-                      (click)="panel.close(); download(song)">
-                <i class="bi bi-download"></i>{{ 'library.song.download' | translate }}
-              </button>
-            </div>
-          </div>
-        </ng-template>
-      }
-
-      @if (mobileViewOverlayService.has(MobilePanelId.PLAYER_PLAYLIST) && selectedSong; as song) {
-        <ng-template [ponyMobilePanel]="MobilePanelId.PLAYER_PLAYLIST" [panelOptions]="{container: nowPlaying}">
-          <pony-mobile-playlist-add-song [songs]="[song]" />
-        </ng-template>
-      }
+      <ng-container [ngTemplateOutlet]="songPanels" [ngTemplateOutletContext]="{$implicit: nowPlaying}" />
     </div>
   </ng-template>
+} @else {
+  <ng-container [ngTemplateOutlet]="songPanels" />
 }
+
+<ng-template #songPanels let-nowPlaying>
+  @if (mobileViewOverlayService.has(MobilePanelId.PLAYER_SONG_ACTIONS) && selectedSong; as song) {
+    <ng-template [ponyMobilePanel]="MobilePanelId.PLAYER_SONG_ACTIONS" let-panel [panelOptions]="{container: nowPlaying}">
+      <div class="offcanvas-header gap-2">
+        <pony-mobile-action-artwork [item]="song" />
+        <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate" (click)="panel.dismiss()"></button>
+      </div>
+      <div class="offcanvas-body player-sheet">
+        <div class="list-group">
+          <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
+                  (click)="panel.close(); playNext(song)">
+            <i class="bi bi-play-circle-fill"></i>{{ 'library.song.playNext' | translate }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
+                  (click)="panel.close(); addToQueue(song)">
+            <i class="bi bi-plus-circle-fill"></i>{{ 'library.song.addToQueue' | translate }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
+                  (click)="panel.close(); switchQueue(song)">
+            <i class="bi bi-sign-merge-right-fill"></i>{{ 'library.song.switchQueue' | translate }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
+                  (click)="panel.close(); createQueue(song)">
+            <i class="bi bi-plus-lg"></i>{{ 'library.song.createQueue' | translate }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
+                  (click)="mobileViewOverlayService.replace(MobilePanelId.PLAYER_PLAYLIST)">
+            <i class="bi bi-music-note-list"></i>{{ 'library.song.selectOrCreatePlaylist' | translate }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action sheet-option d-flex align-items-center gap-2 border-0 rounded-2"
+                  (click)="panel.close(); download(song)">
+            <i class="bi bi-download"></i>{{ 'library.song.download' | translate }}
+          </button>
+        </div>
+      </div>
+    </ng-template>
+  }
+
+  @if (mobileViewOverlayService.has(MobilePanelId.PLAYER_PLAYLIST) && selectedSong; as song) {
+    <ng-template [ponyMobilePanel]="MobilePanelId.PLAYER_PLAYLIST" [panelOptions]="{container: nowPlaying}">
+      <pony-mobile-playlist-add-song [songs]="[song]" />
+    </ng-template>
+  }
+</ng-template>
 
 <ng-template #playIcon>
   @if (isLoading) {

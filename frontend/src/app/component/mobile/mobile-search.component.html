@@ -17,7 +17,9 @@
 }
 
 <div class="search-content">
-  <div #results class="search-results" data-pony-image-loader-scroller>
+  <div #results class="search-results" data-pony-image-loader-scroller
+       (touchend)="endResultPress($event)" (touchcancel)="cancelResultPress()"
+       (contextmenu)="resultPress && $event.preventDefault()">
     @switch (loadingState) {
       @case (LoadingState.LOADING) {
         <pony-loading-indicator />
@@ -36,7 +38,8 @@
           <div class="list-group">
             @for (artist of searchResult.artists; track artist.id) {
               <div class="d-flex align-items-center">
-                <a class="search-row list-group-item list-group-item-action border-0"
+                <a class="search-row list-group-item list-group-item-action border-0" draggable="false"
+                   (touchstart)="startResultPress($event, artist)"
                    [routerLink]="['/library/m/artist', artist.id]" [info]="artist">
                   <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
                                      [rounded]="!!artist.discoveryData?.avatarExternalImageUrl" />
@@ -60,7 +63,8 @@
           <div class="list-group">
             @for (song of searchResult.songs; track song.id) {
               <div class="d-flex align-items-center">
-                <a class="search-row list-group-item list-group-item-action border-0"
+                <a class="search-row list-group-item list-group-item-action border-0" draggable="false"
+                   (touchstart)="startResultPress($event, song)"
                    [routerLink]="['/library/m/album', song.album.id]" [info]="song" [state]="{playSong: true}">
                   <pony-image-loader [url]="song.album.smallArtworkUrl" />
                   <span class="search-label">
@@ -89,7 +93,8 @@
           <div class="list-group">
             @for (album of searchResult.albums; track album.id) {
               <div class="d-flex align-items-center">
-                <a class="search-row list-group-item list-group-item-action border-0"
+                <a class="search-row list-group-item list-group-item-action border-0" draggable="false"
+                   (touchstart)="startResultPress($event, album)"
                    [routerLink]="['/library/m/album', album.id]" [info]="album">
                   <pony-image-loader [url]="album.smallArtworkUrl" />
                   <span class="search-label">
@@ -113,17 +118,7 @@
 @if (active && mobileViewOverlayService.has(MobilePanelId.SEARCH_ACTIONS) && actionItem; as item) {
   <ng-template [ponyMobilePanel]="MobilePanelId.SEARCH_ACTIONS" let-panel>
     <div class="offcanvas-header gap-2">
-      @if (item instanceof Artist) {
-        <pony-image-loader class="sheet-artwork" [url]="item.discoveryData?.avatarExternalImageUrl || item.smallArtworkUrl"
-                           [rounded]="!!item.discoveryData?.avatarExternalImageUrl" />
-        <h2 class="offcanvas-title h5 text-truncate">{{ item.name | ponyUnknownArtist }}</h2>
-      } @else if (item instanceof Song) {
-        <pony-image-loader class="sheet-artwork" [url]="item.album.smallArtworkUrl" />
-        <h2 class="offcanvas-title h5 text-truncate">{{ item.name | ponyUnknownSong }}</h2>
-      } @else {
-        <pony-image-loader class="sheet-artwork" [url]="item.smallArtworkUrl" />
-        <h2 class="offcanvas-title h5 text-truncate">{{ item.name | ponyUnknownAlbum }}</h2>
-      }
+      <pony-mobile-action-artwork [item]="item" />
       <button type="button" class="btn-close my-0 me-0 ms-auto flex-shrink-0" [title]="'shared.closeButton' | translate"
               (click)="panel.dismiss()"></button>
     </div>

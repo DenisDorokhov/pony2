@@ -5,10 +5,10 @@ import {
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {finalize} from 'rxjs';
+import {finalize, Subscription, timer} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {AlbumDiscoveryDataDto} from '../../../domain/library.dto';
-import {Album, AlbumSongs, Song} from '../../../domain/library.model';
+import {Album, AlbumSongs, Artist, Song} from '../../../domain/library.model';
 import {ArtistSubtitlePipe} from '../../common/artist-subtitle.pipe';
 import {UnknownAlbumPipe} from '../../common/unknown-album.pipe';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
@@ -29,6 +29,7 @@ import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
 import {MobileAlbumActionsComponent} from './mobile-album-actions.component';
+import {MobileActionArtworkComponent} from '../mobile-action-artwork.component';
 import {MobileArtworkComponent} from '../mobile-artwork.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from '../playlist/mobile-playlist-add-song.component';
@@ -42,7 +43,8 @@ interface AlbumDisc {
 @Component({
   imports: [
     ArtistSubtitlePipe, ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobileAlbumActionsComponent,
-    MobileArtworkComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NoContentIndicatorComponent, RouterLink, TranslateModule,
+    MobileActionArtworkComponent, MobileArtworkComponent, MobilePanelDirective, MobilePlaylistAddSongComponent,
+    NoContentIndicatorComponent, RouterLink, TranslateModule,
     UnknownAlbumPipe, UnknownArtistPipe, UnknownSongPipe,
   ],
   selector: 'pony-mobile-album',
@@ -68,6 +70,7 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   protected readonly pendingFavorites = new Map<string, boolean>();
   protected currentSong: Song | undefined;
   protected actionSong: Song | undefined;
+  protected press: {x: number; y: number; timer: Subscription; triggered: boolean} | undefined;
   protected isPlaying = false;
   protected discs: AlbumDisc[] = [];
   protected duration = '';
@@ -93,6 +96,7 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['albumSongs']) {
+      this.cancelPress();
       if (this.actionSong?.album.id !== this.albumSongs?.album.id) {
         this.actionSong = undefined;
       }
@@ -171,9 +175,54 @@ export class MobileAlbumComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   protected rememberScroll(scroller: HTMLElement): void {
+    if (this.press && !this.press.triggered) {
+      this.cancelPress();
+    }
     if (this.scrollNavigationId !== undefined) {
       this.mobileScrollRestorationService.saveOffset(scroller.scrollTop);
     }
+  }
+
+  protected startPress(event: TouchEvent, item: Artist | Song): void {
+    this.cancelPress();
+    if (event.touches.length !== 1) {
+      return;
+    }
+    this.press = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+      triggered: false,
+      timer: timer(500).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        this.press!.triggered = true;
+        if (item instanceof Song) {
+          this.showSongActions(item);
+        } else {
+          this.mobileViewOverlayService.show(MobilePanelId.ARTIST_ACTIONS);
+        }
+      }),
+    };
+  }
+
+  protected movePress(event: TouchEvent): void {
+    if (!this.press || this.press.triggered) {
+      return;
+    }
+    if (event.touches.length !== 1 ||
+        Math.hypot(event.touches[0].clientX - this.press.x, event.touches[0].clientY - this.press.y) > 10) {
+      this.cancelPress();
+    }
+  }
+
+  protected endPress(event: TouchEvent): void {
+    if (this.press?.triggered) {
+      event.preventDefault();
+    }
+    this.cancelPress();
+  }
+
+  protected cancelPress(): void {
+    this.press?.timer.unsubscribe();
+    this.press = undefined;
   }
 
   protected async showSongActions(song: Song): Promise<void> {

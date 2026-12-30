@@ -3,7 +3,7 @@ import {NgTemplateOutlet} from '@angular/common';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {NgbActiveOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {finalize} from 'rxjs';
+import {finalize, Subscription, timer} from 'rxjs';
 import {Song} from '../../domain/library.model';
 import {UnknownAlbumPipe} from '../common/unknown-album.pipe';
 import {UnknownArtistPipe} from '../common/unknown-artist.pipe';
@@ -17,6 +17,7 @@ import {PlaybackMode, PlaybackService} from '../../service/playback.service';
 import {PlaylistService} from '../../service/playlist.service';
 import {dominantImageColor} from '../../utils/image-color.utils';
 import {ImageLoaderComponent} from '../common/image-loader.component';
+import {MobileActionArtworkComponent} from './mobile-action-artwork.component';
 import {MobileMenuButtonComponent} from './mobile-menu-button.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from './playlist/mobile-playlist-add-song.component';
@@ -24,7 +25,7 @@ import {MobilePanelId} from './mobile-navigation.model';
 
 @Component({
   imports: [
-    ImageLoaderComponent, MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NgTemplateOutlet,
+    ImageLoaderComponent, MobileActionArtworkComponent, MobileMenuButtonComponent, MobilePanelDirective, MobilePlaylistAddSongComponent, NgTemplateOutlet,
     TranslateModule, UnknownAlbumPipe, UnknownArtistPipe, UnknownSongPipe
   ],
   selector: 'pony-mobile-player',
@@ -41,6 +42,7 @@ export class MobilePlayerComponent implements OnInit {
   protected artworkColor: string | undefined;
   protected miniArtworkColor: string | undefined;
   protected selectedSong: Song | undefined;
+  protected songPress: {x: number; y: number; timer: Subscription; triggered: boolean} | undefined;
   protected progress = 0;
   protected isLikedSong = false;
   protected favoritePending = false;
@@ -146,6 +148,47 @@ export class MobilePlayerComponent implements OnInit {
   protected setPlaybackMode(mode: PlaybackMode, panel: NgbActiveOffcanvas): void {
     this.playbackService.mode = mode;
     panel.close();
+  }
+
+  protected startSongPress(event: TouchEvent, song: Song): void {
+    this.cancelSongPress();
+    if (event.touches.length !== 1) {
+      return;
+    }
+    const expanded = this.mobileViewOverlayService.has(MobilePanelId.PLAYER);
+    this.songPress = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+      triggered: false,
+      timer: timer(500).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        this.songPress!.triggered = true;
+        if (this.song?.id === song.id && this.mobileViewOverlayService.has(MobilePanelId.PLAYER) === expanded) {
+          this.showSongActions(this.song);
+        }
+      }),
+    };
+  }
+
+  protected moveSongPress(event: TouchEvent): void {
+    if (!this.songPress || this.songPress.triggered) {
+      return;
+    }
+    if (event.touches.length !== 1 ||
+        Math.hypot(event.touches[0].clientX - this.songPress.x, event.touches[0].clientY - this.songPress.y) > 10) {
+      this.cancelSongPress();
+    }
+  }
+
+  protected endSongPress(event: TouchEvent): void {
+    if (this.songPress?.triggered) {
+      event.preventDefault();
+    }
+    this.cancelSongPress();
+  }
+
+  protected cancelSongPress(): void {
+    this.songPress?.timer.unsubscribe();
+    this.songPress = undefined;
   }
 
   protected async showSongActions(song: Song): Promise<void> {

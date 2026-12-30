@@ -6,7 +6,12 @@
   <pony-mobile-artist [artistSongs]="artistSongs" [initialArtist]="initialArtist" [loadingState]="loadingState" [sort]="sort"
                       [likeCount]="likeCount" [likedAndTopSongs]="likedAndTopSongs"
                       [(artistScrollOffset)]="artistScrollOffset" (sortChange)="changeSort($event)"
-                      (playRequested)="playArtist()" (shuffleRequested)="startArtistShuffle()"
-                      (radioRequested)="startArtistRadio()" (playArtistLikeRequested)="playArtistLike($event)"
+                      (playRequested)="playArtist()" (playArtistLikeRequested)="playArtistLike($event)"
+                      (switchQueueRequested)="switchQueue($event)"
                       (switchArtistLikesQueueRequested)="switchArtistLikesQueue($event)" />
+}
+
+@if (artistSongs && mobileViewOverlayService.has(MobilePanelId.ARTIST_ACTIONS) && !mobileViewOverlayService.has(MobilePanelId.ABOUT)) {
+  <pony-mobile-artist-actions [artist]="artistSongs.artist" [playbackDisabled]="!hasArtistSongs"
+                              (radioRequested)="startArtistRadio()" (shuffleRequested)="startArtistShuffle()" />
 }

@@ -1,4 +1,5 @@
-<div #scroller class="biography-scroll" data-pony-image-loader-scroller>
+<div #scroller class="biography-scroll" data-pony-image-loader-scroller
+     [inert]="mobileViewOverlayService.isOpen(MobilePanelId.ARTIST_ACTIONS)">
   <header #topbar class="biography-topbar">
     <button type="button" class="btn back-link" (click)="closeRequested.emit()">
       <i class="bi bi-chevron-down"></i>
@@ -75,7 +76,10 @@
           <h2 class="h5 mb-2">{{ 'artistBiography.similarArtists' | translate }}</h2>
           <div class="similar-artists-grid">
             @for (artist of visibleSimilarArtists; track artist.id) {
-              <a class="btn similar-artist" [href]="'/library/m/artist/' + artist.id"
+              <a class="btn similar-artist" draggable="false" [href]="'/library/m/artist/' + artist.id"
+                 (touchstart)="startArtistPress($event, artist)" (touchmove)="moveArtistPress($event)"
+                 (touchend)="endArtistPress($event)" (touchcancel)="cancelArtistPress()"
+                 (contextmenu)="artistPress && $event.preventDefault()"
                  (click)="mobileViewOverlayService.followLink($event, ['/library/m/artist', artist.id], {initialData: artist})">
                 <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.largeArtworkUrl"
                                    [rounded]="true" />
@@ -99,3 +103,9 @@
     </article>
   }
 </div>
+
+@if (mobileViewOverlayService.has(MobilePanelId.ARTIST_ACTIONS) && actionArtist; as artist) {
+  <pony-mobile-artist-actions [artist]="artist" [container]="element.nativeElement"
+                              (radioRequested)="playArtist(artist, PlaybackMode.RADIO)"
+                              (shuffleRequested)="playArtist(artist, PlaybackMode.SHUFFLE)" />
+}

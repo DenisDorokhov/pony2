@@ -144,17 +144,12 @@
   }
 }
 
-.artist-sheet-header {
-  pony-image-loader, .btn-close {
-    flex: none;
-    width: 44px;
-    height: 44px;
-  }
-
-  .btn-close {
-    padding: 0;
-    margin: 0;
-  }
+.artist-sheet-header .btn-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
 }
 
 .artist-sheet {
@@ -197,6 +192,8 @@
   border-radius: 8px;
   color: var(--bs-body-color);
   text-decoration: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 
   &.current {
     background-color: var(--color-selection-background);
@@ -233,6 +230,7 @@
     width: 100%;
     aspect-ratio: 1;
     border-radius: inherit;
+    pointer-events: none;
   }
 }
 

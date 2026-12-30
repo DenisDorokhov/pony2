@@ -5,10 +5,10 @@ import {RouterLink} from '@angular/router';
 import {CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport} from '@angular/cdk/scrolling';
 import {NgbActiveOffcanvas} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {combineLatest, distinctUntilChanged} from 'rxjs';
+import {combineLatest, distinctUntilChanged, Subscription, timer} from 'rxjs';
 import {LoadingState} from '../../../domain/common.model';
 import {ScanStatisticsDto} from '../../../domain/library.dto';
-import {Artist, Genre} from '../../../domain/library.model';
+import {Artist, Genre, Song} from '../../../domain/library.model';
 import {UnknownArtistPipe} from '../../common/unknown-artist.pipe';
 import {ArtistSubtitlePipe} from '../../common/artist-subtitle.pipe';
 import {PlaybackState} from '../../../service/audio-player.service';
@@ -18,13 +18,15 @@ import {LibraryScanService} from '../../../service/library-scan.service';
 import {ArtistSortingOrder, LibraryService} from '../../../service/library.service';
 import {MobileViewOverlayService} from '../../../service/mobile/mobile-view-overlay.service';
 import {MobilePanelId} from '../mobile-navigation.model';
-import {PlaybackService} from '../../../service/playback.service';
+import {NotificationService} from '../../../service/notification.service';
+import {PlaybackMode, PlaybackService} from '../../../service/playback.service';
 import {shouldShowNewIndicator} from '../../../utils/indicator.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
 import {MobilePanelDirective} from '../mobile-panel.directive';
+import {MobileArtistActionsComponent} from './mobile-artist-actions.component';
 
 const ALL_ARTISTS = 'all';
 const UPDATED_ARTISTS = 'updated';
@@ -40,7 +42,7 @@ interface ArtistFilterOption {
 @Component({
   imports: [
     CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport, FormsModule, TranslateModule,
-    ArtistSubtitlePipe, ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobilePanelDirective,
+    ArtistSubtitlePipe, ErrorIndicatorComponent, ImageLoaderComponent, LoadingIndicatorComponent, MobileArtistActionsComponent, MobilePanelDirective,
     NoContentIndicatorComponent, RouterLink, UnknownArtistPipe
   ],
   selector: 'pony-mobile-artists',
@@ -54,12 +56,15 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
 
   protected readonly ArtistSortingOrder = ArtistSortingOrder;
   protected readonly LoadingState = LoadingState;
+  protected readonly PlaybackMode = PlaybackMode;
   protected readonly rowHeight = 64;
   protected loadingState = LoadingState.LOADING;
   protected scanStatistics: ScanStatisticsDto | null | undefined;
   protected commonOptions: ArtistFilterOption[] = [];
   protected selectedFilter: ArtistFilterOption | undefined;
   protected filteredArtists: Artist[] = [];
+  protected actionArtist: Artist | undefined;
+  protected artistPress: {x: number; y: number; timer: Subscription; triggered: boolean} | undefined;
   protected currentArtistId: string | undefined;
   protected isPlaying = false;
   protected filterQuery = '';
@@ -69,6 +74,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
   private readonly libraryScanService = inject(LibraryScanService);
   private readonly countryService = inject(CountryService);
   private readonly installationService = inject(InstallationService);
+  private readonly notificationService = inject(NotificationService);
   private readonly playbackService = inject(PlaybackService);
   private readonly translateService = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
@@ -80,6 +86,7 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
   private artistScroll!: CdkVirtualScrollableElement;
 
   private artists: Artist[] = [];
+  private playbackRequest: Subscription | undefined;
   private scrollOffset = 0;
   private scrollToCurrentArtistPending = true;
   private _active = true;
@@ -96,8 +103,12 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
     if (this._active === active) {
       return;
     }
-    if (!active && this.artistScroll?.getElementRef().nativeElement.clientHeight) {
-      this.scrollOffset = this.artistScroll.measureScrollOffset('top');
+    if (!active) {
+      this.cancelArtistPress();
+      this.playbackRequest?.unsubscribe();
+      if (this.artistScroll?.getElementRef().nativeElement.clientHeight) {
+        this.scrollOffset = this.artistScroll.measureScrollOffset('top');
+      }
     }
     this._active = active;
     if (active) {
@@ -167,6 +178,9 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
 
   ngAfterViewInit(): void {
     this.artistScroll.elementScrolled().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (!this.artistPress?.triggered) {
+        this.cancelArtistPress();
+      }
       if (this.active && this.artistScroll.getElementRef().nativeElement.clientHeight) {
         this.scrollOffset = this.artistScroll.measureScrollOffset('top');
       }
@@ -175,6 +189,71 @@ export class MobileArtistsComponent implements OnInit, AfterViewInit {
 
   protected trackByArtist(_: number, artist: Artist): string {
     return artist.id;
+  }
+
+  protected startArtistPress(event: TouchEvent, artist: Artist): void {
+    this.cancelArtistPress();
+    if (event.touches.length !== 1) {
+      return;
+    }
+    this.artistPress = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+      triggered: false,
+      timer: timer(500).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        this.artistPress!.triggered = true;
+        this.showArtistActions(artist);
+      }),
+    };
+  }
+
+  protected moveArtistPress(event: TouchEvent): void {
+    if (!this.artistPress || this.artistPress.triggered) {
+      return;
+    }
+    if (event.touches.length !== 1 ||
+        Math.hypot(event.touches[0].clientX - this.artistPress.x, event.touches[0].clientY - this.artistPress.y) > 10) {
+      this.cancelArtistPress();
+    }
+  }
+
+  protected endArtistPress(event: TouchEvent): void {
+    if (this.artistPress?.triggered) {
+      event.preventDefault();
+    }
+    this.cancelArtistPress();
+  }
+
+  protected cancelArtistPress(): void {
+    this.artistPress?.timer.unsubscribe();
+    this.artistPress = undefined;
+  }
+
+  protected async showArtistActions(artist: Artist): Promise<void> {
+    if (await this.mobileViewOverlayService.show(MobilePanelId.ARTIST_ACTIONS)) {
+      this.actionArtist = artist;
+    }
+  }
+
+  protected playArtist(artist: Artist, mode: PlaybackMode): void {
+    this.playbackRequest?.unsubscribe();
+    this.playbackRequest = this.libraryService.getArtistSongs(artist.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: artistSongs => {
+        const songs = artistSongs.albumSongs.flatMap(album => album.songs.sort(Song.compare));
+        if (!songs.length) {
+          this.showPlaybackError('mobile.noSongs');
+          return;
+        }
+        this.playbackService.mode = PlaybackMode.NORMAL;
+        this.playbackService.switchQueue(songs, Math.floor(Math.random() * songs.length));
+        this.playbackService.mode = mode;
+      },
+      error: () => this.showPlaybackError('shared.errorIndicatorLabel'),
+    });
+  }
+
+  private showPlaybackError(message: string): void {
+    this.notificationService.error(this.translateService.instant('mobile.artistActions'), this.translateService.instant(message));
   }
 
   private artistCountryCode(artist: Artist): string | undefined {

@@ -7,7 +7,7 @@ import {
   CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport
 } from '@angular/cdk/scrolling';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {finalize} from 'rxjs';
+import {finalize, Subscription, takeUntil, timer} from 'rxjs';
 import {PlaybackHistorySong, PlaylistSong, Song} from '../../domain/library.model';
 import {UnknownAlbumPipe} from '../common/unknown-album.pipe';
 import {UnknownArtistPipe} from '../common/unknown-artist.pipe';
@@ -20,14 +20,17 @@ import {PlaybackService} from '../../service/playback.service';
 import {PlaylistService} from '../../service/playlist.service';
 import {formatTimeDifference} from '../../utils/format.utils';
 import {ImageLoaderComponent} from '../common/image-loader.component';
+import {MobileActionArtworkComponent} from './mobile-action-artwork.component';
 import {MobilePanelDirective} from './mobile-panel.directive';
 import {MobilePlaylistAddSongComponent} from './playlist/mobile-playlist-add-song.component';
 import {MobilePanelId} from './mobile-navigation.model';
 
+const TOUCH_DRAG_DELAY = 250;
+
 @Component({
   imports: [
     CdkDrag, CdkDropList, CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollableElement, CdkVirtualScrollViewport,
-    ImageLoaderComponent, MobilePanelDirective, MobilePlaylistAddSongComponent,
+    ImageLoaderComponent, MobileActionArtworkComponent, MobilePanelDirective, MobilePlaylistAddSongComponent,
     TranslateModule, UnknownAlbumPipe, UnknownArtistPipe, UnknownSongPipe,
   ],
   selector: 'pony-mobile-song-list',
@@ -39,6 +42,7 @@ export class MobileSongListComponent implements OnInit {
   @Input() entries: (PlaylistSong | PlaybackHistorySong)[] = [];
   @Input() active = true;
   @Input() showPlayedAt = false;
+  @Input() longPressActions = false;
   @Input() reorderable = false;
   @Input() removable = false;
   @Input() saving = false;
@@ -50,11 +54,12 @@ export class MobileSongListComponent implements OnInit {
   protected readonly mobileViewOverlayService = inject(MobileViewOverlayService);
   protected readonly MobilePanelId = MobilePanelId;
   protected readonly rowHeight = 52;
-  protected readonly dragDelay = {touch: 250, mouse: 0};
+  protected readonly dragDelay = {touch: TOUCH_DRAG_DELAY, mouse: 0};
   protected readonly pendingFavorites = new Map<string, boolean>();
   protected currentSongId: string | undefined;
   protected isPlaying = false;
   protected actionEntry: PlaylistSong | PlaybackHistorySong | undefined;
+  protected songPress: {x: number; y: number; timer: Subscription; triggered: boolean} | undefined;
 
   private readonly playbackService = inject(PlaybackService);
   private readonly playlistService = inject(PlaylistService);
@@ -129,6 +134,60 @@ export class MobileSongListComponent implements OnInit {
     });
   }
 
+  protected startSongPress(event: TouchEvent, index: number): void {
+    if (!this.longPressActions) {
+      return;
+    }
+    this.cancelSongPress();
+    if (event.touches.length !== 1 || this.drag) {
+      return;
+    }
+    const entry = this.entries[index];
+    this.songPress = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+      triggered: false,
+      timer: timer(500).pipe(
+        takeUntil(this.viewport.scrollable.elementScrolled()),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(() => {
+        if (this.songPress && this.active && this.entries[index] === entry) {
+          this.songPress.triggered = true;
+          // CDK reads the delay on movement, even for a touch it already accepted.
+          this.dragDelay.touch = Infinity;
+          this.showSongActions(entry);
+        }
+      }),
+    };
+  }
+
+  protected moveSongPress(event: TouchEvent): void {
+    if (!this.songPress) {
+      return;
+    }
+    if (this.songPress.triggered) {
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+    } else if (event.touches.length !== 1 ||
+        Math.hypot(event.touches[0].clientX - this.songPress.x, event.touches[0].clientY - this.songPress.y) > 10) {
+      this.cancelSongPress();
+    }
+  }
+
+  protected endSongPress(event: TouchEvent): void {
+    if (this.songPress?.triggered) {
+      event.preventDefault();
+    }
+    this.cancelSongPress();
+  }
+
+  protected cancelSongPress(): void {
+    this.songPress?.timer.unsubscribe();
+    this.songPress = undefined;
+    this.dragDelay.touch = TOUCH_DRAG_DELAY;
+  }
+
   protected async showSongActions(entry: PlaylistSong | PlaybackHistorySong): Promise<void> {
     if (await this.mobileViewOverlayService.show(MobilePanelId.LIST_SONG_ACTIONS)) {
       this.actionEntry = entry;
@@ -159,6 +218,7 @@ export class MobileSongListComponent implements OnInit {
   }
 
   protected startDrag(index: number): void {
+    this.cancelSongPress();
     this.drag = {entries: this.entries, index};
   }
 

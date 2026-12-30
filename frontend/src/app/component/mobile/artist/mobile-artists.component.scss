@@ -61,9 +61,8 @@
 .artist-row {
   display: flex;
   align-items: center;
-  gap: 12px;
   height: 64px;
-  padding: 6px;
+  padding: 0;
   border-radius: 9px;
   background: transparent;
   -webkit-tap-highlight-color: transparent;
@@ -72,20 +71,46 @@
     background-color: var(--color-selection-background);
     --bs-secondary-color: var(--bs-body-color);
 
-    &:where([data-bs-theme="light"] *):not(:active) {
+    &:where([data-bs-theme="light"] *):not(:has(> .artist-link:active)) {
       color: var(--color-selection-text);
       --bs-secondary-color: var(--color-selection-text);
     }
   }
 
-  &:active {
+  &:has(> .artist-link:active) {
     background-color: var(--bs-secondary-bg);
   }
+}
+
+.artist-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 6px;
+  color: inherit;
+  user-select: none;
+  -webkit-touch-callout: none;
 
   pony-image-loader {
     flex: 0 0 52px;
     width: 52px;
     height: 52px;
+    pointer-events: none;
+  }
+}
+
+.options-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--bs-secondary-color);
+
+  .bi {
+    display: flex;
   }
 }
 
@@ -104,7 +129,8 @@
 
 .playback-indicator {
   display: flex;
-  flex: 0 0 20px;
+  flex: 0 0 16px;
+  translate: 4px 0;
 
   &.bi-volume-up-fill::before {
     transform: translateX(0.25em);

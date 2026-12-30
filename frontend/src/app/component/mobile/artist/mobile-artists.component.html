@@ -65,10 +65,12 @@
       <cdk-virtual-scroll-viewport [itemSize]="rowHeight" [minBufferPx]="rowHeight * 8" [maxBufferPx]="rowHeight * 16"
         [style.min-height.px]="filteredArtists.length * rowHeight">
         <div class="list-group">
-          <div *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist">
-            @let current = artist.id === currentArtistId;
-            <a class="artist-row list-group-item border-0 text-decoration-none"
-               [routerLink]="['/library/m/artist', artist.id]" [class.current]="current">
+          <div *cdkVirtualFor="let artist of filteredArtists; trackBy: trackByArtist"
+               class="artist-row list-group-item border-0" [class.current]="artist.id === currentArtistId">
+            <a class="artist-link text-decoration-none" draggable="false" [routerLink]="['/library/m/artist', artist.id]"
+               (touchstart)="startArtistPress($event, artist)" (touchmove)="moveArtistPress($event)"
+               (touchend)="endArtistPress($event)" (touchcancel)="cancelArtistPress()"
+               (contextmenu)="artistPress && $event.preventDefault()">
               <pony-image-loader [url]="artist.discoveryData?.avatarExternalImageUrl || artist.smallArtworkUrl"
                                  [rounded]="!!artist.discoveryData?.avatarExternalImageUrl"></pony-image-loader>
               <div class="artist-label">
@@ -82,16 +84,25 @@
                   <div class="artist-details small text-body-secondary text-truncate">{{ details }}</div>
                 }
               </div>
-              @if (current) {
+              @if (artist.id === currentArtistId) {
                 <i class="bi playback-indicator" [class.bi-volume-up-fill]="isPlaying" [class.bi-volume-off-fill]="!isPlaying"></i>
               }
             </a>
+            <button type="button" class="btn options-button" [title]="'mobile.artistActions' | translate"
+                    (click)="showArtistActions(artist)">
+              <i class="bi bi-three-dots-vertical"></i>
+            </button>
           </div>
         </div>
       </cdk-virtual-scroll-viewport>
     </div>
   </div>
 </div>
+
+@if (active && mobileViewOverlayService.has(MobilePanelId.ARTIST_ACTIONS) && actionArtist; as artist) {
+  <pony-mobile-artist-actions [artist]="artist" (radioRequested)="playArtist(artist, PlaybackMode.RADIO)"
+                              (shuffleRequested)="playArtist(artist, PlaybackMode.SHUFFLE)" />
+}
 
 @if (mobileViewOverlayService.has(MobilePanelId.ARTIST_FILTERS) && active && commonOptions.length) {
   <ng-template [ponyMobilePanel]="MobilePanelId.ARTIST_FILTERS" let-panel>
