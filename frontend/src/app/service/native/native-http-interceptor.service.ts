@@ -2,7 +2,7 @@ import {HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest}
 import {inject, Injectable} from '@angular/core';
 import {EMPTY, Observable, throwError} from 'rxjs';
 import {catchError, filter} from 'rxjs/operators';
-import {ServerConnectionService} from './server-connection.service';
+import {NativeServerConnectionService} from './native-server-connection.service';
 import {TokenStorageService} from '../token-storage.service';
 
 @Injectable({
@@ -10,14 +10,14 @@ import {TokenStorageService} from '../token-storage.service';
 })
 export class NativeHttpInterceptor implements HttpInterceptor {
 
-  private readonly serverConnectionService = inject(ServerConnectionService);
+  private readonly nativeServerConnectionService = inject(NativeServerConnectionService);
   private readonly tokenStorageService = inject(TokenStorageService);
 
   intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
     if (!request.url.startsWith('/api/')) {
       return next.handle(request.clone({headers: request.headers.delete('Authorization')}));
     }
-    const origin = this.serverConnectionService.origin;
+    const origin = this.nativeServerConnectionService.origin;
     if (!origin) {
       return throwError(() => new HttpErrorResponse({url: request.url, error: 'Select a Pony server first.'}));
     }
@@ -30,7 +30,7 @@ export class NativeHttpInterceptor implements HttpInterceptor {
     if (authorization !== null && (!accessToken || authorization !== `Bearer ${accessToken}`)) {
       return EMPTY;
     }
-    const isCurrentSession = () => this.serverConnectionService.origin === origin && this.tokenStorageService.accessToken === accessToken;
+    const isCurrentSession = () => this.nativeServerConnectionService.origin === origin && this.tokenStorageService.accessToken === accessToken;
     return next.handle(request.clone({url: url.href})).pipe(
       filter(isCurrentSession),
       catchError(error => isCurrentSession() ? throwError(() => error) : EMPTY),

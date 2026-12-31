@@ -24,13 +24,14 @@ import {NgbDateAdapter, NgbDateNativeAdapter} from '@ng-bootstrap/ng-bootstrap';
 import {provideHighlightOptions} from 'ngx-highlightjs';
 import {isPhoneBrowser} from './utils/mobile.utils';
 import {isAndroid} from './utils/platform.utils';
+import {NativeConnectivityService} from './service/native/native-connectivity.service';
 import {NativeAuthInterceptor} from './service/native/native-auth-interceptor.service';
 import {NativeFileDownloadService} from './service/native/native-file-download.service';
 import {NativeHttpInterceptor} from './service/native/native-http-interceptor.service';
 import {NativeInitializerService} from './service/native/native-initializer.service';
 import {NativePlaybackService} from './service/native/native-playback.service';
 import {NativeSessionService} from './service/native/native-session.service';
-import {ServerConnectionService} from './service/native/server-connection.service';
+import {NativeServerConnectionService} from './service/native/native-server-connection.service';
 import {BrowserPlaybackService, PlaybackService} from './service/playback.service';
 
 export const appConfig: ApplicationConfig = {
@@ -81,10 +82,11 @@ export const appConfig: ApplicationConfig = {
       multi: true,
     },
     ...(isAndroid() ? [
+      NativeConnectivityService,
       NativeFileDownloadService,
       NativeInitializerService,
       NativeSessionService,
-      ServerConnectionService,
+      NativeServerConnectionService,
       {
         provide: HTTP_INTERCEPTORS,
         useClass: NativeAuthInterceptor,

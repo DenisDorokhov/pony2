@@ -11,7 +11,7 @@ import {mergeMap, tap} from 'rxjs/operators';
 import {InitializerService} from '../service/initializer.service';
 import {ThemeService} from '../service/theme.service';
 import {ponyActivity} from '../service/native/plugin/pony-activity.plugin';
-import {ServerConnectionService} from '../service/native/server-connection.service';
+import {NativeServerConnectionService} from '../service/native/native-server-connection.service';
 import {isAndroid, isNative} from '../utils/platform.utils';
 
 @Component({
@@ -25,7 +25,7 @@ export class LoginComponent {
   protected readonly themeService = inject(ThemeService);
   protected readonly LoadingState = LoadingState;
   protected readonly isNative = isNative;
-  protected readonly serverOrigin = inject(ServerConnectionService, {optional: true})?.origin;
+  protected readonly serverOrigin = inject(NativeServerConnectionService, {optional: true})?.origin;
 
   protected loginForm: FormGroup;
   protected error: ErrorDto | undefined;

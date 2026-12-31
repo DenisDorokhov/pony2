@@ -13,7 +13,7 @@ import {catchError, map, mergeMap, of} from 'rxjs';
 import {AuthenticationService, Credentials} from '../service/authentication.service';
 import {ThemeService} from '../service/theme.service';
 import {ponyActivity} from '../service/native/plugin/pony-activity.plugin';
-import {ServerConnectionService} from '../service/native/server-connection.service';
+import {NativeServerConnectionService} from '../service/native/native-server-connection.service';
 import {InitializerService} from '../service/initializer.service';
 import {isAndroid, isNative} from '../utils/platform.utils';
 
@@ -26,7 +26,7 @@ import {isAndroid, isNative} from '../utils/platform.utils';
 export class InstallationComponent {
 
   protected readonly themeService = inject(ThemeService);
-  protected readonly serverOrigin = inject(ServerConnectionService, {optional: true})?.origin;
+  protected readonly serverOrigin = inject(NativeServerConnectionService, {optional: true})?.origin;
   protected readonly isNative = isNative;
 
   protected form: FormGroup;

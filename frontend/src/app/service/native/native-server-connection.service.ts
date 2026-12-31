@@ -8,7 +8,7 @@ import {TokenStorageService} from '../token-storage.service';
 import {NativeSessionService} from './native-session.service';
 
 @Injectable()
-export class ServerConnectionService {
+export class NativeServerConnectionService {
 
   private static readonly TIMEOUT = 5000;
   private static readonly ORIGIN_KEY = 'pony2.ServerConnectionService.origin';
@@ -19,7 +19,7 @@ export class ServerConnectionService {
   private readonly nativeSessionService = inject(NativeSessionService);
 
   get origin(): string | undefined {
-    return localStorage.getItem(ServerConnectionService.ORIGIN_KEY) ?? undefined;
+    return localStorage.getItem(NativeServerConnectionService.ORIGIN_KEY) ?? undefined;
   }
 
   connect(origin: string): Observable<boolean> {
@@ -33,7 +33,7 @@ export class ServerConnectionService {
         return clearSession.pipe(map(() => {
           this.tokenStorageService.accessToken = undefined;
           localStorage.clear();
-          localStorage.setItem(ServerConnectionService.ORIGIN_KEY, origin);
+          localStorage.setItem(NativeServerConnectionService.ORIGIN_KEY, origin);
           return true;
         }));
       }),
@@ -47,7 +47,7 @@ export class ServerConnectionService {
         throw new Error('serverConnection.unreachable');
       }
       return this.httpClient.get<InstallationStatusDto>(origin + '/api/installation/status', {
-        timeout: ServerConnectionService.TIMEOUT,
+        timeout: NativeServerConnectionService.TIMEOUT,
       });
     }).pipe(
       map(status => {

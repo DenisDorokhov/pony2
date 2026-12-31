@@ -4,7 +4,7 @@ import {FormBuilder, ReactiveFormsModule} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {ErrorDto} from '../../domain/common.dto';
-import {ServerConnectionService} from '../../service/native/server-connection.service';
+import {NativeServerConnectionService} from '../../service/native/native-server-connection.service';
 import {ThemeService} from '../../service/theme.service';
 import {ErrorContainerComponent} from '../common/error-container.component';
 import {ErrorComponent} from '../common/error.component';
@@ -26,7 +26,7 @@ export class NativeServerConnectionComponent {
   });
   protected error: ErrorDto | undefined;
 
-  private readonly serverConnectionService = inject(ServerConnectionService);
+  private readonly nativeServerConnectionService = inject(NativeServerConnectionService);
   private readonly translateService = inject(TranslateService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -36,7 +36,7 @@ export class NativeServerConnectionComponent {
     if (this.route.snapshot.queryParamMap.has('startupError')) {
       this.error = this.createError(this.translateService.instant('serverConnection.startupFailed'));
     }
-    const origin = this.serverConnectionService.origin;
+    const origin = this.nativeServerConnectionService.origin;
     if (origin) {
       const url = new URL(origin);
       this.form.setValue({
@@ -82,7 +82,7 @@ export class NativeServerConnectionComponent {
     url.port = String(port);
     this.form.disable({emitEvent: false});
     this.error = undefined;
-    this.serverConnectionService.connect(url.origin).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.nativeServerConnectionService.connect(url.origin).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: restartRequired => {
         if (restartRequired || this.route.snapshot.queryParamMap.has('startupError')) {
           window.location.replace('/login');

@@ -1,0 +1,26 @@
+import {DestroyRef, inject, Injectable} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {BehaviorSubject, distinctUntilChanged, Observable} from 'rxjs';
+import {ConnectivityStatus, observeConnectivity, ponyConnectivity} from './plugin/pony-connectivity.plugin';
+
+@Injectable()
+export class NativeConnectivityService {
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly statusSubject = new BehaviorSubject<ConnectivityStatus>('unknown');
+
+  get status(): ConnectivityStatus {
+    return this.statusSubject.value;
+  }
+
+  observeStatus(): Observable<ConnectivityStatus> {
+    return this.statusSubject.pipe(distinctUntilChanged());
+  }
+
+  start(origin: string | undefined, plugin = ponyConnectivity): void {
+    observeConnectivity(plugin, origin).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: status => this.statusSubject.next(status),
+      error: error => console.warn('Could not monitor the Pony server connection.', error),
+    });
+  }
+}

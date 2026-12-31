@@ -5,25 +5,25 @@ import {catchError, map, mergeMap, timeout} from 'rxjs/operators';
 import {AuthenticationDto, UserDto} from '../../domain/user.dto';
 import {TokenStorageService} from '../token-storage.service';
 import {NativeSessionService} from './native-session.service';
-import {ServerConnectionService} from './server-connection.service';
+import {NativeServerConnectionService} from './native-server-connection.service';
 
 @Injectable()
 export class NativeAuthInterceptor implements HttpInterceptor {
 
   private readonly nativeSessionService = inject(NativeSessionService);
   private readonly tokenStorageService = inject(TokenStorageService);
-  private readonly serverConnectionService = inject(ServerConnectionService);
+  private readonly nativeServerConnectionService = inject(NativeServerConnectionService);
 
   intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
     if (request.url === '/api/authentication' && request.method === 'DELETE') {
       return this.clearSession().pipe(mergeMap(() => next.handle(request)));
     }
     if (request.url === '/api/authentication' && request.method === 'POST') {
-      const origin = this.serverConnectionService.origin;
+      const origin = this.nativeServerConnectionService.origin;
       return next.handle(request).pipe(mergeMap(event => this.signIn(event, origin)));
     }
     if (request.url === '/api/user' && request.method === 'GET') {
-      const origin = this.serverConnectionService.origin;
+      const origin = this.nativeServerConnectionService.origin;
       const accessToken = this.tokenStorageService.accessToken;
       return next.handle(request).pipe(
         catchError(error => {

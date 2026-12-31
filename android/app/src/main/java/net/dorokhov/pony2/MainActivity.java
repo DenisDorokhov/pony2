@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(PonyActivityPlugin.class);
+        registerPlugin(PonyConnectivityPlugin.class);
         registerPlugin(PonyFilesPlugin.class);
         registerPlugin(NativePlaybackPlugin.class);
         super.onCreate(savedInstanceState);

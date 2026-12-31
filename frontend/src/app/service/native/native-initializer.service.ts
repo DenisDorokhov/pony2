@@ -12,9 +12,10 @@ import {InitializerService} from '../initializer.service';
 import {InstallationService} from '../installation.service';
 import {ThemeService} from '../theme.service';
 import {TokenStorageService} from '../token-storage.service';
+import {NativeConnectivityService} from './native-connectivity.service';
 import {NativeSessionService} from './native-session.service';
 import {ponyActivity} from './plugin/pony-activity.plugin';
-import {ServerConnectionService} from './server-connection.service';
+import {NativeServerConnectionService} from './native-server-connection.service';
 
 @Injectable()
 export class NativeInitializerService {
@@ -22,10 +23,11 @@ export class NativeInitializerService {
   private readonly translateService = inject(TranslateService);
   private readonly location = inject(Location);
   private readonly authenticationService = inject(AuthenticationService);
+  private readonly nativeConnectivityService = inject(NativeConnectivityService);
   private readonly initializerService = inject(InitializerService);
   private readonly installationService = inject(InstallationService);
   private readonly nativeSessionService = inject(NativeSessionService);
-  private readonly serverConnectionService = inject(ServerConnectionService);
+  private readonly nativeServerConnectionService = inject(NativeServerConnectionService);
   private readonly themeService = inject(ThemeService);
   private readonly tokenStorageService = inject(TokenStorageService);
 
@@ -38,6 +40,7 @@ export class NativeInitializerService {
   }
 
   initApp(): Promise<unknown> {
+    this.nativeConnectivityService.start(this.nativeServerConnectionService.origin);
     this.translateService.setDefaultLang('en');
     this.translateService.use('en');
     window.document.title = this.translateService.instant('noSongTitle');
@@ -48,7 +51,7 @@ export class NativeInitializerService {
 
     return lastValueFrom(defer(() => {
       this.tokenStorageService.staticToken = undefined;
-      return this.serverConnectionService.origin ? this.restoreSession() : EMPTY;
+      return this.nativeServerConnectionService.origin ? this.restoreSession() : EMPTY;
     }).pipe(
       catchError(error => this.handleStartupError(error)),
       defaultIfEmpty(undefined),
