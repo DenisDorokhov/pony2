@@ -1,7 +1,7 @@
 import {Injectable} from '@angular/core';
 import {defer, forkJoin, Observable, of} from 'rxjs';
 import {catchError, map, timeout} from 'rxjs/operators';
-import {ponyFiles} from './plugin/pony-files.plugin';
+import {ponyApi} from './plugin/pony-api.plugin';
 import {ponyPlayback} from './plugin/pony-playback.plugin';
 
 @Injectable()
@@ -14,8 +14,8 @@ export class NativeSessionService {
 
     const credentials = {origin, userId, accessToken};
     return forkJoin({
-      files: defer(() => ponyFiles.configureSession(credentials)),
-      playback: defer(() => ponyPlayback.configure(credentials)).pipe(
+      api: defer(() => ponyApi.configureSession(credentials)),
+      playback: defer(() => ponyPlayback.configureSession(credentials)).pipe(
         timeout(5000),
         catchError(error => {
           console.warn('Could not configure Android playback.', error);
@@ -27,7 +27,7 @@ export class NativeSessionService {
 
   clear(): Observable<void> {
     return forkJoin({
-      files: defer(() => ponyFiles.clearSession()),
+      api: defer(() => ponyApi.clearSession()),
       playback: defer(() => ponyPlayback.clearSession()),
     }).pipe(map(() => undefined));
   }

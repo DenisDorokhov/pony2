@@ -4,6 +4,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.os.Handler;
 import android.os.Looper;
+import androidx.annotation.MainThread;
 import androidx.annotation.Nullable;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -19,13 +20,16 @@ import java.util.Objects;
 /**
  * Tracks reachability of the selected Pony server while the activity is in the foreground.
  * Network changes trigger a probe because a LAN server can work without internet access.
- * All state transitions and snapshot revisions are serialized on the main looper.
+ * WebView sees request results immediately. The main looper publishes status changes
+ * and schedules retries.
  */
 @CapacitorPlugin(name = "PonyConnectivity")
 public class PonyConnectivityPlugin extends Plugin {
 
     private static final long INITIAL_RETRY_MS = 1000;
     private static final long MAX_RETRY_MS = 60000;
+
+    private enum ConnectivityStatus { UNKNOWN, ONLINE, OFFLINE }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final PonyServerProbe probe;
@@ -43,12 +47,14 @@ public class PonyConnectivityPlugin extends Plugin {
     };
 
     private @Nullable HttpUrl origin;
+    private boolean useCache;
     private @Nullable Call pending;
     private boolean resumed;
     private boolean destroyed;
+    private long requests;
     private long generation;
     private long retryMs = INITIAL_RETRY_MS;
-    private String status = "unknown";
+    private ConnectivityStatus publishedStatus = ConnectivityStatus.UNKNOWN;
     private long revision;
 
     public PonyConnectivityPlugin() {
@@ -73,42 +79,103 @@ public class PonyConnectivityPlugin extends Plugin {
             call.reject("Invalid Pony server origin.");
             return;
         }
-        handler.post(() -> {
-            if (destroyed) {
-                call.reject("The connectivity monitor has stopped.");
-                return;
-            }
-            if (!Objects.equals(origin, server)) {
-                origin = server;
-                updateStatus("unknown");
-            }
-            refresh();
-            call.resolve(snapshot());
-        });
+        handler.post(() -> configureServer(server, call));
     }
 
-    private void updateStatus(String next) {
-        if (!status.equals(next)) {
-            status = next;
+    private synchronized void configureServer(@Nullable HttpUrl server, PluginCall call) {
+        if (destroyed) {
+            call.reject("The connectivity monitor has stopped.");
+            return;
+        }
+        if (!Objects.equals(origin, server)) {
+            origin = server;
+            updateStatus(ConnectivityStatus.UNKNOWN);
+        }
+        refresh();
+        call.resolve(snapshot());
+    }
+
+    private void updateStatus(ConnectivityStatus next) {
+        useCache = next == ConnectivityStatus.OFFLINE;
+        if (publishedStatus != next) {
+            publishedStatus = next;
             revision++;
             notifyListeners("statusChanged", snapshot());
         }
     }
 
     private JSObject snapshot() {
-        return new JSObject().put("status", status).put("revision", revision);
+        return new JSObject().put("status", publishedStatus.name()).put("revision", revision);
     }
 
-    private void refresh() {
-        cancelCheck();
-        retryMs = INITIAL_RETRY_MS;
-        if (resumed && origin != null) {
-            check();
+    /**
+     * A successful network sign-in or profile check proves the server is reachable.
+     * Apply it before resolving the session so the first library request can go online.
+     */
+    @MainThread
+    synchronized void authenticated(HttpUrl server) {
+        if (destroyed || !server.equals(origin)) {
+            return;
+        }
+        resetRequests();
+        applyResult(true);
+    }
+
+    /**
+     * Captures a WebView request's cache decision without waiting for the main thread.
+     * Only the selected server can supply an offline response.
+     */
+    synchronized RequestContext beginRequest(HttpUrl server) {
+        return new RequestContext(server, ++requests, useCache && server.equals(origin));
+    }
+
+    /**
+     * Orders API results with probes, network changes and server switches. A slow request
+     * cannot undo a later request's result, even if both used the same server.
+     */
+    final class RequestContext {
+        private final HttpUrl server;
+        private final long request;
+        private final boolean useCache;
+
+        private RequestContext(HttpUrl server, long request, boolean useCache) {
+            this.server = server;
+            this.request = request;
+            this.useCache = useCache;
+        }
+
+        boolean shouldUseCache() {
+            return useCache;
+        }
+
+        void reportReachable() {
+            report(server, request, true);
+        }
+
+        void reportUnreachable() {
+            report(server, request, false);
         }
     }
 
-    private void cancelCheck() {
-        generation++;
+    private synchronized void report(HttpUrl server, long request, boolean online) {
+        if (!resumed || !server.equals(origin) || request <= generation) {
+            return;
+        }
+        generation = request;
+        useCache = !online;
+        handler.post(() -> applyRequestResult(request, online));
+    }
+
+    private synchronized void applyRequestResult(long request, boolean online) {
+        // A burst of failing GETs should keep the first retry deadline.
+        if (request != generation || (!online && publishedStatus == ConnectivityStatus.OFFLINE && pending == null)) {
+            return;
+        }
+        cancelProbe();
+        applyResult(online);
+    }
+
+    private void cancelProbe() {
         handler.removeCallbacks(retry);
         if (pending != null) {
             pending.cancel();
@@ -116,39 +183,63 @@ public class PonyConnectivityPlugin extends Plugin {
         }
     }
 
-    private void check() {
-        long requestGeneration = generation;
-        pending = probe.check(origin, online -> handler.post(() -> {
-            // OkHttp can deliver a result even after cancellation or a server switch.
-            if (requestGeneration != generation) {
-                return;
-            }
-            pending = null;
-            updateStatus(online ? "online" : "offline");
-            if (!online) {
-                handler.postDelayed(retry, retryMs);
-                retryMs = Math.min(retryMs * 2, MAX_RETRY_MS);
-            }
-        }));
+    private synchronized void refresh() {
+        retryMs = INITIAL_RETRY_MS;
+        check();
+    }
+
+    private synchronized void check() {
+        long requestGeneration = resetRequests();
+        if (resumed && origin != null) {
+            pending = probe.check(origin, online -> handler.post(() -> applyProbeResult(requestGeneration, online)));
+        }
+    }
+
+    private long resetRequests() {
+        cancelProbe();
+        // Discard any WebView decision that has not yet reached the main looper.
+        useCache = publishedStatus == ConnectivityStatus.OFFLINE;
+        generation = ++requests;
+        return generation;
+    }
+
+    private synchronized void applyProbeResult(long requestGeneration, boolean online) {
+        // OkHttp can deliver a result even after cancellation or a server switch.
+        if (requestGeneration != generation) {
+            return;
+        }
+        pending = null;
+        applyResult(online);
+    }
+
+    private void applyResult(boolean online) {
+        updateStatus(online ? ConnectivityStatus.ONLINE : ConnectivityStatus.OFFLINE);
+        if (online) {
+            retryMs = INITIAL_RETRY_MS;
+        } else {
+            handler.postDelayed(retry, retryMs);
+            retryMs = Math.min(retryMs * 2, MAX_RETRY_MS);
+        }
     }
 
     @Override
-    protected void handleOnResume() {
+    protected synchronized void handleOnResume() {
         resumed = true;
         refresh();
     }
 
     @Override
-    protected void handleOnPause() {
+    protected synchronized void handleOnPause() {
         resumed = false;
-        cancelCheck();
+        resetRequests();
     }
 
     @Override
-    protected void handleOnDestroy() {
+    protected synchronized void handleOnDestroy() {
         destroyed = true;
         resumed = false;
-        cancelCheck();
+        resetRequests();
+        origin = null;
         getContext().getSystemService(ConnectivityManager.class).unregisterNetworkCallback(networkCallback);
     }
 }

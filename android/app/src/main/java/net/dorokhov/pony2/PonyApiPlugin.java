@@ -24,58 +24,161 @@ import okhttp3.OkHttpClient;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Serves Pony audio and images at their app-local paths and writes exports to a document
- * chosen by the user. Credentials and remote file URLs stay inside the app.
+ * Intercepts the selected server's artist list, serves app-local images and writes
+ * exports to a document chosen by the user.
  */
-@CapacitorPlugin(name = "PonyFiles")
-public class PonyFilesPlugin extends Plugin {
+@CapacitorPlugin(name = "PonyApi")
+public class PonyApiPlugin extends Plugin {
 
-    private static final Pattern MEDIA = Pattern.compile("/api/file/(?:audio|externalImage|artwork/(?:small|large))/[a-zA-Z0-9_-]+");
+    private static final String ARTISTS = "/api/library/artists";
+    private static final Pattern IMAGE = Pattern.compile("/api/file/(?:externalImage|artwork/(?:small|large))/[a-zA-Z0-9_-]+");
     private static final Pattern EXPORT = Pattern.compile("/api/file/export/(?:song|album)/[a-zA-Z0-9_-]+");
     private final OkHttpClient client = new OkHttpClient.Builder().cookieJar(CookieJar.NO_COOKIES)
             .followRedirects(false).build();
-    private volatile @Nullable PonyFileSession session;
+    private PonyConnectivityPlugin connectivity;
+    private volatile @Nullable PonyApiSession session;
     private @Nullable PluginCall pendingSave;
-    private @Nullable PonyFileSession pendingOwner;
+    private @Nullable PonyApiSession pendingOwner;
 
     @Override
     public void load() {
+        connectivity = (PonyConnectivityPlugin) getBridge().getPlugin("PonyConnectivity").getInstance();
+        String appOrigin = getBridge().getScheme() + "://" + getBridge().getHost();
         getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                PonyApiSession owner = session;
+                WebResourceResponse response = interceptApi(request, owner, connectivity, appOrigin);
+                if (response != null) {
+                    return session == owner ? response : cors(error(401), appOrigin);
+                }
                 Uri url = request.getUrl();
                 String path = url.getEncodedPath();
                 if (getBridge().getScheme().equals(url.getScheme()) && getBridge().getHost().equals(url.getEncodedAuthority()) &&
-                        path != null && MEDIA.matcher(path).matches()) {
+                        path != null && IMAGE.matcher(path).matches()) {
                     String query = url.getEncodedQuery();
                     if (request.isForMainFrame() || !"GET".equals(request.getMethod()) ||
                             (query != null && !("apiKey=".equals(query) && path.startsWith("/api/file/artwork/")))) {
                         return error(403);
                     }
-                    String range = null;
-                    for (Map.Entry<String, String> header : request.getRequestHeaders().entrySet()) {
-                        if ("Range".equalsIgnoreCase(header.getKey())) {
-                            range = header.getValue();
-                            break;
-                        }
-                    }
-                    return media(path, range);
+                    return image(path, header(request, "Range"));
                 }
                 return super.shouldInterceptRequest(view, request);
             }
         });
     }
 
-    private WebResourceResponse media(String path, @Nullable String range) {
-        PonyFileSession owner = session;
+    /**
+     * Only handle the WebView's requests to the signed-in server. Preflight has no token
+     * and must work even when the network and the browser's preflight cache are unavailable.
+     */
+    static @Nullable WebResourceResponse interceptApi(WebResourceRequest request, @Nullable PonyApiSession owner,
+                                                     PonyConnectivityPlugin connectivity, String appOrigin) {
+        if (owner == null || request.isForMainFrame() || !ARTISTS.equals(request.getUrl().getEncodedPath()) ||
+                !owner.origin.newBuilder().encodedPath(ARTISTS).build().equals(HttpUrl.parse(request.getUrl().toString())) ||
+                !appOrigin.equals(header(request, "Origin"))) {
+            return null;
+        }
+        if ("OPTIONS".equals(request.getMethod()) && "GET".equals(header(request, "Access-Control-Request-Method"))) {
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Access-Control-Allow-Methods", "GET");
+            headers.put("Access-Control-Allow-Headers", "Authorization, Content-Type");
+            headers.put("Cache-Control", "no-store");
+            return cors(new WebResourceResponse("text/plain", "utf-8", 204, "No Content", headers,
+                    new ByteArrayInputStream(new byte[0])), appOrigin);
+        }
+        if (!"GET".equals(request.getMethod())) {
+            return null;
+        }
+        if (!owner.accepts(header(request, "Authorization"))) {
+            return cors(error(401), appOrigin);
+        }
+        try (PonyJsonCache.Request cached = owner.cache.request("", ARTISTS)) {
+            return cors(artists(owner, connectivity.beginRequest(owner.origin), cached), appOrigin);
+        }
+    }
+
+    private static @Nullable String header(WebResourceRequest request, String name) {
+        for (Map.Entry<String, String> header : request.getRequestHeaders().entrySet()) {
+            if (name.equalsIgnoreCase(header.getKey())) {
+                return header.getValue();
+            }
+        }
+        return null;
+    }
+
+    private static WebResourceResponse cors(WebResourceResponse response, String appOrigin) {
+        response.getResponseHeaders().put("Access-Control-Allow-Origin", appOrigin);
+        return response;
+    }
+
+    private static WebResourceResponse artists(PonyApiSession owner, PonyConnectivityPlugin.RequestContext requestContext,
+                                               PonyJsonCache.Request cached) {
+        if (requestContext.shouldUseCache()) {
+            return cachedArtists(cached);
+        }
+        try (Response response = owner.request("GET", ARTISTS, null)) {
+            if (owner.isClosed()) {
+                return error(401);
+            }
+            ResponseBody body = response.body();
+            if (response.code() >= 400) {
+                requestContext.reportReachable();
+                try {
+                    return json(response.code(), body == null ? new byte[0] : body.bytes());
+                } catch (IOException exception) {
+                    return error(response.code());
+                }
+            }
+            MediaType type = body == null ? null : body.contentType();
+            if (response.code() != 200 || type == null || !"application".equals(type.type()) || !"json".equals(type.subtype())) {
+                return error(502);
+            }
+            byte[] data = body.bytes();
+            if (owner.isClosed()) {
+                return error(401);
+            }
+            requestContext.reportReachable();
+            return json(200, cached.save(data));
+        } catch (IOException exception) {
+            if (owner.isClosed()) {
+                return error(401);
+            }
+            requestContext.reportUnreachable();
+            return cachedArtists(cached);
+        }
+    }
+
+    private static WebResourceResponse cachedArtists(PonyJsonCache.Request cached) {
+        byte[] data = cached.read();
+        if (data != null) {
+            return json(200, data);
+        }
+        return json(503, """
+                {"code":"OFFLINE_CACHE_MISS","message":"Artist list is unavailable offline.","arguments":[],"fieldViolations":[]}
+                """.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static WebResourceResponse json(int status, byte[] data) {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-store");
+        headers.put("X-Content-Type-Options", "nosniff");
+        return new WebResourceResponse("application/json", "utf-8", status, status == 200 ? "OK" : "Unavailable",
+                headers, new ByteArrayInputStream(data));
+    }
+
+    private WebResourceResponse image(String path, @Nullable String range) {
+        PonyApiSession owner = session;
         if (owner == null) {
             return error(401);
         }
@@ -84,7 +187,7 @@ public class PonyFilesPlugin extends Plugin {
             ResponseBody body = response.body();
             MediaType type = body == null ? null : body.contentType();
             if (!response.isSuccessful() || session != owner || type == null ||
-                    !("audio".equals(type.type()) || "image".equals(type.type()) || "application/octet-stream".equals(type.toString()))) {
+                    !("image".equals(type.type()) || "application/octet-stream".equals(type.toString()))) {
                 response.close();
                 return error(response.code() >= 400 ? response.code() : 502);
             }
@@ -118,14 +221,15 @@ public class PonyFilesPlugin extends Plugin {
         if (origin == null || !origin.encodedPath().equals("/") || origin.query() != null ||
                 origin.fragment() != null || !origin.username().isEmpty() || !origin.password().isEmpty() ||
                 userId.trim().isEmpty() || token.trim().isEmpty()) {
-            call.reject("Invalid file session credentials.");
+            call.reject("Invalid API session credentials.");
             return;
         }
         getActivity().runOnUiThread(() -> {
             if (session == null || !session.matches(origin, userId, token)) {
                 clearSession();
-                session = new PonyFileSession(client, origin, userId, token);
+                session = new PonyApiSession(client, origin, userId, token, new PonyJsonCache(getContext(), origin));
             }
+            connectivity.authenticated(origin);
             call.resolve();
         });
     }
@@ -139,7 +243,7 @@ public class PonyFilesPlugin extends Plugin {
     }
 
     private void clearSession() {
-        PonyFileSession old = session;
+        PonyApiSession old = session;
         session = null;
         if (old != null) {
             old.close();
@@ -147,8 +251,8 @@ public class PonyFilesPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void save(PluginCall call) {
-        PonyFileSession owner = session;
+    public void exportFile(PluginCall call) {
+        PonyApiSession owner = session;
         if (owner == null) {
             call.reject("Sign in to save files.");
             return;
@@ -173,7 +277,7 @@ public class PonyFilesPlugin extends Plugin {
         });
     }
 
-    private static Response exportHeaders(PonyFileSession owner, String path) throws IOException {
+    private static Response exportHeaders(PonyApiSession owner, String path) throws IOException {
         Response response = owner.request("HEAD", path, null);
         if (response.code() == 405 || response.code() == 501) {
             response.close();
@@ -182,7 +286,7 @@ public class PonyFilesPlugin extends Plugin {
         return response;
     }
 
-    private void chooseDocument(PluginCall call, PonyFileSession owner, String name, String type) {
+    private void chooseDocument(PluginCall call, PonyApiSession owner, String name, String type) {
         getActivity().runOnUiThread(() -> {
             if (owner != session || pendingSave != null) {
                 call.reject("The file can no longer be saved.");
@@ -207,7 +311,7 @@ public class PonyFilesPlugin extends Plugin {
         if (call == null || call != pendingSave) {
             return;
         }
-        PonyFileSession owner = pendingOwner;
+        PonyApiSession owner = pendingOwner;
         pendingSave = null;
         pendingOwner = null;
         Intent data = result.getData();
@@ -240,7 +344,7 @@ public class PonyFilesPlugin extends Plugin {
         return output;
     }
 
-    private static void saveExport(PonyFileSession owner, String path, ContentResolver resolver, Uri uri) throws IOException {
+    private static void saveExport(PonyApiSession owner, String path, ContentResolver resolver, Uri uri) throws IOException {
         try (Response response = owner.request("GET", path, null)) {
             if (!response.isSuccessful() || response.body() == null) {
                 throw new IOException("Missing export");
@@ -258,7 +362,7 @@ public class PonyFilesPlugin extends Plugin {
 
     @Override
     protected @Nullable Bundle saveInstanceState() {
-        // The pending export belongs to the current file session.
+        // The pending export belongs to the current API session.
         return null;
     }
 

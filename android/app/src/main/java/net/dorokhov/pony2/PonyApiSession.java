@@ -13,27 +13,37 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Streams protected WebView files from one signed-in Pony server. Closing the session also
- * cancels calls whose response bodies are still being consumed by the player or an export.
+ * Binds WebView API requests and exports to one signed-in Pony server. Closing the session also
+ * cancels calls whose response bodies are still being consumed by WebView or an export.
  */
-final class PonyFileSession extends EventListener {
+final class PonyApiSession extends EventListener {
 
-    private final HttpUrl origin;
+    final HttpUrl origin;
+    final PonyJsonCache cache;
     private final String userId;
     private final String token;
     private final OkHttpClient client;
     private final Set<Call> calls = new HashSet<>();
-    private boolean closed;
+    private volatile boolean closed;
 
-    PonyFileSession(OkHttpClient client, HttpUrl origin, String userId, String token) {
+    PonyApiSession(OkHttpClient client, HttpUrl origin, String userId, String token, PonyJsonCache cache) {
         this.origin = origin;
         this.userId = userId;
         this.token = token;
+        this.cache = cache;
         this.client = client.newBuilder().eventListener(this).build();
     }
 
     boolean matches(HttpUrl origin, String userId, String token) {
         return this.origin.equals(origin) && this.userId.equals(userId) && this.token.equals(token);
+    }
+
+    boolean accepts(@Nullable String authorization) {
+        return !closed && ("Bearer " + token).equals(authorization);
+    }
+
+    boolean isClosed() {
+        return closed;
     }
 
     Response request(String method, String path, @Nullable String range) throws IOException {
@@ -71,5 +81,6 @@ final class PonyFileSession extends EventListener {
         for (Call call : calls) {
             call.cancel();
         }
+        client.dispatcher().executorService().execute(cache::close);
     }
 }

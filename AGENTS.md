@@ -85,6 +85,11 @@
 - Use only Playwright with isolated browser sessions for browser tasks. Do not use or control the user's desktop browser or personal browser profiles.
 - If controlling a browser on the user's computer is necessary, first explain why Playwright is insufficient and ask for the user's permission. Proceed only after receiving explicit permission.
 
+# Git file renames
+
+- Use `git mv` to rename tracked files. If a file was already moved, stage both the old and new paths. Leave unrelated changes untouched.
+- Verify that `git status --short` shows `R` for each renamed file that existed in `HEAD`. For a newly added file, keep only the new path in the index with status `A`.
+
 # Git reviews in IntelliJ IDEA
 
 - Review the full working-tree diff against `HEAD`, including relevant untracked files.

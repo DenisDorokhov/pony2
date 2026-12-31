@@ -78,7 +78,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     private final List<Consumer<Boolean>> restoreCallbacks = new ArrayList<>();
     private final Runnable tick = this::onProgress;
     private long lastCheckpoint;
-    private boolean live;
+    private boolean queueInitialized;
     private boolean queueChanged;
     private boolean appCommand;
     private boolean applyingBatch;
@@ -87,7 +87,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     private List<PlaybackSong> queue = new ArrayList<>();
     private PlaybackMode mode = PlaybackMode.NORMAL;
     private @Nullable List<PlaybackSong> originalQueue;
-    private @Nullable Call queueShuffleSubscription;
+    private @Nullable Call randomSongsCall;
 
     @Override
     public void onCreate() {
@@ -133,7 +133,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         return connected;
     }
 
-    void configure(String originValue, String userId, String accessToken) {
+    void configureSession(String originValue, String userId, String accessToken) {
         HttpUrl origin = HttpUrl.parse(originValue);
         if (origin == null || !origin.encodedPath().equals("/") || origin.query() != null ||
                 origin.fragment() != null || !origin.username().isEmpty() || !origin.password().isEmpty() ||
@@ -199,7 +199,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
             return;
         }
         listeners.add(listener);
-        if (live) {
+        if (queueInitialized) {
             listener.accept(snapshot(true));
             onRestore.accept(true);
             scheduleProgress();
@@ -216,7 +216,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     }
 
     private void finishRestore(boolean success) {
-        live = success;
+        queueInitialized = success;
         if (success || session == null) {
             queueChanged = true;
             publishState();
@@ -323,12 +323,12 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         } finally {
             // If a later edit targets a removed occurrence, still report earlier successful edits.
             // After a failed restore, a mode change on the empty queue cannot replace the saved queue.
-            boolean newQueue = !live && !queue.isEmpty();
+            boolean newQueue = !queueInitialized && !queue.isEmpty();
             boolean save = applyingBatch || newQueue;
             appCommand = false;
             applyingBatch = false;
             if (newQueue) {
-                live = true;
+                queueInitialized = true;
             }
             if (save) {
                 storeState();
@@ -396,9 +396,9 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     }
 
     private void cancelRandomSongs() {
-        if (queueShuffleSubscription != null) {
-            queueShuffleSubscription.cancel();
-            queueShuffleSubscription = null;
+        if (randomSongsCall != null) {
+            randomSongsCall.cancel();
+            randomSongsCall = null;
         }
     }
 
@@ -421,14 +421,14 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     }
 
     private void fetchRandomSongs(List<PlaybackSong> source, int count) {
-        if (queueShuffleSubscription != null || session == null) {
+        if (randomSongsCall != null || session == null) {
             return;
         }
-        queueShuffleSubscription = session.getRandomSongs(source, count, (call, songs) -> {
-            if (call != queueShuffleSubscription) {
+        randomSongsCall = session.getRandomSongs(source, count, (call, songs) -> {
+            if (call != randomSongsCall) {
                 return;
             }
-            queueShuffleSubscription = null;
+            randomSongsCall = null;
             if (songs != null && !songs.isEmpty()) {
                 addFetchedRandomSongsToQueue(songs);
                 storeState();
@@ -505,7 +505,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
 
     private void restoreQueueState(PlaybackSession owner) {
         PlaybackQueueState.loadQueueState(getApplicationContext(),
-                PlaybackQueueState.resolveQueueStateLocalStorageKey(owner.origin.toString(), owner.userId), handler, (state, error) -> {
+                PlaybackQueueState.resolveQueueStateFileName(owner.origin.toString(), owner.userId), handler, (state, error) -> {
                     if (owner != session) {
                         return;
                     }
@@ -847,14 +847,14 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     }
 
     private void storeState() {
-        if (live && session != null && !applyingBatch) {
+        if (queueInitialized && session != null && !applyingBatch) {
             PlaybackQueueState state = new PlaybackQueueState(
                     queue.stream().map(PlaybackSong::id).collect(Collectors.toList()),
                     originalQueue == null ? null : originalQueue.stream().map(PlaybackSong::id).collect(Collectors.toList()),
                     currentIndex, currentIndex < 0 || currentPlaybackState() == PlaybackState.ENDED ?
                     0 : player.getCurrentPosition(), mode.name());
             state.storeState(getApplicationContext(),
-                    PlaybackQueueState.resolveQueueStateLocalStorageKey(session.origin.toString(), session.userId));
+                    PlaybackQueueState.resolveQueueStateFileName(session.origin.toString(), session.userId));
             lastCheckpoint = SystemClock.elapsedRealtime();
         }
     }

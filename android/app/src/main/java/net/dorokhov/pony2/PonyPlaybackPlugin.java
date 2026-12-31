@@ -29,7 +29,7 @@ import java.util.function.Consumer;
  */
 @CapacitorPlugin(name = "PonyPlayback")
 @OptIn(markerClass = UnstableApi.class)
-public class NativePlaybackPlugin extends Plugin {
+public class PonyPlaybackPlugin extends Plugin {
 
     private final Consumer<JSObject> listener = state -> notifyListeners("playbackState", state);
     private @Nullable ListenableFuture<MediaController> connection;
@@ -57,7 +57,7 @@ public class NativePlaybackPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void configure(PluginCall call) {
+    public void configureSession(PluginCall call) {
         transfer = null;
         getActivity().runOnUiThread(() -> {
             Credentials next = new Credentials(call.getString("origin", ""), call.getString("userId", ""),
@@ -104,7 +104,7 @@ public class NativePlaybackPlugin extends Plugin {
                     return;
                 }
                 if (configured != owner) {
-                    service.configure(owner.origin, owner.userId, owner.accessToken);
+                    service.configureSession(owner.origin, owner.userId, owner.accessToken);
                     configured = owner;
                 }
                 action.accept(service);

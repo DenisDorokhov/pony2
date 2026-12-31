@@ -26,7 +26,7 @@ import {isPhoneBrowser} from './utils/mobile.utils';
 import {isAndroid} from './utils/platform.utils';
 import {NativeConnectivityService} from './service/native/native-connectivity.service';
 import {NativeAuthInterceptor} from './service/native/native-auth-interceptor.service';
-import {NativeFileDownloadService} from './service/native/native-file-download.service';
+import {NativeFileExportService} from './service/native/native-file-export.service';
 import {NativeHttpInterceptor} from './service/native/native-http-interceptor.service';
 import {NativeInitializerService} from './service/native/native-initializer.service';
 import {NativePlaybackService} from './service/native/native-playback.service';
@@ -83,7 +83,7 @@ export const appConfig: ApplicationConfig = {
     },
     ...(isAndroid() ? [
       NativeConnectivityService,
-      NativeFileDownloadService,
+      NativeFileExportService,
       NativeInitializerService,
       NativeSessionService,
       NativeServerConnectionService,

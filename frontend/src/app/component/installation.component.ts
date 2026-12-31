@@ -81,7 +81,7 @@ export class InstallationComponent {
       next: async path => {
         const navigated = await this.router.navigate([path], {replaceUrl: true});
         if (navigated && isAndroid()) {
-          ponyActivity.clearHistory().catch(error => console.warn('Could not clear Android navigation history.', error));
+          ponyActivity.clearNavigationHistory().catch(error => console.warn('Could not clear Android navigation history.', error));
         }
       },
       error: error => {

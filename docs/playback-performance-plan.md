@@ -15,7 +15,7 @@
 ## Где возникает работа
 
 1. [MobileSongListComponent.playOrPause](../frontend/src/app/component/mobile/mobile-song-list.component.ts) при выборе другой песни передаёт весь видимый список в `switchQueue`. [NativePlaybackService](../frontend/src/app/service/native/native-playback.service.ts) и [playbackSong](../frontend/src/app/service/native/plugin/pony-playback.plugin.ts) упаковывают каждую песню вместе с альбомом, артистом и жанрами.
-2. [NativePlaybackPlugin.command](../android/app/src/main/java/net/dorokhov/pony2/NativePlaybackPlugin.java) передаёт команду в главный поток. [PlaybackSong.parse](../android/app/src/main/java/net/dorokhov/pony2/PlaybackSong.java) обходит все записи и назначает каждой новый `occurrenceId`.
+2. [PonyPlaybackPlugin.command](../android/app/src/main/java/net/dorokhov/pony2/PonyPlaybackPlugin.java) передаёт команду в главный поток. [PlaybackSong.parse](../android/app/src/main/java/net/dorokhov/pony2/PlaybackSong.java) обходит все записи и назначает каждой новый `occurrenceId`.
 3. [PonyPlaybackService](../android/app/src/main/java/net/dorokhov/pony2/PonyPlaybackService.java) помечает очередь изменённой. Через `publishState` и `snapshot` она целиком возвращается в WebView. В `applyState` новые идентификаторы мешают повторно использовать существующие объекты песен.
 
 ## Порядок работ

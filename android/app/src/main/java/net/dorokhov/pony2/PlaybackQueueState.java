@@ -31,13 +31,13 @@ record PlaybackQueueState(List<String> queueSongIds, @Nullable List<String> orig
     private static final Executor FILES = Executors.newSingleThreadExecutor();
     private static final String TAG = "PonyPlayback";
 
-    static String resolveQueueStateLocalStorageKey(String origin, String userId) {
+    static String resolveQueueStateFileName(String origin, String userId) {
         return "playback-" + UUID.nameUUIDFromBytes((origin + "\n" + userId).getBytes(StandardCharsets.UTF_8)) + ".json";
     }
 
-    static void loadQueueState(Context context, String key, Handler handler, BiConsumer<PlaybackQueueState, Exception> callback) {
+    static void loadQueueState(Context context, String fileName, Handler handler, BiConsumer<PlaybackQueueState, Exception> callback) {
         FILES.execute(() -> {
-            AtomicFile file = new AtomicFile(new File(context.getFilesDir(), key));
+            AtomicFile file = new AtomicFile(new File(context.getFilesDir(), fileName));
             try {
                 JSONObject state = new JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
                 PlaybackQueueState snapshot = new PlaybackQueueState(
@@ -63,9 +63,9 @@ record PlaybackQueueState(List<String> queueSongIds, @Nullable List<String> orig
         return result;
     }
 
-    void storeState(Context context, String key) {
+    void storeState(Context context, String fileName) {
         FILES.execute(() -> {
-            AtomicFile file = new AtomicFile(new File(context.getFilesDir(), key));
+            AtomicFile file = new AtomicFile(new File(context.getFilesDir(), fileName));
             FileOutputStream stream = null;
             try {
                 JSONObject state = new JSONObject()

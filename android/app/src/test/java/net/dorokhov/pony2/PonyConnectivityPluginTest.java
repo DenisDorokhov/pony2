@@ -25,6 +25,7 @@ import org.robolectric.shadows.ShadowNetwork;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 import static org.junit.Assert.*;
@@ -35,6 +36,7 @@ import static org.robolectric.Shadows.shadowOf;
 public class PonyConnectivityPluginTest {
 
     private static final String SERVER = "http://192.168.1.10:8080";
+    private static final HttpUrl ORIGIN = HttpUrl.get(SERVER);
     private final ShadowLooper main = shadowOf(Looper.getMainLooper());
     private final List<JSObject> events = new ArrayList<>();
     private final List<Consumer<Boolean>> results = new ArrayList<>();
@@ -79,13 +81,13 @@ public class PonyConnectivityPluginTest {
 
     @Test
     public void returnsTheCurrentSnapshotWithoutDuplicatingEventsWhenWebViewReloads() {
-        assertEquals("unknown", configure(null).getString("status"));
+        assertEquals("UNKNOWN", configure(null).getString("status"));
         assertTrue(calls.isEmpty());
-        assertEquals("unknown", configure(SERVER).getString("status"));
+        assertEquals("UNKNOWN", configure(SERVER).getString("status"));
         complete(0, true);
-        assertEquals("online", events.get(0).getString("status"));
+        assertEquals("ONLINE", events.get(0).getString("status"));
         JSObject snapshot = configure(SERVER);
-        assertEquals("online", snapshot.getString("status"));
+        assertEquals("ONLINE", snapshot.getString("status"));
         assertEquals(events.get(0).optLong("revision"), snapshot.optLong("revision"));
         complete(1, true);
         assertEquals(1, events.size());
@@ -114,20 +116,77 @@ public class PonyConnectivityPluginTest {
         complete(0, true);
         configure(SERVER);
         JSObject changed = configure("https://other.example.org");
-        assertEquals("unknown", changed.getString("status"));
+        assertEquals("UNKNOWN", changed.getString("status"));
         assertTrue(calls.get(1).isCanceled());
         assertEquals("other.example.org", calls.get(2).request().url().host());
         complete(2, false);
         complete(1, true);
-        assertEquals(List.of("online", "unknown", "offline"), statuses());
+        assertEquals(List.of("ONLINE", "UNKNOWN", "OFFLINE"), statuses());
         assertTrue(events.get(2).optLong("revision") > changed.optLong("revision"));
-        assertEquals("unknown", configure(null).getString("status"));
+        assertEquals("UNKNOWN", configure(null).getString("status"));
         main.idleFor(Duration.ofMinutes(2));
         assertEquals(3, calls.size());
     }
 
     private List<String> statuses() {
         return events.stream().map(event -> event.getString("status")).toList();
+    }
+
+    @Test
+    public void authenticationClearsOfflineBeforeTheFirstLibraryRequestAndCancelsRetries() {
+        configure(SERVER);
+        PonyConnectivityPlugin.RequestContext earlier = plugin.beginRequest(ORIGIN);
+        complete(0, false);
+        assertTrue(plugin.beginRequest(ORIGIN).shouldUseCache());
+
+        earlier.reportUnreachable();
+        plugin.authenticated(ORIGIN);
+        assertFalse(plugin.beginRequest(ORIGIN).shouldUseCache());
+        main.idleFor(Duration.ofMinutes(1));
+        assertEquals(List.of("OFFLINE", "ONLINE"), statuses());
+        assertEquals(1, calls.size());
+    }
+
+    @Test
+    public void signInSupersedesATimeoutBeforeItsOfflineEventIsPublished() {
+        configure(SERVER);
+        complete(0, true);
+        plugin.beginRequest(ORIGIN).reportUnreachable();
+        assertTrue(plugin.beginRequest(ORIGIN).shouldUseCache());
+        plugin.authenticated(ORIGIN);
+        assertFalse(plugin.beginRequest(ORIGIN).shouldUseCache());
+        main.idleFor(Duration.ofMinutes(1));
+        assertEquals(List.of("ONLINE"), statuses());
+        assertEquals(1, calls.size());
+    }
+
+    @Test
+    public void authenticationSupersedesPendingProbesOnlyForTheCurrentServer() {
+        configure(SERVER);
+        complete(0, false);
+        main.idleFor(Duration.ofSeconds(1));
+        plugin.authenticated(HttpUrl.get("https://other.example.org"));
+        assertTrue(plugin.beginRequest(ORIGIN).shouldUseCache());
+        assertFalse(calls.get(1).isCanceled());
+
+        plugin.authenticated(ORIGIN);
+        assertTrue(calls.get(1).isCanceled());
+        complete(1, false);
+        assertFalse(plugin.beginRequest(ORIGIN).shouldUseCache());
+        assertEquals(List.of("OFFLINE", "ONLINE"), statuses());
+    }
+
+    @Test
+    public void authenticationDuringPauseClearsOfflineWithoutStartingBackgroundChecks() {
+        configure(SERVER);
+        complete(0, false);
+        plugin.handleOnPause();
+        plugin.authenticated(ORIGIN);
+        assertFalse(plugin.beginRequest(ORIGIN).shouldUseCache());
+        main.idleFor(Duration.ofMinutes(1));
+        assertEquals(1, calls.size());
+        plugin.handleOnResume();
+        assertEquals(2, calls.size());
     }
 
     @Test
@@ -144,7 +203,7 @@ public class PonyConnectivityPluginTest {
         complete(8, true);
         main.idleFor(Duration.ofMinutes(3));
         assertEquals(9, calls.size());
-        assertEquals(List.of("offline", "online"), statuses());
+        assertEquals(List.of("OFFLINE", "ONLINE"), statuses());
     }
 
     @Test
@@ -159,7 +218,7 @@ public class PonyConnectivityPluginTest {
         complete(2, true);
         main.idleFor(Duration.ofMinutes(1));
         assertEquals(3, calls.size());
-        assertEquals(List.of("online", "offline", "online"), statuses());
+        assertEquals(List.of("ONLINE", "OFFLINE", "ONLINE"), statuses());
     }
 
     @Test
@@ -171,13 +230,15 @@ public class PonyConnectivityPluginTest {
         assertEquals(1, calls.size());
         plugin.handleOnResume();
         complete(1, true);
-        assertEquals(List.of("offline", "online"), statuses());
+        assertEquals(List.of("OFFLINE", "ONLINE"), statuses());
     }
 
     @Test
     public void dropsCallbacksAfterActivityRecreation() {
         configure(SERVER);
         plugin.handleOnDestroy();
+        plugin.authenticated(ORIGIN);
+        assertTrue(events.isEmpty());
         assertTrue(connectivity.getNetworkCallbacks().isEmpty());
         assertTrue(calls.get(0).isCanceled());
         start();
@@ -187,6 +248,86 @@ public class PonyConnectivityPluginTest {
         main.idleFor(Duration.ofMinutes(1));
         assertEquals(1, connectivity.getNetworkCallbacks().size());
         assertEquals(2, calls.size());
-        assertEquals(List.of("online"), statuses());
+        assertEquals(List.of("ONLINE"), statuses());
+    }
+
+    @Test
+    public void reportsWebViewFailuresOnTheMainThreadAndRetriesWithoutANetworkChange() {
+        configure(SERVER);
+        complete(0, true);
+        PonyConnectivityPlugin.RequestContext first = plugin.beginRequest(ORIGIN);
+        PonyConnectivityPlugin.RequestContext second = plugin.beginRequest(ORIGIN);
+        CompletableFuture.runAsync(first::reportUnreachable).join();
+        assertEquals(List.of("ONLINE"), statuses());
+        assertTrue(plugin.beginRequest(ORIGIN).shouldUseCache());
+        assertFalse(plugin.beginRequest(HttpUrl.get("https://other.example.org")).shouldUseCache());
+        main.idle();
+        assertFalse(first.shouldUseCache());
+        assertTrue(plugin.beginRequest(ORIGIN).shouldUseCache());
+        assertFalse(plugin.beginRequest(HttpUrl.get("https://other.example.org")).shouldUseCache());
+
+        main.idleFor(Duration.ofMillis(500));
+        second.reportUnreachable();
+        main.idleFor(Duration.ofMillis(500));
+        assertEquals(2, calls.size());
+        complete(1, true);
+        assertFalse(plugin.beginRequest(ORIGIN).shouldUseCache());
+        assertEquals(List.of("ONLINE", "OFFLINE", "ONLINE"), statuses());
+    }
+
+    @Test
+    public void ignoresStaleFailuresAfterANewerHttpResponse() {
+        configure(SERVER);
+        PonyConnectivityPlugin.RequestContext first = plugin.beginRequest(ORIGIN);
+        assertFalse(first.shouldUseCache());
+        plugin.beginRequest(ORIGIN).reportReachable();
+        main.idle();
+        assertTrue(calls.get(0).isCanceled());
+        complete(0, false);
+        first.reportUnreachable();
+        assertFalse(plugin.beginRequest(ORIGIN).shouldUseCache());
+        main.idleFor(Duration.ofMinutes(1));
+        assertEquals(List.of("ONLINE"), statuses());
+        assertEquals(1, calls.size());
+    }
+
+    @Test
+    public void aNewerHttpResponseStopsRetriesAndAnOlderResponseCannotOverrideIt() {
+        configure(SERVER);
+        complete(0, true);
+        PonyConnectivityPlugin.RequestContext first = plugin.beginRequest(ORIGIN);
+        PonyConnectivityPlugin.RequestContext second = plugin.beginRequest(ORIGIN);
+        PonyConnectivityPlugin.RequestContext third = plugin.beginRequest(ORIGIN);
+        second.reportUnreachable();
+        first.reportReachable();
+        main.idle();
+        assertTrue(plugin.beginRequest(ORIGIN).shouldUseCache());
+        third.reportReachable();
+        assertFalse(plugin.beginRequest(ORIGIN).shouldUseCache());
+        main.idleFor(Duration.ofMinutes(1));
+        assertEquals(List.of("ONLINE", "OFFLINE", "ONLINE"), statuses());
+        assertEquals(1, calls.size());
+    }
+
+    @Test
+    public void discardsWebViewResultsAfterSwitchingServersAndAfterDestruction() {
+        configure(SERVER);
+        complete(0, true);
+        PonyConnectivityPlugin.RequestContext previous = plugin.beginRequest(ORIGIN);
+        configure("https://other.example.org");
+        configure(SERVER);
+        previous.reportUnreachable();
+        main.idle();
+        assertFalse(calls.get(2).isCanceled());
+        complete(2, true);
+
+        plugin.beginRequest(HttpUrl.get("https://other.example.org")).reportUnreachable();
+        main.idle();
+        plugin.beginRequest(ORIGIN).reportUnreachable();
+        plugin.handleOnDestroy();
+        main.idleFor(Duration.ofMinutes(1));
+        assertEquals(List.of("ONLINE", "UNKNOWN", "ONLINE"), statuses());
+        assertEquals(3, calls.size());
+        start();
     }
 }

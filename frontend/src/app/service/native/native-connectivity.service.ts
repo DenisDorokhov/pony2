@@ -7,7 +7,7 @@ import {ConnectivityStatus, observeConnectivity, ponyConnectivity} from './plugi
 export class NativeConnectivityService {
 
   private readonly destroyRef = inject(DestroyRef);
-  private readonly statusSubject = new BehaviorSubject<ConnectivityStatus>('unknown');
+  private readonly statusSubject = new BehaviorSubject<ConnectivityStatus>(ConnectivityStatus.UNKNOWN);
 
   get status(): ConnectivityStatus {
     return this.statusSubject.value;

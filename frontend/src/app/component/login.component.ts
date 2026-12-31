@@ -59,7 +59,7 @@ export class LoginComponent {
         this.error = undefined;
         const navigated = await this.router.navigate(['/library'], {replaceUrl: true});
         if (navigated && isAndroid()) {
-          ponyActivity.clearHistory().catch(error => console.warn('Could not clear Android navigation history.', error));
+          ponyActivity.clearNavigationHistory().catch(error => console.warn('Could not clear Android navigation history.', error));
         }
       },
       error: (error: ErrorDto) => {

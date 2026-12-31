@@ -12,8 +12,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(PonyActivityPlugin.class);
         registerPlugin(PonyConnectivityPlugin.class);
-        registerPlugin(PonyFilesPlugin.class);
-        registerPlugin(NativePlaybackPlugin.class);
+        registerPlugin(PonyApiPlugin.class);
+        registerPlugin(PonyPlaybackPlugin.class);
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 

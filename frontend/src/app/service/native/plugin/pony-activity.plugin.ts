@@ -3,5 +3,5 @@ import type {Theme} from '../../theme.service';
 
 export const ponyActivity = registerPlugin<{
   setTheme(options: {theme: Theme; followSystem: boolean}): Promise<void>;
-  clearHistory(): Promise<void>;
+  clearNavigationHistory(): Promise<void>;
 }>('PonyActivity');

@@ -96,7 +96,7 @@ export class MobileLibraryComponent implements OnInit {
         console.info(`User ${user?.email} has been logged out.`);
         const navigated = await this.router.navigate(['/login'], {replaceUrl: true});
         if (navigated && isAndroid()) {
-          ponyActivity.clearHistory().catch(error => console.warn('Could not clear Android navigation history.', error));
+          ponyActivity.clearNavigationHistory().catch(error => console.warn('Could not clear Android navigation history.', error));
         }
       });
     this.libraryScanService.updateScanStatistics().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();

@@ -25,7 +25,7 @@ public class PonyActivityPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void clearHistory(PluginCall call) {
+    public void clearNavigationHistory(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             getBridge().getWebView().clearHistory();
             call.resolve();
