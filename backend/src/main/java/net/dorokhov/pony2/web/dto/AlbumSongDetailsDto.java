@@ -28,12 +28,12 @@ public final class AlbumSongDetailsDto {
         return this;
     }
 
-    public static AlbumSongDetailsDto of(Album album, Function<Album, ArtistAlbumDto> albumMapper, boolean isAdmin) {
+    public static AlbumSongDetailsDto of(Album album, Function<Album, ArtistAlbumDto> albumMapper) {
         return new AlbumSongDetailsDto()
                 .setDetails(albumMapper.apply(album))
                 .setSongs(album.getSongs().stream()
                         .sorted()
-                        .map(song -> SongDetailsDto.of(song, albumMapper, isAdmin))
+                        .map(song -> SongDetailsDto.of(song, albumMapper))
                         .toList());
     }
 }

@@ -2,7 +2,6 @@ package net.dorokhov.pony2.web.service;
 
 import net.dorokhov.pony2.api.library.domain.Song;
 import net.dorokhov.pony2.api.library.service.PlaybackHistoryService;
-import net.dorokhov.pony2.api.user.domain.User;
 import net.dorokhov.pony2.core.library.service.exception.SongNotFoundException;
 import net.dorokhov.pony2.web.dto.*;
 import net.dorokhov.pony2.web.service.exception.ObjectNotFoundException;
@@ -38,19 +37,15 @@ public class PlaybackHistoryFacade {
         return new PlaybackHistoryDto()
                 .setStatistics(PlaybackHistoryDto.Statistics.of(playbackHistoryService.getStatistics(userId)))
                 .setSongs(playbackHistoryService.getHistory(userId).stream()
-                        .map(playbackHistorySong -> PlaybackHistorySongDto.of(playbackHistorySong, ArtistAlbumDto::of, isAdmin()))
+                        .map(playbackHistorySong -> PlaybackHistorySongDto.of(playbackHistorySong, ArtistAlbumDto::of))
                         .toList());
-    }
-
-    private boolean isAdmin() {
-        return userContext.getAuthenticatedUser().getRoles().contains(User.Role.ADMIN);
     }
 
     @Transactional
     public PlaybackHistorySongDto addSongToHistory(String songId) throws ObjectNotFoundException {
         try {
             return PlaybackHistorySongDto.of(playbackHistoryService.addSongToHistory(userContext.getAuthenticatedUser().getId(), songId),
-                    ArtistAlbumDto::of, isAdmin());
+                    ArtistAlbumDto::of);
         } catch (SongNotFoundException e) {
             throw new ObjectNotFoundException(Song.class, songId);
         }

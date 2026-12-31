@@ -52,12 +52,11 @@ public class PlaybackHistoryDto {
     public static PlaybackHistoryDto of(
             List<PlaybackHistorySong> songs,
             PlaybackHistoryStatistics statistics,
-            Function<Album, ArtistAlbumDto> albumMapper,
-            boolean isAdmin
+            Function<Album, ArtistAlbumDto> albumMapper
     ) {
         return new PlaybackHistoryDto()
                 .setSongs(songs.stream()
-                        .map(song -> PlaybackHistorySongDto.of(song, albumMapper, isAdmin))
+                        .map(song -> PlaybackHistorySongDto.of(song, albumMapper))
                         .toList())
                 .setStatistics(Statistics.of(statistics));
     }

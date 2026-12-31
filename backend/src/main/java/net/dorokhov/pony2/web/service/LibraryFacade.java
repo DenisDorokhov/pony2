@@ -4,7 +4,6 @@ import net.dorokhov.pony2.api.library.domain.*;
 import net.dorokhov.pony2.api.library.service.ArtworkThumbnailMaintenanceService;
 import net.dorokhov.pony2.api.library.service.LibrarySearchService;
 import net.dorokhov.pony2.api.library.service.LibraryService;
-import net.dorokhov.pony2.api.user.domain.User;
 import net.dorokhov.pony2.web.dto.*;
 import net.dorokhov.pony2.web.service.exception.ObjectNotFoundException;
 import org.springframework.stereotype.Service;
@@ -23,29 +22,22 @@ public class LibraryFacade {
     private final LibraryService libraryService;
     private final LibrarySearchService librarySearchService;
     private final ArtworkThumbnailMaintenanceService artworkThumbnailMaintenanceService;
-    private final UserContext userContext;
 
     public LibraryFacade(
             LibraryService libraryService,
             LibrarySearchService librarySearchService,
-            ArtworkThumbnailMaintenanceService artworkThumbnailMaintenanceService,
-            UserContext userContext
+            ArtworkThumbnailMaintenanceService artworkThumbnailMaintenanceService
     ) {
         this.libraryService = libraryService;
         this.librarySearchService = librarySearchService;
         this.artworkThumbnailMaintenanceService = artworkThumbnailMaintenanceService;
-        this.userContext = userContext;
     }
 
     @Transactional(readOnly = true)
     public List<SongDetailsDto> getSongs(List<String> songIds) {
         return libraryService.getSongsByIds(songIds).stream()
-                .map(songs -> SongDetailsDto.of(songs, ArtistAlbumDto::of, isAdmin()))
+                .map(songs -> SongDetailsDto.of(songs, ArtistAlbumDto::of))
                 .collect(toList());
-    }
-
-    private boolean isAdmin() {
-        return userContext.getAuthenticatedUser().getRoles().contains(User.Role.ADMIN);
     }
 
     @Transactional(readOnly = true)
@@ -68,7 +60,7 @@ public class LibraryFacade {
     @Transactional(readOnly = true)
     public List<AlbumSongDetailsDto> getAlbums(int size, int offset) {
         return libraryService.getAlbums(size, offset).stream()
-                .map(album -> AlbumSongDetailsDto.of(album, ArtistAlbumDto::of, isAdmin()))
+                .map(album -> AlbumSongDetailsDto.of(album, ArtistAlbumDto::of))
                 .toList();
     }
 
@@ -82,14 +74,12 @@ public class LibraryFacade {
     }
 
     private ArtistSongsDto toArtistSongsDto(Artist artist) {
-        boolean admin = isAdmin();
         return ArtistSongsDto.of(
                 artist,
                 libraryService.getArtistDiscoveryData(artist.getId()).orElse(null),
                 album -> AlbumSongsDto.of(
                         album,
-                        libraryService.getAlbumDiscoveryData(album.getId()).orElse(null),
-                        admin));
+                        libraryService.getAlbumDiscoveryData(album.getId()).orElse(null)));
     }
 
     @Transactional(readOnly = true)
@@ -139,13 +129,13 @@ public class LibraryFacade {
         Map<String, ArtistDiscoveryData> discoveryData = libraryService.getArtistDiscoveryData(
                 artists.stream().map(Artist::getId).toList());
         return SearchResultDto.of(genres, artists, albums, songs,
-                artist -> ArtistDetailsDto.of(artist, discoveryData.get(artist.getId())), ArtistAlbumDto::of, isAdmin());
+                artist -> ArtistDetailsDto.of(artist, discoveryData.get(artist.getId())), ArtistAlbumDto::of);
     }
 
     @Transactional(readOnly = true)
     public List<SongDetailsDto> getRandomSongs(RandomSongsRequestDto request) {
         return libraryService.getRandomSongs(request.convert()).stream()
-                .map(songs -> SongDetailsDto.of(songs, ArtistAlbumDto::of, isAdmin()))
+                .map(songs -> SongDetailsDto.of(songs, ArtistAlbumDto::of))
                 .collect(toList());
     }
 
@@ -159,7 +149,7 @@ public class LibraryFacade {
 
     @Transactional(readOnly = true)
     public AlbumSongDetailsDto getAlbumSongDetails(String id) throws ObjectNotFoundException {
-        return libraryService.getAlbumById(id).map(album -> AlbumSongDetailsDto.of(album, ArtistAlbumDto::of, isAdmin()))
+        return libraryService.getAlbumById(id).map(album -> AlbumSongDetailsDto.of(album, ArtistAlbumDto::of))
                 .orElseThrow(() -> new ObjectNotFoundException(Album.class, id));
     }
 
@@ -171,14 +161,14 @@ public class LibraryFacade {
 
     @Transactional(readOnly = true)
     public SongDetailsDto getSong(String id) throws ObjectNotFoundException {
-        return libraryService.getSongById(id).map(song -> SongDetailsDto.of(song, ArtistAlbumDto::of, isAdmin()))
+        return libraryService.getSongById(id).map(song -> SongDetailsDto.of(song, ArtistAlbumDto::of))
                 .orElseThrow(() -> new ObjectNotFoundException(Artist.class, id));
     }
 
     @Transactional(readOnly = true)
     public List<SongDetailsDto> getSongs(int size, int offset) {
         return libraryService.getSongs(size, offset).stream()
-                .map(song -> SongDetailsDto.of(song, ArtistAlbumDto::of, isAdmin()))
+                .map(song -> SongDetailsDto.of(song, ArtistAlbumDto::of))
                 .toList();
     }
 }

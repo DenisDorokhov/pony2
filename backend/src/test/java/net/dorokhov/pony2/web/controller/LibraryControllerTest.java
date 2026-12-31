@@ -7,6 +7,10 @@ import net.dorokhov.pony2.api.config.service.command.ConfigSetUpdateCommand;
 import net.dorokhov.pony2.api.library.domain.*;
 import net.dorokhov.pony2.api.library.service.ScanJobService;
 import net.dorokhov.pony2.api.library.service.exception.ConcurrentLibraryJobException;
+import net.dorokhov.pony2.api.user.domain.User;
+import net.dorokhov.pony2.api.user.service.UserService;
+import net.dorokhov.pony2.api.user.service.command.UserCreationCommand;
+import net.dorokhov.pony2.api.user.service.exception.DuplicateEmailException;
 import net.dorokhov.pony2.common.JsonConverter;
 import net.dorokhov.pony2.core.library.repository.AlbumRepository;
 import net.dorokhov.pony2.core.library.repository.ArtistDiscoveryRepository;
@@ -40,6 +44,7 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import static java.util.Objects.requireNonNull;
@@ -224,6 +229,23 @@ public class LibraryControllerTest extends InstallingIntegrationTest {
                 checkSongDto(songDetailsDto.getSong(), song2_1_1);
             });
         });
+    }
+
+    @Test
+    public void shouldReturnSongPathToNonAdmin(@Autowired UserService userService) throws DuplicateEmailException {
+        User user = userService.create(new UserCreationCommand().setName("User").setEmail("user@example.com")
+                .setPassword("foobar").setRoles(Set.of(User.Role.USER)));
+        AuthenticationDto authentication = apiTemplate.authenticate(user.getEmail(), "foobar");
+
+        SongDetailsDto[] songs = apiTemplate.getRestClient().post()
+                .uri("/api/library/songs/fetchByIds")
+                .header("Authorization", "Bearer " + authentication.getAccessToken())
+                .body(List.of(song1_1_1.getId()))
+                .retrieve()
+                .body(SongDetailsDto[].class);
+
+        assertThat(songs).singleElement().satisfies(details ->
+                assertThat(details.getSong().getPath()).isEqualTo(song1_1_1.getPath()));
     }
 
     @Test

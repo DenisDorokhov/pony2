@@ -66,8 +66,7 @@ public final class SearchResultDto {
 
     public static SearchResultDto of(
             List<Genre> genres, List<Artist> artists, List<Album> albums, List<Song> songs,
-            Function<Artist, ArtistDetailsDto> artistMapper, Function<Album, ArtistAlbumDto> albumMapper,
-            boolean isAdmin
+            Function<Artist, ArtistDetailsDto> artistMapper, Function<Album, ArtistAlbumDto> albumMapper
     ) {
         return new SearchResultDto()
                 .setGenres(genres.stream()
@@ -80,7 +79,7 @@ public final class SearchResultDto {
                         .map(albumMapper)
                         .toList())
                 .setSongDetails(songs.stream()
-                        .map(song -> SongDetailsDto.of(song, albumMapper, isAdmin))
+                        .map(song -> SongDetailsDto.of(song, albumMapper))
                         .toList());
     }
 }

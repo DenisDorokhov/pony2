@@ -29,12 +29,12 @@ public final class AlbumSongsDto {
         return this;
     }
 
-    public static AlbumSongsDto of(Album album, @Nullable AlbumDiscoveryData albumDiscoveryData, boolean isAdmin) {
+    public static AlbumSongsDto of(Album album, @Nullable AlbumDiscoveryData albumDiscoveryData) {
         return new AlbumSongsDto()
                 .setAlbum(AlbumDetailsDto.of(album, albumDiscoveryData))
                 .setSongs(album.getSongs().stream()
                         .sorted()
-                        .map(song -> SongDto.of(song, isAdmin))
+                        .map(SongDto::of)
                         .toList());
     }
 }

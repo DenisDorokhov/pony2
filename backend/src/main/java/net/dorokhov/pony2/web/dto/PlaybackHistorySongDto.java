@@ -39,10 +39,10 @@ public class PlaybackHistorySongDto {
         return this;
     }
 
-    public static PlaybackHistorySongDto of(PlaybackHistorySong playlistSong, Function<Album, ArtistAlbumDto> albumMapper, boolean isAdmin) {
+    public static PlaybackHistorySongDto of(PlaybackHistorySong playlistSong, Function<Album, ArtistAlbumDto> albumMapper) {
         return new PlaybackHistorySongDto()
                 .setId(playlistSong.getId())
                 .setCreationDate(playlistSong.getCreationDate())
-                .setSong(SongDetailsDto.of(playlistSong.getSong(), albumMapper, isAdmin));
+                .setSong(SongDetailsDto.of(playlistSong.getSong(), albumMapper));
     }
 }

@@ -38,9 +38,9 @@ public final class SongDetailsDto {
         return this;
     }
 
-    public static SongDetailsDto of(Song song, Function<Album, ArtistAlbumDto> albumMapper, boolean isAdmin) {
+    public static SongDetailsDto of(Song song, Function<Album, ArtistAlbumDto> albumMapper) {
         return new SongDetailsDto()
-                .setSong(SongDto.of(song, isAdmin))
+                .setSong(SongDto.of(song))
                 .setAlbumDetails(albumMapper.apply(song.getAlbum()))
                 .setGenre(GenreDto.of(song.getGenre()));
     }

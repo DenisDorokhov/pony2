@@ -57,7 +57,7 @@ public class DiscoveryFacade {
                 job.getGenre() != null ? GenreDto.of(job.getGenre()) : null,
                 artist != null ? ArtistDto.of(artist) : null,
                 album != null ? AlbumDto.of(album) : null,
-                job.getSong() != null ? SongDto.of(job.getSong(), true) : null);
+                job.getSong() != null ? SongDto.of(job.getSong()) : null);
     }
 
     @Transactional(readOnly = true)
@@ -140,7 +140,7 @@ public class DiscoveryFacade {
                 task.genre() != null ? GenreDto.of(task.genre()) : null,
                 artist != null ? ArtistDto.of(artist) : null,
                 album != null ? AlbumDto.of(album) : null,
-                task.song() != null ? SongDto.of(task.song(), true) : null);
+                task.song() != null ? SongDto.of(task.song()) : null);
     }
 
     @Transactional(readOnly = true)

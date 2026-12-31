@@ -151,12 +151,12 @@ public final class SongDto extends BaseDto<SongDto> {
         return this;
     }
 
-    public static SongDto of(Song song, boolean isAdmin) {
+    public static SongDto of(Song song) {
         return new SongDto()
                 .setId(song.getId())
                 .setCreationDate(song.getCreationDate())
                 .setUpdateDate(song.getUpdateDate())
-                .setPath(isAdmin ? song.getPath() : null)
+                .setPath(song.getPath())
                 .setMimeType(song.getFileType().getMimeType())
                 .setFileExtension(song.getFileType().getFileExtension())
                 .setSize(song.getSize())
