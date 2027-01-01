@@ -23,6 +23,7 @@ import com.getcapacitor.JSObject;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import okhttp3.Call;
+import okhttp3.HttpUrl;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -36,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -78,6 +80,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     private final Runnable tick = this::onProgress;
     private long lastCheckpoint;
     private boolean queueInitialized;
+    private @Nullable PlaybackQueueState deferredQueue;
     private boolean queueChanged;
     private boolean appCommand;
     private boolean applyingBatch;
@@ -186,7 +189,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         });
     }
 
-    void attach(Consumer<JSObject> listener, Consumer<Boolean> onRestore) {
+    void attach(Consumer<JSObject> listener, Predicate<HttpUrl> isOffline, Consumer<Boolean> onRestore) {
         if (session == null) {
             onRestore.accept(false);
             return;
@@ -200,7 +203,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         }
         restoreCallbacks.add(onRestore);
         if (restoreCallbacks.size() == 1) {
-            restoreQueueState(session);
+            restoreQueueState(session, isOffline);
         }
     }
 
@@ -211,9 +214,14 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     private void finishRestore(boolean success) {
         queueInitialized = success;
         if (success || session == null) {
+            deferredQueue = null;
             queueChanged = true;
             publishState();
         }
+        completeAttachments(success);
+    }
+
+    private void completeAttachments(boolean success) {
         List<Consumer<Boolean>> callbacks = new ArrayList<>(restoreCallbacks);
         restoreCallbacks.clear();
         callbacks.forEach(callback -> callback.accept(success));
@@ -321,6 +329,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
             appCommand = false;
             applyingBatch = false;
             if (newQueue) {
+                deferredQueue = null;
                 queueInitialized = true;
             }
             if (save) {
@@ -338,8 +347,8 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
             case "createListQueue" -> createListQueue(PlaybackSong.parse(args.getJSONArray("songs")));
             case "switchListQueueTail" -> switchListQueueTail(PlaybackSong.parse(args.getJSONArray("songs")),
                     args.optInt("startIndex", 0));
-            case "addListToQueue" -> addListToQueue(PlaybackSong.parse(args.getJSONArray("songs")));
-            case "playListNext" -> playListNext(PlaybackSong.parse(args.getJSONArray("songs")));
+            case "addListToQueue" -> addListToQueue(PlaybackSong.parse(args.getJSONArray("songs")), false);
+            case "playListNext" -> addListToQueue(PlaybackSong.parse(args.getJSONArray("songs")), true);
             case "moveInQueue" -> moveInQueue(indexOf(args.getString("occurrenceId")),
                     indexOf(args.getString("targetOccurrenceId")));
             case "removeFromQueue" -> removeFromQueue(indexOf(args.getString("occurrenceId")));
@@ -496,50 +505,60 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         return result;
     }
 
-    private void restoreQueueState(PlaybackSession owner) {
-        PlaybackQueueState.loadQueueState(getApplicationContext(),
-                PlaybackQueueState.resolveQueueStateFileName(owner.origin.toString(), owner.userId), handler, (state, error) -> {
-                    if (owner != session) {
-                        return;
-                    }
-                    if (error != null) {
-                        finishRestore(false);
-                        return;
-                    }
-                    if (state == null) {
-                        mode = PlaybackMode.NORMAL;
-                        finishRestore(true);
-                        return;
-                    }
-                    try {
-                        mode = PlaybackMode.valueOf(state.mode());
-                    } catch (IllegalArgumentException exception) {
-                        finishRestore(false);
-                        return;
-                    }
-                    List<String> allSongIds = new ArrayList<>(state.queueSongIds());
-                    if (state.originalQueueSongIds() != null) {
-                        allSongIds.addAll(state.originalQueueSongIds());
-                    }
-                    if (allSongIds.isEmpty()) {
-                        finishRestore(true);
-                        return;
-                    }
-                    owner.getSongs(allSongIds, (call, songs) -> {
-                        if (owner != session) {
-                            return;
-                        }
-                        if (songs == null) {
-                            finishRestore(false);
-                            return;
-                        }
-                        restoreQueueState(state, songs);
-                        finishRestore(true);
-                    });
-                });
+    private void restoreQueueState(PlaybackSession owner, Predicate<HttpUrl> isOffline) {
+        String fileName = PlaybackQueueState.resolveQueueStateFileName(owner.origin.toString(), owner.userId);
+        PlaybackQueueState.loadQueueState(getApplicationContext(), fileName, handler, (state, error) -> {
+            if (owner != session) {
+                return;
+            }
+            if (error != null) {
+                finishRestore(false);
+                return;
+            }
+            if (state == null) {
+                mode = PlaybackMode.NORMAL;
+                finishRestore(true);
+                return;
+            }
+            try {
+                mode = PlaybackMode.valueOf(state.mode());
+            } catch (IllegalArgumentException exception) {
+                finishRestore(false);
+                return;
+            }
+            restoreQueueSongs(owner, state, isOffline.test(owner.origin));
+        });
     }
 
-    private void restoreQueueState(PlaybackQueueState state, List<PlaybackSong> fetchedSongs) {
+    private void restoreQueueSongs(PlaybackSession owner, PlaybackQueueState state, boolean offline) {
+        List<String> allSongIds = new ArrayList<>(state.queueSongIds());
+        if (state.originalQueueSongIds() != null) {
+            allSongIds.addAll(state.originalQueueSongIds());
+        }
+        if (allSongIds.isEmpty()) {
+            finishRestore(true);
+            return;
+        }
+        if (offline) {
+            // Until song details are available, additions edit the saved IDs directly.
+            deferredQueue = state;
+            completeAttachments(true);
+            return;
+        }
+        owner.getSongs(allSongIds, (call, songs) -> {
+            if (owner != session) {
+                return;
+            }
+            if (songs == null) {
+                finishRestore(false);
+                return;
+            }
+            applyRestoredQueue(state, songs);
+            finishRestore(true);
+        });
+    }
+
+    private void applyRestoredQueue(PlaybackQueueState state, List<PlaybackSong> fetchedSongs) {
         Map<String, PlaybackSong> idToSong = new HashMap<>();
         for (PlaybackSong song : fetchedSongs) {
             idToSong.put(song.id(), song);
@@ -699,20 +718,26 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         }
     }
 
-    private void addListToQueue(List<PlaybackSong> songs) {
-        queue.addAll(songs);
+    private void addListToQueue(List<PlaybackSong> songs, boolean playNext) {
+        if (deferredQueue != null && queue.isEmpty()) {
+            List<String> ids = new ArrayList<>(deferredQueue.queueSongIds());
+            insertSongs(ids, deferredQueue.currentIndex(), songIds(songs), playNext);
+            deferredQueue = new PlaybackQueueState(ids, deferredQueue.originalQueueSongIds(),
+                    deferredQueue.currentIndex(), deferredQueue.positionMs(), deferredQueue.mode());
+            storeState(deferredQueue);
+            return;
+        }
+        insertSongs(queue, currentIndex, songs, playNext);
         queueChanged = true;
         storeState();
     }
 
-    private void playListNext(List<PlaybackSong> songs) {
-        if (currentIndex == -1) {
-            queue.addAll(songs);
-        } else {
-            queue.addAll(currentIndex + 1, songs);
-        }
-        queueChanged = true;
-        storeState();
+    private static <T> void insertSongs(List<T> target, int currentIndex, List<T> songs, boolean playNext) {
+        target.addAll(playNext && currentIndex >= 0 ? currentIndex + 1 : target.size(), songs);
+    }
+
+    private static List<String> songIds(List<PlaybackSong> songs) {
+        return songs.stream().map(PlaybackSong::id).collect(Collectors.toList());
     }
 
     private void play(int index) {
@@ -841,15 +866,16 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
 
     private void storeState() {
         if (queueInitialized && session != null && !applyingBatch) {
-            PlaybackQueueState state = new PlaybackQueueState(
-                    queue.stream().map(PlaybackSong::id).collect(Collectors.toList()),
-                    originalQueue == null ? null : originalQueue.stream().map(PlaybackSong::id).collect(Collectors.toList()),
+            storeState(new PlaybackQueueState(songIds(queue), originalQueue == null ? null : songIds(originalQueue),
                     currentIndex, currentIndex < 0 || currentPlaybackState() == PlaybackState.ENDED ?
-                    0 : player.getCurrentPosition(), mode.name());
-            state.storeState(getApplicationContext(),
-                    PlaybackQueueState.resolveQueueStateFileName(session.origin.toString(), session.userId));
-            lastCheckpoint = SystemClock.elapsedRealtime();
+                    0 : player.getCurrentPosition(), mode.name()));
         }
+    }
+
+    private void storeState(PlaybackQueueState state) {
+        state.storeState(getApplicationContext(),
+                PlaybackQueueState.resolveQueueStateFileName(session.origin.toString(), session.userId));
+        lastCheckpoint = SystemClock.elapsedRealtime();
     }
 
     private void createListQueue(List<PlaybackSong> songs) {

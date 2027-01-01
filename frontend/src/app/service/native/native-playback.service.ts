@@ -131,7 +131,8 @@ export class NativePlaybackService implements PlaybackService, OnDestroy {
   }
 
   restoreQueueState(): Observable<void> {
-    return defer(() => this.attach());
+    // Reattach after reconnect so Android can finish a deferred queue without adding another listener.
+    return defer(() => this.attachment ? ponyPlayback.attach() : this.attach());
   }
 
   private attach(): Promise<void> {

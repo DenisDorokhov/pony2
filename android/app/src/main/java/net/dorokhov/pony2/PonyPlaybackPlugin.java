@@ -34,6 +34,7 @@ import java.util.function.Consumer;
 public class PonyPlaybackPlugin extends Plugin {
 
     private final Consumer<JSObject> listener = state -> notifyListeners("playbackState", state);
+    private PonyConnectivityPlugin connectivity;
     private @Nullable ListenableFuture<MediaController> connection;
     private @Nullable PonyPlaybackService attachedService;
     private @Nullable PonySessionStore.Credentials configured;
@@ -43,6 +44,7 @@ public class PonyPlaybackPlugin extends Plugin {
 
     @Override
     public void load() {
+        connectivity = (PonyConnectivityPlugin) getBridge().getPlugin("PonyConnectivity").getInstance();
         openPlayback(getActivity().getIntent());
     }
 
@@ -164,7 +166,7 @@ public class PonyPlaybackPlugin extends Plugin {
 
     private void attach(PluginCall call, PonyPlaybackService service, Runnable ready) {
         attachedService = service;
-        service.attach(listener, success -> {
+        service.attach(listener, connectivity::isOffline, success -> {
             if (service != attachedService || destroyed || credentials == null) {
                 call.reject("The playback session has changed.");
                 return;

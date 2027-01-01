@@ -1,15 +1,16 @@
 import {Location} from '@angular/common';
-import {HttpErrorResponse} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {SystemBars, SystemBarsStyle} from '@capacitor/core';
 import {TranslateService} from '@ngx-translate/core';
-import {EMPTY, Observable, throwError} from 'rxjs';
+import {EMPTY, forkJoin, Observable, of, throwError} from 'rxjs';
 import {catchError, filter, mergeMap, pairwise, switchMap, tap} from 'rxjs/operators';
 import {AuthenticationService} from '../authentication.service';
-import {InitializerService} from '../initializer.service';
 import {InstallationService} from '../installation.service';
 import {LibraryService} from '../library.service';
+import {NotificationService} from '../notification.service';
+import {PlaybackService} from '../playback.service';
+import {PlaylistService} from '../playlist.service';
 import {ThemeService} from '../theme.service';
 import {TokenStorageService} from '../token-storage.service';
 import {NativeConnectivityService} from './native-connectivity.service';
@@ -25,9 +26,11 @@ export class NativeInitializerService {
   private readonly location = inject(Location);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly nativeConnectivityService = inject(NativeConnectivityService);
-  private readonly initializerService = inject(InitializerService);
   private readonly installationService = inject(InstallationService);
   private readonly libraryService = inject(LibraryService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly playbackService = inject(PlaybackService);
+  private readonly playlistService = inject(PlaylistService);
   private readonly nativeSessionService = inject(NativeSessionService);
   private readonly nativeServerConnectionService = inject(NativeServerConnectionService);
   private readonly themeService = inject(ThemeService);
@@ -40,7 +43,10 @@ export class NativeInitializerService {
         this.authenticationService.isAuthenticated),
       switchMap(() => this.authenticationService.authenticate().pipe(catchError(() => EMPTY))),
       takeUntilDestroyed(),
-    ).subscribe();
+    ).subscribe(() => {
+      this.libraryService.requestRefresh();
+      this.restorePlayback();
+    });
     this.themeService.observeTheme().pipe(takeUntilDestroyed()).subscribe(theme => {
       ponyActivity.setTheme({theme, followSystem: !this.themeService.hasSavedTheme})
         .then(() => SystemBars.setStyle({style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light}))
@@ -94,16 +100,33 @@ export class NativeInitializerService {
   }
 
   private loadLibrary(): Observable<unknown> {
-    // Artists are currently the only library list available without the server.
-    if (this.nativeConnectivityService.status === ConnectivityStatus.OFFLINE) {
-      return this.libraryService.requestArtists();
-    }
-    return this.initializerService.initLibrary().pipe(
-      // The WebView can receive a cached profile before the native offline event.
-      catchError(error => error instanceof HttpErrorResponse && error.status === 0
-        ? this.libraryService.requestArtists()
-        : throwError(() => error)),
+    this.restorePlayback();
+    return forkJoin([
+      this.loadList(this.libraryService.requestGenres()),
+      this.loadList(this.libraryService.requestArtists()),
+      this.loadList(this.playlistService.requestLikePlaylist()),
+      this.loadList(this.playlistService.requestPlaylists()),
+    ]).pipe(
+      tap(lists => {
+        if (lists.includes(undefined)) {
+          this.notificationService.error(
+            this.translateService.instant('mobile.library'),
+            this.translateService.instant('shared.errorIndicatorLabel'),
+          );
+        }
+      }),
     );
+  }
+
+  private loadList(request: Observable<unknown>): Observable<unknown> {
+    // Let the other lists finish unless the server has rejected the session.
+    return request.pipe(catchError(error => error.status === 401 ? throwError(() => error) : of(undefined)));
+  }
+
+  private restorePlayback(): void {
+    this.playbackService.restoreQueueState().subscribe({
+      error: error => console.warn('Could not restore the Android playback queue.', error),
+    });
   }
 
   private handleStartupError(): Observable<never> {

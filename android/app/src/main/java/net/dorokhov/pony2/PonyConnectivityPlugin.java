@@ -125,12 +125,16 @@ public class PonyConnectivityPlugin extends Plugin {
         applyResult(true);
     }
 
+    synchronized boolean isOffline(HttpUrl server) {
+        return useCache && server.equals(origin);
+    }
+
     /**
      * Captures a WebView request's cache decision without waiting for the main thread.
      * Only the selected server can supply an offline response.
      */
     synchronized RequestContext beginRequest(HttpUrl server) {
-        return new RequestContext(server, ++requests, useCache && server.equals(origin));
+        return new RequestContext(server, ++requests, isOffline(server));
     }
 
     /**

@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Handles cacheable JSON requests from the WebView and keeps the sign-in data
@@ -24,7 +25,8 @@ final class PonyJsonRequestInterceptor {
 
     private static final String INSTALLATION_STATUS = "/api/installation/status";
     private static final String USER = "/api/user";
-    private static final String ARTISTS = "/api/library/artists";
+    private static final Set<String> SHARED_PATHS = Set.of(INSTALLATION_STATUS, "/api/library/artists", "/api/library/genres");
+    private static final Set<String> USER_PATHS = Set.of(USER, "/api/playlists", "/api/playlists/like");
 
     private PonyJsonRequestInterceptor() {
     }
@@ -36,8 +38,8 @@ final class PonyJsonRequestInterceptor {
     static @Nullable WebResourceResponse intercept(WebResourceRequest request, @Nullable PonyApiSession owner,
                                                    PonyConnectivityPlugin connectivity, String appOrigin) {
         String path = request.getUrl().getEncodedPath();
-        if (owner == null || request.isForMainFrame() ||
-                !(ARTISTS.equals(path) || INSTALLATION_STATUS.equals(path) || USER.equals(path)) ||
+        if (owner == null || request.isForMainFrame() || path == null ||
+                !(SHARED_PATHS.contains(path) || USER_PATHS.contains(path)) ||
                 !owner.origin.newBuilder().encodedPath(path).build().equals(HttpUrl.parse(request.getUrl().toString())) ||
                 !appOrigin.equals(header(request, "Origin"))) {
             return null;
@@ -92,7 +94,7 @@ final class PonyJsonRequestInterceptor {
     }
 
     private static PonyJsonCache.Request cacheRequest(PonyApiSession owner, String path) {
-        return owner.cache.request(USER.equals(path) ? owner.userId : "", path);
+        return owner.cache.request(USER_PATHS.contains(path) ? owner.userId : "", path);
     }
 
     private static WebResourceResponse requestJson(PonyApiSession owner, String path,
