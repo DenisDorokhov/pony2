@@ -23,7 +23,6 @@ import com.getcapacitor.JSObject;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import okhttp3.Call;
-import okhttp3.HttpUrl;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -37,7 +36,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -76,6 +74,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
     private int stopRequestId;
     private @Nullable Call artworkCall;
     private final Set<Consumer<JSObject>> listeners = new LinkedHashSet<>();
+    private @Nullable PonyConnectivityPlugin connectivity;
     private final List<Consumer<Boolean>> restoreCallbacks = new ArrayList<>();
     private final Runnable tick = this::onProgress;
     private long lastCheckpoint;
@@ -158,6 +157,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         stopQueue();
         finishRestore(false);
         listeners.clear();
+        connectivity = null;
     }
 
     private void stopQueue() {
@@ -189,13 +189,20 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         });
     }
 
-    void attach(Consumer<JSObject> listener, Predicate<HttpUrl> isOffline, Consumer<Boolean> onRestore) {
+    void attach(Consumer<JSObject> listener, PonyConnectivityPlugin connectivity, Consumer<Boolean> onRestore) {
         if (session == null) {
             onRestore.accept(false);
             return;
         }
         listeners.add(listener);
+        this.connectivity = connectivity;
         if (queueInitialized) {
+            // Reconnection reattaches the WebView. A cache hit already cleared artworkCall.
+            if (loadedSong != null && artworkCall != null && artworkCall.request().cacheControl().onlyIfCached() &&
+                    !connectivity.isOffline(session.origin)) {
+                artworkCall.cancel();
+                artworkCall = session.loadArtwork(loadedSong, false, this::applyArtwork);
+            }
             listener.accept(snapshot(true));
             onRestore.accept(true);
             scheduleProgress();
@@ -203,12 +210,15 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         }
         restoreCallbacks.add(onRestore);
         if (restoreCallbacks.size() == 1) {
-            restoreQueueState(session, isOffline);
+            restoreQueueState(session, connectivity);
         }
     }
 
     void detach(Consumer<JSObject> listener) {
         listeners.remove(listener);
+        if (listeners.isEmpty()) {
+            connectivity = null;
+        }
     }
 
     private void finishRestore(boolean success) {
@@ -505,7 +515,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         return result;
     }
 
-    private void restoreQueueState(PlaybackSession owner, Predicate<HttpUrl> isOffline) {
+    private void restoreQueueState(PlaybackSession owner, PonyConnectivityPlugin connectivity) {
         String fileName = PlaybackQueueState.resolveQueueStateFileName(owner.origin.toString(), owner.userId);
         PlaybackQueueState.loadQueueState(getApplicationContext(), fileName, handler, (state, error) -> {
             if (owner != session) {
@@ -526,7 +536,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
                 finishRestore(false);
                 return;
             }
-            restoreQueueSongs(owner, state, isOffline.test(owner.origin));
+            restoreQueueSongs(owner, state, connectivity.isOffline(owner.origin));
         });
     }
 
@@ -637,7 +647,8 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         if (artworkCall != null) {
             artworkCall.cancel();
         }
-        artworkCall = session.loadArtwork(song, this::applyArtwork);
+        boolean offline = connectivity != null && connectivity.isOfflineInForeground(session.origin);
+        artworkCall = session.loadArtwork(song, offline, this::applyArtwork);
     }
 
     private void startPlaybackService() {

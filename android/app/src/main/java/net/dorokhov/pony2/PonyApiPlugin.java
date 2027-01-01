@@ -53,7 +53,6 @@ public class PonyApiPlugin extends Plugin {
 
     private static final int PLAYBACK_TIMEOUT_SECONDS = 5;
 
-    private static final Pattern IMAGE = Pattern.compile("/api/file/(?:externalImage|artwork/(?:small|large))/[a-zA-Z0-9_-]+");
     private static final Pattern EXPORT = Pattern.compile("/api/file/export/(?:song|album)/[a-zA-Z0-9_-]+");
     private final OkHttpClient client = new OkHttpClient.Builder().cookieJar(CookieJar.NO_COOKIES)
             .followRedirects(false).build();
@@ -81,21 +80,20 @@ public class PonyApiPlugin extends Plugin {
                 Uri url = request.getUrl();
                 String path = url.getEncodedPath();
                 if (getBridge().getScheme().equals(url.getScheme()) && getBridge().getHost().equals(url.getEncodedAuthority()) &&
-                        path != null && IMAGE.matcher(path).matches()) {
+                        path != null && PonyImageInterceptor.IMAGE.matcher(path).matches()) {
                     String query = url.getEncodedQuery();
                     if (request.isForMainFrame() || !"GET".equals(request.getMethod()) ||
                             (query != null && !("apiKey=".equals(query) && path.startsWith("/api/file/artwork/")))) {
                         return error(403);
                     }
-                    return image(path, header(request, "Range"));
+                    return image(owner, path, header(request, "Range"));
                 }
                 return super.shouldInterceptRequest(view, request);
             }
         });
     }
 
-    private WebResourceResponse image(String path, @Nullable String range) {
-        PonyApiSession owner = session;
+    private WebResourceResponse image(@Nullable PonyApiSession owner, String path, @Nullable String range) {
         if (owner == null) {
             return error(401);
         }
@@ -103,8 +101,11 @@ public class PonyApiPlugin extends Plugin {
             Response response = owner.request("GET", path, range);
             ResponseBody body = response.body();
             MediaType type = body == null ? null : body.contentType();
-            if (!response.isSuccessful() || session != owner || type == null ||
-                    !("image".equals(type.type()) || "application/octet-stream".equals(type.toString()))) {
+            if (session != owner) {
+                response.close();
+                return error(401);
+            }
+            if (!response.isSuccessful() || type == null) {
                 response.close();
                 return error(response.code() >= 400 ? response.code() : 502);
             }
@@ -156,8 +157,7 @@ public class PonyApiPlugin extends Plugin {
 
     private PonyApiSession replaceSession(PonySessionStore.Credentials credentials) {
         closeSession();
-        PonyApiSession owner = new PonyApiSession(client, credentials.origin(), credentials.userId(),
-                credentials.accessToken(), new PonyJsonCache(getContext(), credentials.origin()));
+        PonyApiSession owner = new PonyApiSession(getContext(), client, credentials, connectivity);
         session = owner;
         return owner;
     }

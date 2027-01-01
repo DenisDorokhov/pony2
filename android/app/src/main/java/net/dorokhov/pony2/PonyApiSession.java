@@ -1,5 +1,6 @@
 package net.dorokhov.pony2;
 
+import android.content.Context;
 import androidx.annotation.Nullable;
 import okhttp3.Call;
 import okhttp3.EventListener;
@@ -22,17 +23,19 @@ final class PonyApiSession extends EventListener {
     final HttpUrl origin;
     final PonyJsonCache cache;
     final String userId;
+    private final PonyImageCache images;
     private final String token;
     private final OkHttpClient client;
     private final Set<Call> calls = new HashSet<>();
     private volatile boolean closed;
 
-    PonyApiSession(OkHttpClient client, HttpUrl origin, String userId, String token, PonyJsonCache cache) {
-        this.origin = origin;
-        this.userId = userId;
-        this.token = token;
-        this.cache = cache;
-        this.client = client.newBuilder().eventListener(this).build();
+    PonyApiSession(Context context, OkHttpClient client, PonySessionStore.Credentials credentials, PonyConnectivityPlugin connectivity) {
+        origin = credentials.origin();
+        userId = credentials.userId();
+        token = credentials.accessToken();
+        cache = new PonyJsonCache(context, origin);
+        images = new PonyImageCache(context, origin);
+        this.client = client.newBuilder().eventListener(this).addInterceptor(new PonyImageInterceptor(images, connectivity)).build();
     }
 
     boolean accepts(@Nullable String authorization) {
@@ -82,6 +85,9 @@ final class PonyApiSession extends EventListener {
         for (Call call : calls) {
             call.cancel();
         }
-        cacheExecutor.execute(cache::close);
+        cacheExecutor.execute(() -> {
+            cache.close();
+            images.close();
+        });
     }
 }

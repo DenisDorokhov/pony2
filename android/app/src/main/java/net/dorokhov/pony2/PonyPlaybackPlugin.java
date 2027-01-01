@@ -166,7 +166,7 @@ public class PonyPlaybackPlugin extends Plugin {
 
     private void attach(PluginCall call, PonyPlaybackService service, Runnable ready) {
         attachedService = service;
-        service.attach(listener, connectivity::isOffline, success -> {
+        service.attach(listener, connectivity, success -> {
             if (service != attachedService || destroyed || credentials == null) {
                 call.reject("The playback session has changed.");
                 return;

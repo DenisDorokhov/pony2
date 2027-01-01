@@ -130,6 +130,14 @@ public class PonyConnectivityPlugin extends Plugin {
     }
 
     /**
+     * Background playback can outlive the activity's network probes. The last offline
+     * status should only suppress artwork requests while those probes are active.
+     */
+    synchronized boolean isOfflineInForeground(HttpUrl server) {
+        return resumed && isOffline(server);
+    }
+
+    /**
      * Captures a WebView request's cache decision without waiting for the main thread.
      * Only the selected server can supply an offline response.
      */

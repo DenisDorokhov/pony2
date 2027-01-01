@@ -11,7 +11,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -46,14 +45,10 @@ final class PonyJsonCache implements AutoCloseable {
         final Map<String, Entry> latest = new HashMap<>();
     }
 
-    private final Context context;
-    private final UUID serverId;
-    private @Nullable SQLiteDatabase database;
-    private boolean closed;
+    private final PonyCacheDatabase database;
 
     PonyJsonCache(Context context, HttpUrl origin) {
-        this.context = context.getApplicationContext();
-        serverId = UUID.nameUUIDFromBytes(origin.toString().getBytes(StandardCharsets.UTF_8));
+        database = new PonyCacheDatabase(context, origin);
     }
 
     Request request(String userId, String requestKey) {
@@ -73,7 +68,7 @@ final class PonyJsonCache implements AutoCloseable {
         private Request(String userId, String key) {
             this.key = key;
             // A request by album only identifies its artist once the response arrives.
-            group = new Group(serverId, userId, key.startsWith(ARTIST_SONGS) ? ARTIST_SONGS : key);
+            group = new Group(database.serverId, userId, key.startsWith(ARTIST_SONGS) ? ARTIST_SONGS : key);
             synchronized (IN_FLIGHT) {
                 pending = IN_FLIGHT.computeIfAbsent(group, ignored -> new Pending());
                 pending.active++;
@@ -173,10 +168,7 @@ final class PonyJsonCache implements AutoCloseable {
     }
 
     private synchronized @Nullable byte[] readFromDisk(String userId, String key) {
-        if (closed) {
-            return null;
-        }
-        SQLiteDatabase db = open();
+        SQLiteDatabase db = database.open();
         // A complete library can exceed CursorWindow capacity. Keep all slices in one snapshot.
         db.beginTransactionNonExclusive();
         try {
@@ -219,37 +211,8 @@ final class PonyJsonCache implements AutoCloseable {
         }
     }
 
-    private SQLiteDatabase open() {
-        if (database == null) {
-            File directory = new File(context.getFilesDir(), "offline/" + serverId);
-            if (!directory.mkdirs() && !directory.isDirectory()) {
-                throw new SQLiteException("Could not create the offline cache directory.");
-            }
-            SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(new File(directory, "cache.db"), null);
-            try {
-                db.execSQL("""
-                        CREATE TABLE IF NOT EXISTS responses (
-                            userId TEXT NOT NULL, requestKey TEXT NOT NULL, body BLOB NOT NULL,
-                            contentType TEXT NOT NULL, updatedAt INTEGER NOT NULL,
-                            PRIMARY KEY (userId, requestKey)
-                        )
-                        """);
-                db.execSQL("CREATE TABLE IF NOT EXISTS albumArtists (albumId TEXT PRIMARY KEY, artistId TEXT NOT NULL)");
-                db.execSQL("CREATE INDEX IF NOT EXISTS albumsByArtist ON albumArtists (artistId)");
-                database = db;
-            } catch (SQLiteException exception) {
-                db.close();
-                throw exception;
-            }
-        }
-        return database;
-    }
-
     private synchronized void writeToDisk(String userId, String key, @Nullable byte[] body, @Nullable List<String> albumIds) {
-        if (closed) {
-            return;
-        }
-        SQLiteDatabase db = open();
+        SQLiteDatabase db = database.open();
         if (body == null) {
             db.delete("responses", "userId = ? AND requestKey = ?", new String[]{userId, key});
             return;
@@ -282,11 +245,7 @@ final class PonyJsonCache implements AutoCloseable {
 
     @Override
     public synchronized void close() {
-        closed = true;
-        if (database != null) {
-            database.close();
-            database = null;
-        }
+        database.close();
     }
 
     static boolean deleteAll(Context context) {

@@ -3,7 +3,10 @@ package net.dorokhov.pony2;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.AtomicFile;
+import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.ByteArrayDataSource;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import com.getcapacitor.JSObject;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
@@ -26,6 +29,9 @@ import org.robolectric.util.ReflectionHelpers;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -53,6 +59,7 @@ public class PonyPlaybackServiceTest {
     }
 
     private static final HttpUrl ORIGIN = HttpUrl.get("https://pony.example.org/");
+    private static final String ARTWORK = "/api/file/artwork/large/cover";
     private static final String FILE = PlaybackQueueState.resolveQueueStateFileName(ORIGIN.toString(), "user");
     private static final String SONGS = """
             [{"song":{"id":"a"},"albumDetails":{"album":{},"artist":{"id":"artist"}}}]
@@ -70,11 +77,26 @@ public class PonyPlaybackServiceTest {
         service = controller.get();
         service.configureSession(new PonySessionStore.Credentials(ORIGIN, "user", "token"));
         PlaybackSession session = ReflectionHelpers.getField(service, "session");
+        // ExoPlayer prepares the audio even when the selected track is paused.
+        byte[] audio = silentWav();
+        ReflectionHelpers.setField(session, "sources", new ProgressiveMediaSource.Factory(() -> new ByteArrayDataSource(audio)));
         ReflectionHelpers.setField(session, "client", new OkHttpClient.Builder().addInterceptor(chain -> {
             requests.add(chain.request().url().encodedPath());
             return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
                     .code(200).message("OK").body(ResponseBody.create(SONGS, MediaType.get("application/json"))).build();
         }).build());
+    }
+
+    private static byte[] silentWav() {
+        // A 44-byte WAV header followed by one second of zero-filled 16-bit mono PCM.
+        int sampleRate = 8000;
+        int dataSize = sampleRate * Short.BYTES;
+        return ByteBuffer.allocate(44 + dataSize).order(ByteOrder.LITTLE_ENDIAN)
+                .put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + dataSize)
+                .put("WAVEfmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16)
+                .putShort((short) 1).putShort((short) 1).putInt(sampleRate).putInt(sampleRate * Short.BYTES)
+                .putShort((short) Short.BYTES).putShort((short) 16)
+                .put("data".getBytes(StandardCharsets.US_ASCII)).putInt(dataSize).array();
     }
 
     @After
@@ -105,13 +127,18 @@ public class PonyPlaybackServiceTest {
         return await(read);
     }
 
-    private void attach(boolean offline) throws Exception {
+    private PonyConnectivityPlugin attach(boolean offline) throws Exception {
+        PonyConnectivityPlugin connectivity = new PonyConnectivityPlugin() {
+            @Override
+            boolean isOffline(HttpUrl origin) {
+                assertEquals(ORIGIN, origin);
+                return offline;
+            }
+        };
         CompletableFuture<Boolean> attached = new CompletableFuture<>();
-        service.attach(listener, origin -> {
-            assertEquals(ORIGIN, origin);
-            return offline;
-        }, attached::complete);
+        service.attach(listener, connectivity, attached::complete);
         assertTrue(await(attached));
+        return connectivity;
     }
 
     private <T> T await(CompletableFuture<T> result) throws Exception {
@@ -121,6 +148,92 @@ public class PonyPlaybackServiceTest {
             Thread.sleep(1);
         }
         return result.get(1, TimeUnit.SECONDS);
+    }
+
+    @Test
+    public void artworkCanUseTheNetworkOnceForegroundMonitoringStops() throws Exception {
+        PonyConnectivityPlugin connectivity = attach(true);
+        connectivity.handleOnResume();
+        assertTrue(requestsCachedArtworkOnly());
+        connectivity.handleOnPause();
+        assertFalse(requestsCachedArtworkOnly());
+    }
+
+    private boolean requestsCachedArtworkOnly() throws Exception {
+        CompletableFuture<Boolean> cacheOnly = new CompletableFuture<>();
+        PlaybackSession session = ReflectionHelpers.getField(service, "session");
+        ReflectionHelpers.setField(session, "artworkClient", new OkHttpClient.Builder().addInterceptor(chain -> {
+            cacheOnly.complete(chain.request().cacheControl().onlyIfCached());
+            return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(404).message("Missing artwork").body(ResponseBody.create(new byte[0], null)).build();
+        }).build());
+        switchToSongWithArtwork();
+        return await(cacheOnly);
+    }
+
+    private void switchToSongWithArtwork() throws Exception {
+        JSONArray songs = new JSONArray(SONGS);
+        songs.getJSONObject(0).getJSONObject("albumDetails").getJSONObject("album").put("artworkId", "cover");
+        service.command(new JSONArray().put(new JSObject().put("action", "switchQueue").put("index", 0).put("play", false)
+                .put("songs", songs)), null);
+    }
+
+    @Test
+    public void reconnectLoadsMissingArtworkForTheCurrentSongOnce() throws Exception {
+        startSongOffline();
+        Player player = ReflectionHelpers.getField(service, "player");
+        String mediaId = player.getCurrentMediaItem().mediaId;
+        assertNull(player.getCurrentMediaItem().mediaMetadata.artworkData);
+        attach(true);
+        awaitArtwork();
+        assertTrue(requests.isEmpty());
+
+        attach(false);
+        awaitArtwork();
+        assertEquals(mediaId, player.getCurrentMediaItem().mediaId);
+        assertArrayEquals(new byte[]{1}, player.getCurrentMediaItem().mediaMetadata.artworkData);
+        attach(false);
+        awaitArtwork();
+        assertEquals(List.of(ARTWORK), requests);
+    }
+
+    private void startSongOffline() throws Exception {
+        attach(true).handleOnResume();
+        PlaybackSession session = ReflectionHelpers.getField(service, "session");
+        OkHttpClient client = ReflectionHelpers.getField(session, "artworkClient");
+        ReflectionHelpers.setField(session, "artworkClient", client.newBuilder().addInterceptor(chain -> {
+            requests.add(chain.request().url().encodedPath());
+            return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("OK").body(ResponseBody.create(new byte[]{1}, MediaType.get("image/png"))).build();
+        }).build());
+        switchToSongWithArtwork();
+        awaitArtwork();
+    }
+
+    private void awaitArtwork() throws Exception {
+        PlaybackSession session = ReflectionHelpers.getField(service, "session");
+        OkHttpClient client = ReflectionHelpers.getField(session, "artworkClient");
+        CompletableFuture<Void> idle = new CompletableFuture<>();
+        client.dispatcher().setIdleCallback(() -> idle.complete(null));
+        if (client.dispatcher().runningCallsCount() > 0) {
+            await(idle);
+        }
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    @Test
+    public void reconnectKeepsArtworkAlreadyLoadedFromDisk() throws Exception {
+        try (PonyImageCache cache = new PonyImageCache(service, ORIGIN);
+             ResponseBody image = cache.save(ARTWORK, null, ResponseBody.create(new byte[]{2}, MediaType.get("image/png")))) {
+            assertNotNull(image);
+        }
+        startSongOffline();
+        Player player = ReflectionHelpers.getField(service, "player");
+        assertArrayEquals(new byte[]{2}, player.getCurrentMediaItem().mediaMetadata.artworkData);
+        attach(false);
+        awaitArtwork();
+        assertTrue(requests.isEmpty());
+        assertArrayEquals(new byte[]{2}, player.getCurrentMediaItem().mediaMetadata.artworkData);
     }
 
     @Test

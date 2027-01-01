@@ -147,8 +147,8 @@ public class PonyApiPluginTest {
     }
 
     private PonyApiSession attachSession(PonyApiPlugin plugin) {
-        PonyApiSession session = new PonyApiSession(new OkHttpClient(), ORIGIN, "user", "test-token",
-                new PonyJsonCache(RuntimeEnvironment.getApplication(), ORIGIN));
+        PonyApiSession session = new PonyApiSession(RuntimeEnvironment.getApplication(), new OkHttpClient(),
+                new PonySessionStore.Credentials(ORIGIN, "user", "test-token"), new PonyConnectivityPlugin());
         ReflectionHelpers.setField(plugin, "session", session);
         return session;
     }

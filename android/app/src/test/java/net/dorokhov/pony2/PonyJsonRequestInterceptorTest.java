@@ -85,7 +85,6 @@ public class PonyJsonRequestInterceptorTest {
     private boolean truncated;
     private String newerResponse;
     private Runnable beforeResponse;
-    private final PonyJsonCache cache = new PonyJsonCache(RuntimeEnvironment.getApplication(), ORIGIN);
     private final OkHttpClient client = new OkHttpClient.Builder().addInterceptor(chain -> {
         requests++;
         assertEquals("GET", chain.request().method());
@@ -118,7 +117,12 @@ public class PonyJsonRequestInterceptorTest {
         protected void notifyListeners(String event, JSObject data) {
         }
     };
-    private final PonyApiSession session = new PonyApiSession(client, ORIGIN, "user", "test-token", cache);
+    private final PonyApiSession session = session("user", "test-token");
+
+    private PonyApiSession session(String userId, String token) {
+        return new PonyApiSession(RuntimeEnvironment.getApplication(), client,
+                new PonySessionStore.Credentials(ORIGIN, userId, token), connectivity);
+    }
 
     @Before
     public void start() {
@@ -135,7 +139,7 @@ public class PonyJsonRequestInterceptorTest {
     @After
     public void stop() {
         connectivity.handleOnPause();
-        cache.close();
+        session.close(Runnable::run);
     }
 
     @Test
@@ -297,8 +301,8 @@ public class PonyJsonRequestInterceptorTest {
         loadLibraryLists();
         session.close(Runnable::run);
         connectivity.beginRequest(ORIGIN).reportUnreachable();
-        try (PonyJsonCache reopened = new PonyJsonCache(RuntimeEnvironment.getApplication(), ORIGIN)) {
-            PonyApiSession other = new PonyApiSession(client, ORIGIN, "other", "other-token", reopened);
+        PonyApiSession other = session("other", "other-token");
+        try {
             Map<String, String> headers = Map.of("Origin", APP_ORIGIN, "Authorization", "Bearer other-token");
             for (String path : List.of(ARTISTS, GENRES)) {
                 assertEquals(200, intercept(other, "GET", ORIGIN.resolve(path).toString(), headers).getStatusCode());
@@ -306,6 +310,8 @@ public class PonyJsonRequestInterceptorTest {
             for (String path : List.of(PLAYLISTS, LIKE, PLAYLIST, HISTORY)) {
                 assertEquals(503, intercept(other, "GET", ORIGIN.resolve(path).toString(), headers).getStatusCode());
             }
+        } finally {
+            other.close(Runnable::run);
         }
         assertEquals(LIBRARY_LISTS.size(), requests);
     }
@@ -387,8 +393,8 @@ public class PonyJsonRequestInterceptorTest {
         getJson(USER, 200);
         session.close(Runnable::run);
         connectivity.beginRequest(ORIGIN).reportUnreachable();
-        try (PonyJsonCache reopened = new PonyJsonCache(RuntimeEnvironment.getApplication(), ORIGIN)) {
-            PonyApiSession other = new PonyApiSession(client, ORIGIN, "other", "other-token", reopened);
+        PonyApiSession other = session("other", "other-token");
+        try {
             Map<String, String> headers = Map.of("Origin", APP_ORIGIN, "Authorization", "Bearer other-token");
             WebResourceResponse installation = intercept(other, "GET", ORIGIN.resolve(INSTALLATION_STATUS).toString(), headers);
             assertEquals(200, installation.getStatusCode());
@@ -398,6 +404,8 @@ public class PonyJsonRequestInterceptorTest {
             assertEquals("OFFLINE_CACHE_MISS", new JSONObject(new String(profile.getData().readAllBytes(),
                     StandardCharsets.UTF_8)).getString("code"));
             assertEquals(401, intercept(other, "GET", ORIGIN.resolve(USER).toString(), HEADERS).getStatusCode());
+        } finally {
+            other.close(Runnable::run);
         }
         assertEquals(2, requests);
     }
@@ -413,7 +421,7 @@ public class PonyJsonRequestInterceptorTest {
         assertEquals(502, intercept("GET", url, HEADERS).getStatusCode());
         connectivity.beginRequest(ORIGIN).reportUnreachable();
         assertEquals(PROFILE, getJson(USER, 200));
-        try (PonyJsonCache.Request cached = cache.request("user", USER)) {
+        try (PonyJsonCache.Request cached = session.cache.request("user", USER)) {
             cached.save("{\"id\":\"other\"}".getBytes(StandardCharsets.UTF_8));
         }
         assertEquals(401, intercept("GET", url, HEADERS).getStatusCode());

@@ -13,6 +13,7 @@ import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import com.getcapacitor.JSObject;
+import okhttp3.CacheControl;
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.ConnectionPool;
@@ -45,12 +46,13 @@ import java.util.function.BiConsumer;
 @UnstableApi
 final class PlaybackSession {
 
-    private static final long MAX_ARTWORK_BYTES = 2L * 1024 * 1024;
     private static final int MAX_HISTORY_ENTRIES = 300;
     private static final MediaType JSON = MediaType.get("application/json");
     private final Context context;
     private final Handler handler;
     private final OkHttpClient client;
+    private final PonyImageCache imageCache;
+    private final OkHttpClient artworkClient;
     private final OkHttpClient historyClient;
     private final ProgressiveMediaSource.Factory sources;
     final HttpUrl origin;
@@ -79,6 +81,8 @@ final class PlaybackSession {
                     return chain.proceed(outgoing.build());
                 })
                 .build();
+        imageCache = new PonyImageCache(context, origin);
+        artworkClient = client.newBuilder().addInterceptor(new PonyImageInterceptor(imageCache, null)).build();
         // A stale keep-alive socket can lose a history POST that cannot safely be replayed.
         historyClient = client.newBuilder().connectionPool(new ConnectionPool(0, 1, TimeUnit.SECONDS)).build();
         sources = new ProgressiveMediaSource.Factory(new OkHttpDataSource.Factory(client))
@@ -112,13 +116,17 @@ final class PlaybackSession {
         return sources.createMediaSource(item);
     }
 
-    @Nullable Call loadArtwork(PlaybackSong song, BiConsumer<Call, byte[]> callback) {
+    @Nullable Call loadArtwork(PlaybackSong song, boolean offline, BiConsumer<Call, byte[]> callback) {
         String artworkId = song.album().optString("artworkId");
         if (artworkId.isEmpty()) {
             return null;
         }
         HttpUrl url = origin.newBuilder().addPathSegments("api/file/artwork/large").addPathSegment(artworkId).build();
-        Call request = client.newCall(new Request.Builder().url(url).build());
+        Request.Builder builder = new Request.Builder().url(url);
+        if (offline) {
+            builder.cacheControl(CacheControl.FORCE_CACHE);
+        }
+        Call request = artworkClient.newCall(builder.build());
         request.enqueue(new Callback() {
             @Override
             public void onFailure(Call call, IOException exception) {
@@ -129,7 +137,8 @@ final class PlaybackSession {
             public void onResponse(Call call, Response response) throws IOException {
                 try (Response artworkResponse = response) {
                     ResponseBody body = artworkResponse.body();
-                    if (!artworkResponse.isSuccessful() || body == null || body.source().request(MAX_ARTWORK_BYTES + 1)) {
+                    if (artworkResponse.code() != 200 || body == null ||
+                            body.source().request(PonyImageInterceptor.MAX_ARTWORK_BYTES + 1)) {
                         return;
                     }
                     byte[] image = body.source().readByteArray();
@@ -271,6 +280,7 @@ final class PlaybackSession {
     void close() {
         accessToken = null;
         client.dispatcher().cancelAll();
+        client.dispatcher().executorService().execute(imageCache::close);
         client.connectionPool().evictAll();
     }
 }

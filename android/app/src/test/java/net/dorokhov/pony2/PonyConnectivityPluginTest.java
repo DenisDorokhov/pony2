@@ -250,6 +250,25 @@ public class PonyConnectivityPluginTest {
     }
 
     @Test
+    public void backgroundPlaybackIgnoresTheLastOfflineStatusWhileProbesArePaused() {
+        configure(SERVER);
+        complete(0, false);
+        assertTrue(plugin.isOfflineInForeground(ORIGIN));
+
+        plugin.handleOnPause();
+        connectivity.getNetworkCallbacks().iterator().next().onAvailable(ShadowNetwork.newInstance(1));
+        assertFalse(plugin.isOfflineInForeground(ORIGIN));
+        assertTrue(plugin.isOffline(ORIGIN));
+        assertTrue(plugin.beginRequest(ORIGIN).shouldUseCache());
+        assertEquals(1, calls.size());
+
+        plugin.handleOnResume();
+        complete(1, true);
+        assertFalse(plugin.isOfflineInForeground(ORIGIN));
+        assertEquals(List.of("OFFLINE", "ONLINE"), statuses());
+    }
+
+    @Test
     public void dropsCallbacksAfterActivityRecreation() {
         configure(SERVER);
         plugin.handleOnDestroy();
