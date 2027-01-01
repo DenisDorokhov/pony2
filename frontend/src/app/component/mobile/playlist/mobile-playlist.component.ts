@@ -15,6 +15,7 @@ import {MobileScrollRestorationService} from '../../../service/mobile/mobile-scr
 import {PlaybackService} from '../../../service/playback.service';
 import {PlaylistService} from '../../../service/playlist.service';
 import {formatDuration} from '../../../utils/format.utils';
+import {isAndroid} from '../../../utils/platform.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
 import {NoContentIndicatorComponent} from '../../common/no-content-indicator.component';
@@ -102,14 +103,19 @@ export class MobilePlaylistComponent implements OnInit {
       this.saveFailed = false;
       this.playlistRequests.next(id);
     });
+    // A library refresh already requests the list. Use its result to fetch the open playlist just once.
+    let refreshRequested = false;
+    if (isAndroid()) {
+      this.libraryService.observeRefreshRequest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => refreshRequested = true);
+    }
     this.playlistService.observePlaylists().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(playlists => {
       const current = this.playlistSongs?.playlist;
-      if (current?.type === PlaylistDto.Type.NORMAL) {
-        const updated = playlists.find(playlist => playlist.id === current.id);
-        if (updated && (updated.name !== current.name || updated.updateDate?.getTime() !== current.updateDate?.getTime())) {
-          this.playlistRequests.next(current.id);
-        }
+      const updated = playlists.find(playlist => playlist.id === this.playlistId);
+      if (updated?.type === PlaylistDto.Type.NORMAL && (refreshRequested || current &&
+        (updated.name !== current.name || updated.updateDate?.getTime() !== current.updateDate?.getTime()))) {
+        this.playlistRequests.next(updated.id);
       }
+      refreshRequested = false;
     });
   }
 

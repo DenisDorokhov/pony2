@@ -19,6 +19,7 @@ import {
   formatArtistBiographyText
 } from '../../../utils/artist-biography.utils';
 import {dominantImageColor} from '../../../utils/image-color.utils';
+import {isAndroid} from '../../../utils/platform.utils';
 import {ErrorIndicatorComponent} from '../../common/error-indicator.component';
 import {ImageLoaderComponent} from '../../common/image-loader.component';
 import {LoadingIndicatorComponent} from '../../common/loading-indicator.component';
@@ -83,6 +84,12 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
   private textResizeObserver: ResizeObserver | undefined;
   private biographyContentElement: ElementRef<HTMLElement> | undefined;
 
+  constructor() {
+    if (isAndroid()) {
+      this.libraryService.observeRefreshRequest().pipe(takeUntilDestroyed()).subscribe(() => this.requestBiography());
+    }
+  }
+
   @ViewChild('biographyContent')
   private set biographyContent(element: ElementRef<HTMLElement> | undefined) {
     this.textResizeObserver?.disconnect();
@@ -113,7 +120,6 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
     this.cancelArtistPress();
     this.actionArtist = undefined;
     this.playbackRequest?.unsubscribe();
-    this.biographySubscription?.unsubscribe();
     this.imageResizeObserver?.disconnect();
     this.textResizeObserver?.disconnect();
     this.loadingState = LoadingState.LOADING;
@@ -124,8 +130,14 @@ export class MobileArtistBiographyComponent implements OnChanges, OnDestroy {
     this.biographyCanExpand = false;
     this.biographyExpanded = false;
     this.similarArtistsExpanded = false;
+    this.requestBiography();
+  }
+
+  private requestBiography(): void {
+    this.biographySubscription?.unsubscribe();
     this.biographySubscription = this.libraryService.getArtistBiography(this.artistId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: biography => {
+        this.imageFailed = false;
         this.biography = biography;
         this.countryFlagCode = this.countryService.getFlagCode(biography.artist.discoveryData?.effectiveCountryCode);
         this.countryName = this.countryService.getName(this.countryFlagCode);

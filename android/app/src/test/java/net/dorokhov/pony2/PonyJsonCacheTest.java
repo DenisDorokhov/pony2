@@ -21,6 +21,8 @@ public class PonyJsonCacheTest {
 
     private static final HttpUrl ORIGIN = HttpUrl.get("https://pony.example.org/");
     private static final String ARTISTS = "/api/library/artists";
+    private static final String DISCOGRAPHY = "/api/library/artistSongs/a";
+    private static final String BY_ALBUM = "/api/library/artistSongs/byAlbum/";
     private static final byte[] FIRST = "[{\"id\":1}]".getBytes(StandardCharsets.UTF_8);
     private static final byte[] SECOND = "[{\"id\":2}]".getBytes(StandardCharsets.UTF_8);
     private final Context context = RuntimeEnvironment.getApplication();
@@ -86,6 +88,77 @@ public class PonyJsonCacheTest {
             save(cache, "", "/api/library/search?query=a", SECOND);
             assertArrayEquals(FIRST, read(cache, "", "/api/library/search?query=a%26b"));
             assertArrayEquals(SECOND, read(cache, "", "/api/library/search?query=a"));
+        }
+    }
+
+    @Test
+    public void updatesOnlyDownloadedEntriesAndKeepsConcurrentEdits() {
+        try (PonyJsonCache cache = new PonyJsonCache(context, ORIGIN);
+             PonyJsonCache.Request older = cache.request("alice", "/api/history")) {
+            older.update(body -> FIRST);
+            assertNull(older.read());
+            save(cache, "alice", "/api/history", FIRST);
+            older.update(body -> {
+                assertArrayEquals(FIRST, body);
+                return SECOND;
+            });
+            older.update(body -> null);
+            assertArrayEquals(SECOND, older.read());
+        }
+        try (PonyJsonCache cache = new PonyJsonCache(context, ORIGIN)) {
+            assertArrayEquals(SECOND, read(cache, "alice", "/api/history"));
+        }
+    }
+
+    @Test
+    public void lateGetCannotRecreateADeletedPlaylist() {
+        String path = "/api/playlists/mix";
+        try (PonyJsonCache cache = new PonyJsonCache(context, ORIGIN)) {
+            save(cache, "alice", path, FIRST);
+            save(cache, "bob", path, SECOND);
+            try (PonyJsonCache.Request pending = cache.request("alice", path);
+                 PonyJsonCache.Request deletion = cache.request("alice", path)) {
+                deletion.delete();
+                pending.save(FIRST);
+                assertNull(pending.read());
+            }
+            assertNull(read(cache, "alice", path));
+            assertArrayEquals(SECOND, read(cache, "bob", path));
+        }
+    }
+
+    @Test
+    public void ordersOverlappingDiscographyResponsesByArtistEvenOnFirstAlbumLookup() {
+        byte[] current = discography("recent");
+        try (PonyJsonCache cache = new PonyJsonCache(context, ORIGIN);
+             PonyJsonCache.Request older = cache.request("", BY_ALBUM + "old")) {
+            save(cache, "", DISCOGRAPHY, current);
+            assertArrayEquals(current, older.save(discography("old")));
+        }
+        try (PonyJsonCache cache = new PonyJsonCache(context, ORIGIN)) {
+            assertArrayEquals(current, read(cache, "", DISCOGRAPHY));
+            assertArrayEquals(current, read(cache, "", BY_ALBUM + "recent"));
+            assertNull(read(cache, "", BY_ALBUM + "old"));
+        }
+    }
+
+    private static byte[] discography(String albumId) {
+        return ("""
+                {"artist":{"artist":{"id":"a"}},"albumSongs":[{"album":{"album":{"id":"%s"}}}]}
+                """).formatted(albumId).getBytes(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    public void rollsBackBothDiscographyAndLinksWhenIndexUpdateFails() {
+        try (PonyJsonCache cache = new PonyJsonCache(context, ORIGIN)) {
+            save(cache, "", DISCOGRAPHY, discography("old"));
+            try (SQLiteDatabase database = SQLiteDatabase.openOrCreateDatabase(databaseFile(), null)) {
+                database.execSQL("CREATE TRIGGER failLink BEFORE INSERT ON albumArtists BEGIN SELECT RAISE(ABORT, 'full'); END");
+            }
+            save(cache, "", DISCOGRAPHY, discography("new"));
+            assertArrayEquals(discography("old"), read(cache, "", DISCOGRAPHY));
+            assertArrayEquals(discography("old"), read(cache, "", BY_ALBUM + "old"));
+            assertNull(read(cache, "", BY_ALBUM + "new"));
         }
     }
 

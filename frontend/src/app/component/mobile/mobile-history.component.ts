@@ -4,7 +4,9 @@ import {TranslateModule} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 import {LoadingState} from '../../domain/common.model';
 import {PlaybackHistory} from '../../domain/library.model';
+import {LibraryService} from '../../service/library.service';
 import {PlaybackHistoryService} from '../../service/playback-history.service';
+import {isAndroid} from '../../utils/platform.utils';
 import {ErrorIndicatorComponent} from '../common/error-indicator.component';
 import {LoadingIndicatorComponent} from '../common/loading-indicator.component';
 import {NoContentIndicatorComponent} from '../common/no-content-indicator.component';
@@ -22,6 +24,7 @@ export class MobileHistoryComponent implements OnInit {
   protected loadingState = LoadingState.LOADING;
   protected playbackHistory: PlaybackHistory | undefined;
 
+  private readonly libraryService = inject(LibraryService);
   private readonly playbackHistoryService = inject(PlaybackHistoryService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -49,6 +52,13 @@ export class MobileHistoryComponent implements OnInit {
     if (this.active && !this.historyRequest) {
       this.loadHistory();
     }
+    if (isAndroid()) {
+      this.libraryService.observeRefreshRequest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        if (this.active) {
+          this.loadHistory();
+        }
+      });
+    }
   }
 
   protected rememberScroll(offset: number): void {
@@ -58,6 +68,7 @@ export class MobileHistoryComponent implements OnInit {
   }
 
   private loadHistory(): void {
+    this.historyRequest?.unsubscribe();
     this.loadingState = LoadingState.LOADING;
     this.historyRequest = this.playbackHistoryService.getHistory().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: history => {

@@ -12,6 +12,8 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -106,6 +108,11 @@ public class PonyApiPluginTest {
         }
 
         @Override
+        public void resolve() {
+            resolve(new JSObject());
+        }
+
+        @Override
         public void reject(String message) {
             result.completeExceptionally(new AssertionError(message));
         }
@@ -144,6 +151,65 @@ public class PonyApiPluginTest {
                 new PonyJsonCache(RuntimeEnvironment.getApplication(), ORIGIN));
         ReflectionHelpers.setField(plugin, "session", session);
         return session;
+    }
+
+    @Test
+    public void playlistEditsUpdateDetailsAndListBeforeTheNextGet() throws Exception {
+        PonyApiPlugin plugin = new PonyApiPlugin();
+        PonyApiSession owner = attachSession(plugin);
+        try (PonyJsonCache.Request list = owner.cache.request("user", "/api/playlists");
+             PonyJsonCache.Request details = owner.cache.request("user", "/api/playlists/p")) {
+            list.save("[]".getBytes(StandardCharsets.UTF_8));
+            JSObject playlist = new JSObject().put("id", "p").put("type", "NORMAL").put("name", "Mix");
+            JSObject data = new JSObject().put("playlist", playlist).put("songs", new JSONArray());
+            updatePlaylist(plugin, data, false);
+            assertEquals("Mix", new JSONArray(new String(list.read(), StandardCharsets.UTF_8)).getJSONObject(0).getString("name"));
+
+            playlist.put("name", "Renamed");
+            data.put("songs", new JSONArray().put(new JSObject().put("id", "second")).put(new JSObject().put("id", "first")));
+            updatePlaylist(plugin, data, false);
+            assertEquals(data.toString(), new String(details.read(), StandardCharsets.UTF_8));
+            assertEquals(new JSONArray().put(playlist).toString(), new String(list.read(), StandardCharsets.UTF_8));
+
+            updatePlaylist(plugin, data, true);
+            assertNull(details.read());
+            assertEquals("[]", new String(list.read(), StandardCharsets.UTF_8));
+        } finally {
+            owner.close(Runnable::run);
+        }
+    }
+
+    private void updatePlaylist(PonyApiPlugin plugin, JSObject data, boolean deleted) {
+        SessionCall call = new SessionCall("updatePlaylistCache", new JSObject()
+                .put("origin", ORIGIN.toString()).put("authorization", "Bearer test-token")
+                .put("playlistSongs", data).put("deleted", deleted));
+        plugin.updatePlaylistCache(call);
+        call.resolved();
+    }
+
+    @Test
+    public void favoritesUpdateBothPathsForTheActiveAccountOnly() throws Exception {
+        PonyApiPlugin plugin = new PonyApiPlugin();
+        PonyApiSession owner = attachSession(plugin);
+        JSObject data = new JSObject().put("playlist", new JSObject().put("id", "l").put("type", "LIKE"))
+                .put("songs", new JSONArray());
+        try (PonyJsonCache.Request like = owner.cache.request("user", "/api/playlists/like");
+             PonyJsonCache.Request byId = owner.cache.request("user", "/api/playlists/l");
+             PonyJsonCache.Request other = owner.cache.request("other", "/api/playlists/like")) {
+            updatePlaylist(plugin, data, false);
+            assertEquals(data.toString(), new String(like.read(), StandardCharsets.UTF_8));
+            assertArrayEquals(like.read(), byId.read());
+            assertNull(other.read());
+            data.put("songs", new JSONArray().put(new JSONObject().put("id", "unexpected")));
+            for (JSObject stale : List.of(
+                    new JSObject().put("origin", ORIGIN.toString()).put("authorization", "Bearer old-token"),
+                    new JSObject().put("origin", "https://other.example.org").put("authorization", "Bearer test-token"))) {
+                plugin.updatePlaylistCache(new SessionCall("updatePlaylistCache", stale.put("playlistSongs", data)));
+            }
+            assertEquals(0, new JSONObject(new String(like.read(), StandardCharsets.UTF_8)).getJSONArray("songs").length());
+        } finally {
+            owner.close(Runnable::run);
+        }
     }
 
     @Test

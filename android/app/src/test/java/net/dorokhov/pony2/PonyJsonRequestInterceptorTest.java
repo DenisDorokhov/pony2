@@ -46,21 +46,36 @@ public class PonyJsonRequestInterceptorTest {
     private static final String APP_ORIGIN = "https://localhost";
     private static final String ARTISTS = "/api/library/artists";
     private static final String GENRES = "/api/library/genres";
+    private static final String ARTIST = "/api/library/artistSongs/artist-1";
+    private static final String BY_ALBUM = "/api/library/artistSongs/byAlbum/";
+    private static final String BIOGRAPHY = "/api/library/artistBiography/artist-1";
+    private static final String STATISTICS = "/api/library/scanStatistics";
+    private static final String SEARCH = "/api/library/search?query=";
     private static final String PLAYLISTS = "/api/playlists";
     private static final String LIKE = "/api/playlists/like";
+    private static final String PLAYLIST = "/api/playlists/mix";
+    private static final String HISTORY = "/api/history";
     private static final String INSTALLATION_STATUS = "/api/installation/status";
     private static final String USER = "/api/user";
-    private static final List<String> STARTUP_PATHS = List.of(INSTALLATION_STATUS, USER, ARTISTS, GENRES, PLAYLISTS, LIKE);
+    private static final List<String> CACHED_PATHS = List.of(INSTALLATION_STATUS, USER, ARTISTS, GENRES, PLAYLISTS,
+            LIKE, PLAYLIST, HISTORY, ARTIST, BY_ALBUM + "album-1", BIOGRAPHY, STATISTICS, SEARCH + "jazz");
     private static final String INSTALLED = "{\"installed\":true}";
     private static final String PROFILE = "{\"id\":\"user\",\"name\":\"User\"}";
     private static final String URL = ORIGIN.resolve(ARTISTS).toString();
     private static final Map<String, String> HEADERS = Map.of("Origin", APP_ORIGIN, "authorization", "Bearer test-token");
     private static final String ORIGINAL = "[{\"artist\":{\"id\":\"1\",\"name\":\"Artist\",\"genres\":[]}}]";
+    private static final String DISCOGRAPHY = """
+            {"artist":{"artist":{"id":"artist-1"}},"albumSongs":[
+              {"album":{"album":{"id":"album-1"}},"songs":[]},
+              {"album":{"album":{"id":"album-2"}},"songs":[]}]}
+            """;
     private static final Map<String, String> LIBRARY_LISTS = Map.of(
             ARTISTS, ORIGINAL,
             GENRES, "[{\"name\":\"Jazz\"}]",
             PLAYLISTS, "[{\"id\":\"mix\"}]",
-            LIKE, "{\"playlist\":{\"id\":\"liked\"},\"songs\":[]}");
+            LIKE, "{\"playlist\":{\"id\":\"liked\"},\"songs\":[]}",
+            PLAYLIST, "{\"playlist\":{\"id\":\"mix\"},\"songs\":[]}",
+            HISTORY, "{\"statistics\":{\"totalCount\":0},\"songs\":[]}");
     private static final String LARGE = ORIGINAL.replace("Artist", "Artist".repeat(200));
     private int requests;
     private String expectedPath = ARTISTS;
@@ -127,7 +142,7 @@ public class PonyJsonRequestInterceptorTest {
     public void handlesPreflightWithoutCredentialsOrNetworkEvenWhenOffline() {
         connectivity.beginRequest(ORIGIN).reportUnreachable();
         shadowOf(Looper.getMainLooper()).idle();
-        for (String path : STARTUP_PATHS) {
+        for (String path : CACHED_PATHS) {
             WebResourceResponse response = intercept("OPTIONS", ORIGIN.resolve(path).toString(), Map.of(
                     "origin", APP_ORIGIN, "access-control-request-method", "GET",
                     "Access-Control-Request-Headers", "authorization,content-type"));
@@ -183,7 +198,9 @@ public class PonyJsonRequestInterceptorTest {
     public void leavesOtherOriginsPathsAndMethodsToWebView() {
         for (String url : new String[]{APP_ORIGIN + ARTISTS, "http://pony.example.org" + ARTISTS,
                 "https://other.example.org" + ARTISTS, "https://pony.example.org:8443" + ARTISTS,
-                "https://user@pony.example.org" + ARTISTS, URL + "?extra=1", URL + "/", ORIGIN + "api/playlists/123"}) {
+                "https://user@pony.example.org" + ARTISTS, URL + "?extra=1", URL + "/", ORIGIN + "api/playlists/mix/songs",
+                ORIGIN + "api/library/artistSongs/byAlbum/album-1/extra", ORIGIN + "api/library/artistSongs/a%2Fb",
+                ORIGIN + "api/library/search", ORIGIN + "api/library/search?query=a&query=b", ORIGIN + "api/history/song"}) {
             assertNull(intercept("GET", url, HEADERS));
             assertNull(intercept("OPTIONS", url, Map.of("Origin", APP_ORIGIN, "Access-Control-Request-Method", "GET")));
         }
@@ -237,14 +254,16 @@ public class PonyJsonRequestInterceptorTest {
     }
 
     @Test
-    public void checksStartupRequestOriginPathAndToken() {
+    public void checksCachedRequestOriginPathAndToken() {
         connectivity.beginRequest(ORIGIN).reportUnreachable();
-        for (String path : STARTUP_PATHS) {
+        for (String path : CACHED_PATHS) {
             String url = ORIGIN.resolve(path).toString();
             assertNull(intercept(null, "GET", url, HEADERS));
             assertNull(intercept("GET", "https://other.example.org" + path, HEADERS));
-            assertNull(intercept("GET", url + "?extra=1", HEADERS));
-            assertNull(intercept("GET", url + "/", HEADERS));
+            assertNull(intercept("GET", url + (path.contains("?") ? "&" : "?") + "extra=1", HEADERS));
+            if (!path.contains("?")) {
+                assertNull(intercept("GET", url + "/", HEADERS));
+            }
             assertNull(intercept("PUT", url, HEADERS));
             assertEquals(401, intercept("GET", url, Map.of("Origin", APP_ORIGIN, "Authorization", "Bearer old")).getStatusCode());
         }
@@ -263,7 +282,7 @@ public class PonyJsonRequestInterceptorTest {
         for (Map.Entry<String, String> entry : LIBRARY_LISTS.entrySet()) {
             assertEquals(entry.getValue(), getJson(entry.getKey(), 200));
         }
-        assertEquals(5, requests);
+        assertEquals(1 + LIBRARY_LISTS.size(), requests);
     }
 
     private void loadLibraryLists() throws IOException {
@@ -274,7 +293,7 @@ public class PonyJsonRequestInterceptorTest {
     }
 
     @Test
-    public void sharesArtistsAndGenresButNotPlaylists() throws Exception {
+    public void sharesArtistsAndGenresButNotPlaylistsOrHistory() throws Exception {
         loadLibraryLists();
         session.close(Runnable::run);
         connectivity.beginRequest(ORIGIN).reportUnreachable();
@@ -284,11 +303,58 @@ public class PonyJsonRequestInterceptorTest {
             for (String path : List.of(ARTISTS, GENRES)) {
                 assertEquals(200, intercept(other, "GET", ORIGIN.resolve(path).toString(), headers).getStatusCode());
             }
-            for (String path : List.of(PLAYLISTS, LIKE)) {
+            for (String path : List.of(PLAYLISTS, LIKE, PLAYLIST, HISTORY)) {
                 assertEquals(503, intercept(other, "GET", ORIGIN.resolve(path).toString(), headers).getStatusCode());
             }
         }
-        assertEquals(4, requests);
+        assertEquals(LIBRARY_LISTS.size(), requests);
+    }
+
+    @Test
+    public void sharesDiscographyBetweenArtistAndAllAlbumsAndDropsOldLinks() throws Exception {
+        body = DISCOGRAPHY;
+        assertEquals(body, getJson(BY_ALBUM + "album-1", 200));
+        connectivity.beginRequest(ORIGIN).reportUnreachable();
+        assertEquals(body, getJson(ARTIST, 200));
+        assertEquals(body, getJson(BY_ALBUM + "album-2", 200));
+        getJson("/api/library/artistSongs/unknown", 503);
+
+        connectivity.confirmReachable(ORIGIN);
+        body = DISCOGRAPHY.replace("album-2", "album-3");
+        assertEquals(body, getJson(ARTIST, 200));
+        connectivity.beginRequest(ORIGIN).reportUnreachable();
+        assertEquals(body, getJson(BY_ALBUM + "album-1", 200));
+        assertEquals(body, getJson(BY_ALBUM + "album-3", 200));
+        getJson(BY_ALBUM + "album-2", 503);
+        assertEquals(2, requests);
+    }
+
+    @Test
+    public void cachesMissingBiographyTextAndAbsentStatisticsAsSuccessfulResponses() throws Exception {
+        String biography = "{\"artist\":{\"artist\":{\"id\":\"artist-1\"}},\"links\":[],\"similarArtists\":[]}";
+        body = biography;
+        getJson(BIOGRAPHY, 200);
+        body = "{\"present\":false}";
+        getJson(STATISTICS, 200);
+        connectivity.beginRequest(ORIGIN).reportUnreachable();
+        assertEquals(biography, getJson(BIOGRAPHY, 200));
+        assertEquals(body, getJson(STATISTICS, 200));
+        getJson("/api/library/artistBiography/unknown", 503);
+        assertEquals(2, requests);
+    }
+
+    @Test
+    public void sendsEncodedSearchAndCachesByExactQueryValue() throws Exception {
+        String query = Uri.encode("Кино & Jazz+");
+        body = "{\"songs\":[{\"id\":\"first\"}]}";
+        String first = getJson(SEARCH + query, 200);
+        body = "{\"songs\":[]}";
+        getJson(SEARCH + "jazz", 200);
+        connectivity.beginRequest(ORIGIN).reportUnreachable();
+        assertEquals(first, getJson(SEARCH + query.replace("%20", "+"), 200));
+        assertEquals(body, getJson(SEARCH + "jazz", 200));
+        getJson(SEARCH + "new", 503);
+        assertEquals(2, requests);
     }
 
     @Test

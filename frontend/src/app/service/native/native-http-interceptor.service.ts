@@ -1,7 +1,8 @@
-import {HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest} from '@angular/common/http';
+import {HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest, HttpResponse} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
-import {EMPTY, Observable, throwError} from 'rxjs';
-import {catchError, filter} from 'rxjs/operators';
+import {defer, EMPTY, Observable, of, throwError} from 'rxjs';
+import {catchError, filter, map, mergeMap} from 'rxjs/operators';
+import {ponyApi} from './plugin/pony-api.plugin';
 import {NativeServerConnectionService} from './native-server-connection.service';
 import {TokenStorageService} from '../token-storage.service';
 
@@ -31,7 +32,24 @@ export class NativeHttpInterceptor implements HttpInterceptor {
       return EMPTY;
     }
     const isCurrentSession = () => this.nativeServerConnectionService.origin === origin && this.tokenStorageService.accessToken === accessToken;
-    return next.handle(request.clone({url: url.href})).pipe(
+    let response = next.handle(request.clone({url: url.href}));
+    // shouldInterceptRequest cannot read the response to an edit sent by WebView.
+    if (authorization && request.method !== 'GET' &&
+      (url.pathname === '/api/playlists' || url.pathname.startsWith('/api/playlists/'))) {
+      response = response.pipe(mergeMap(event => {
+        if (!(event instanceof HttpResponse) || event.status !== 200 || !event.body) {
+          return of(event);
+        }
+        return defer(() => ponyApi.updatePlaylistCache({
+          origin, authorization, playlistSongs: event.body,
+          deleted: request.method === 'DELETE' && url.pathname.startsWith('/api/playlists/normal/'),
+        })).pipe(
+          map(() => event),
+          catchError(() => of(event)),
+        );
+      }));
+    }
+    return response.pipe(
       filter(isCurrentSession),
       catchError(error => isCurrentSession() ? throwError(() => error) : EMPTY),
     );

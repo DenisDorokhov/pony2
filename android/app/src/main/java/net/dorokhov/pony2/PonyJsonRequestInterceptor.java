@@ -1,5 +1,6 @@
 package net.dorokhov.pony2;
 
+import android.net.Uri;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import androidx.annotation.Nullable;
@@ -16,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Handles cacheable JSON requests from the WebView and keeps the sign-in data
@@ -25,8 +27,12 @@ final class PonyJsonRequestInterceptor {
 
     private static final String INSTALLATION_STATUS = "/api/installation/status";
     private static final String USER = "/api/user";
-    private static final Set<String> SHARED_PATHS = Set.of(INSTALLATION_STATUS, "/api/library/artists", "/api/library/genres");
-    private static final Set<String> USER_PATHS = Set.of(USER, "/api/playlists", "/api/playlists/like");
+    private static final String SEARCH = "/api/library/search";
+    private static final Set<String> SHARED_PATHS = Set.of(INSTALLATION_STATUS, "/api/library/artists",
+            "/api/library/genres", "/api/library/scanStatistics", SEARCH);
+    private static final Pattern DISCOGRAPHY = Pattern.compile(PonyJsonCache.ARTIST_SONGS + "(?:byAlbum/)?[a-zA-Z0-9_-]+");
+    private static final Pattern BIOGRAPHY = Pattern.compile("/api/library/artistBiography/[a-zA-Z0-9_-]+");
+    private static final Pattern PLAYLIST = Pattern.compile("/api/playlists(?:/[a-zA-Z0-9_-]+)?");
 
     private PonyJsonRequestInterceptor() {
     }
@@ -38,10 +44,26 @@ final class PonyJsonRequestInterceptor {
     static @Nullable WebResourceResponse intercept(WebResourceRequest request, @Nullable PonyApiSession owner,
                                                    PonyConnectivityPlugin connectivity, String appOrigin) {
         String path = request.getUrl().getEncodedPath();
-        if (owner == null || request.isForMainFrame() || path == null ||
-                !(SHARED_PATHS.contains(path) || USER_PATHS.contains(path)) ||
-                !owner.origin.newBuilder().encodedPath(path).build().equals(HttpUrl.parse(request.getUrl().toString())) ||
-                !appOrigin.equals(header(request, "Origin"))) {
+        if (owner == null || request.isForMainFrame() || path == null || !appOrigin.equals(header(request, "Origin"))) {
+            return null;
+        }
+        boolean personal = USER.equals(path) || "/api/history".equals(path) || PLAYLIST.matcher(path).matches();
+        if (!personal && !SHARED_PATHS.contains(path) && !DISCOGRAPHY.matcher(path).matches() && !BIOGRAPHY.matcher(path).matches()) {
+            return null;
+        }
+        HttpUrl url = HttpUrl.parse(request.getUrl().toString());
+        if (url == null || !owner.origin.newBuilder().encodedPath(path).encodedQuery(url.encodedQuery()).build().equals(url)) {
+            return null;
+        }
+        String key = path;
+        if (SEARCH.equals(path)) {
+            String query = url.queryParameter("query");
+            if (url.querySize() != 1 || query == null) {
+                return null;
+            }
+            // Equivalent encodings share a cache entry. Forward the original encoded query to the server.
+            key += "?query=" + Uri.encode(query);
+        } else if (url.encodedQuery() != null) {
             return null;
         }
         if ("OPTIONS".equals(request.getMethod()) && "GET".equals(header(request, "Access-Control-Request-Method"))) {
@@ -63,8 +85,8 @@ final class PonyJsonRequestInterceptor {
         if (!owner.accepts(authorization)) {
             return unauthorized(appOrigin);
         }
-        try (PonyJsonCache.Request cached = cacheRequest(owner, path)) {
-            WebResourceResponse response = requestJson(owner, path, connectivity.beginRequest(owner.origin), cached);
+        try (PonyJsonCache.Request cached = owner.cache.request(personal ? owner.userId : "", key)) {
+            WebResourceResponse response = requestJson(owner, url, connectivity.beginRequest(owner.origin), cached);
             return cors(owner.isClosed() ? error(401) : response, appOrigin);
         }
     }
@@ -93,17 +115,13 @@ final class PonyJsonRequestInterceptor {
         return new WebResourceResponse("text/plain", "utf-8", status, "Unavailable", headers, null);
     }
 
-    private static PonyJsonCache.Request cacheRequest(PonyApiSession owner, String path) {
-        return owner.cache.request(USER_PATHS.contains(path) ? owner.userId : "", path);
-    }
-
-    private static WebResourceResponse requestJson(PonyApiSession owner, String path,
+    private static WebResourceResponse requestJson(PonyApiSession owner, HttpUrl url,
                                                    PonyConnectivityPlugin.RequestContext requestContext,
                                                    PonyJsonCache.Request cached) {
         if (requestContext.shouldUseCache()) {
-            return serveJson(owner, path, cached, null);
+            return serveJson(owner, url.encodedPath(), cached, null);
         }
-        try (Response response = owner.request("GET", path, null)) {
+        try (Response response = owner.request("GET", url.encodedPath(), null, url.encodedQuery())) {
             if (owner.isClosed()) {
                 return error(401);
             }
@@ -125,13 +143,13 @@ final class PonyJsonRequestInterceptor {
                 return error(401);
             }
             requestContext.reportReachable();
-            return serveJson(owner, path, cached, data);
+            return serveJson(owner, url.encodedPath(), cached, data);
         } catch (IOException exception) {
             if (owner.isClosed()) {
                 return error(401);
             }
             requestContext.reportUnreachable();
-            return serveJson(owner, path, cached, null);
+            return serveJson(owner, url.encodedPath(), cached, null);
         }
     }
 
@@ -165,8 +183,8 @@ final class PonyJsonRequestInterceptor {
     }
 
     static void seedCache(PonyApiSession owner, JSONObject user, JSONObject installationStatus) {
-        try (PonyJsonCache.Request profile = cacheRequest(owner, USER);
-             PonyJsonCache.Request installation = cacheRequest(owner, INSTALLATION_STATUS)) {
+        try (PonyJsonCache.Request profile = owner.cache.request(owner.userId, USER);
+             PonyJsonCache.Request installation = owner.cache.request("", INSTALLATION_STATUS)) {
             profile.save(user.toString().getBytes(StandardCharsets.UTF_8));
             installation.save(installationStatus.toString().getBytes(StandardCharsets.UTF_8));
         }

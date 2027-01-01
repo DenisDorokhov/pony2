@@ -7,6 +7,9 @@ import android.database.sqlite.SQLiteException;
 import android.util.Log;
 import androidx.annotation.Nullable;
 import okhttp3.HttpUrl;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
@@ -14,10 +17,13 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /**
@@ -26,16 +32,18 @@ import java.util.stream.Stream;
  */
 final class PonyJsonCache implements AutoCloseable {
 
+    static final String ARTIST_SONGS = "/api/library/artistSongs/";
+    private static final String BY_ALBUM = ARTIST_SONGS + "byAlbum/";
     private static final int CHUNK_BYTES = 512 * 1024;
-    private static final Map<Key, Pending> IN_FLIGHT = new HashMap<>();
+    private static final Map<Group, Pending> IN_FLIGHT = new HashMap<>();
 
-    private record Key(UUID serverId, String userId, String requestKey) {}
+    private record Group(UUID serverId, String userId, String path) {}
+    private record Entry(long sequence, @Nullable byte[] body) {}
 
     private static final class Pending {
         int active;
         long started;
-        long latest;
-        @Nullable byte[] body;
+        final Map<String, Entry> latest = new HashMap<>();
     }
 
     private final Context context;
@@ -49,7 +57,7 @@ final class PonyJsonCache implements AutoCloseable {
     }
 
     Request request(String userId, String requestKey) {
-        return new Request(new Key(serverId, userId, requestKey));
+        return new Request(userId, requestKey);
     }
 
     /**
@@ -57,14 +65,17 @@ final class PonyJsonCache implements AutoCloseable {
      * across sessions and failed disk writes. The last request releases the in-memory copy.
      */
     final class Request implements AutoCloseable {
-        private final Key key;
+        private final String key;
+        private final Group group;
         private final Pending pending;
         private final long sequence;
 
-        private Request(Key key) {
+        private Request(String userId, String key) {
             this.key = key;
+            // A request by album only identifies its artist once the response arrives.
+            group = new Group(serverId, userId, key.startsWith(ARTIST_SONGS) ? ARTIST_SONGS : key);
             synchronized (IN_FLIGHT) {
-                pending = IN_FLIGHT.computeIfAbsent(key, ignored -> new Pending());
+                pending = IN_FLIGHT.computeIfAbsent(group, ignored -> new Pending());
                 pending.active++;
                 sequence = ++pending.started;
             }
@@ -72,11 +83,12 @@ final class PonyJsonCache implements AutoCloseable {
 
         @Nullable byte[] read() {
             synchronized (pending) {
-                if (pending.body != null) {
-                    return pending.body;
+                Entry entry = pending.latest.get(key);
+                if (entry != null) {
+                    return entry.body();
                 }
                 try {
-                    return readFromDisk(key);
+                    return readFromDisk(group.userId(), key);
                 } catch (SQLiteException exception) {
                     Log.w("PonyJsonCache", "Could not read the cached response.", exception);
                     return null;
@@ -85,18 +97,68 @@ final class PonyJsonCache implements AutoCloseable {
         }
 
         byte[] save(byte[] body) {
-            synchronized (pending) {
-                if (pending.body != null && sequence < pending.latest) {
-                    return pending.body;
+            if (key.startsWith(ARTIST_SONGS)) {
+                return saveDiscography(body);
+            }
+            return replace(key, body, null);
+        }
+
+        private byte[] saveDiscography(byte[] body) {
+            try {
+                JSONObject songs = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                String artistId = songs.getJSONObject("artist").getJSONObject("artist").getString("id");
+                JSONArray albums = songs.getJSONArray("albumSongs");
+                List<String> albumIds = new ArrayList<>(albums.length());
+                for (int i = 0; i < albums.length(); i++) {
+                    albumIds.add(albums.getJSONObject(i).getJSONObject("album").getJSONObject("album").getString("id"));
                 }
-                pending.latest = sequence;
-                pending.body = body;
-                try {
-                    writeToDisk(key, body);
-                } catch (SQLiteException exception) {
-                    Log.w("PonyJsonCache", "Could not cache the response.", exception);
-                }
+                return replace(ARTIST_SONGS + artistId, body, albumIds);
+            } catch (JSONException exception) {
+                Log.w("PonyJsonCache", "Could not index the discography.", exception);
                 return body;
+            }
+        }
+
+        private byte[] replace(String path, byte[] body, @Nullable List<String> albumIds) {
+            synchronized (pending) {
+                Entry current = pending.latest.get(path);
+                if (current != null && sequence < current.sequence()) {
+                    return current.body() == null ? body : current.body();
+                }
+                store(path, body, albumIds);
+                return body;
+            }
+        }
+
+        /**
+         * Apply a successful edit only to a previously downloaded list. Serialize the entire
+         * read-modify-write with other changes to this entry, including native playback events.
+         */
+        void update(UnaryOperator<byte[]> transform) {
+            synchronized (pending) {
+                byte[] current = read();
+                if (current != null) {
+                    byte[] updated = transform.apply(current);
+                    if (updated != null) {
+                        store(key, updated, null);
+                    }
+                }
+            }
+        }
+
+        void delete() {
+            synchronized (pending) {
+                store(key, null, null);
+            }
+        }
+
+        private void store(String path, @Nullable byte[] body, @Nullable List<String> albumIds) {
+            Entry current = pending.latest.get(path);
+            pending.latest.put(path, new Entry(current == null ? sequence : Math.max(current.sequence(), sequence), body));
+            try {
+                writeToDisk(group.userId(), path, body, albumIds);
+            } catch (SQLiteException exception) {
+                Log.w("PonyJsonCache", "Could not cache the response.", exception);
             }
         }
 
@@ -104,13 +166,13 @@ final class PonyJsonCache implements AutoCloseable {
         public void close() {
             synchronized (IN_FLIGHT) {
                 if (--pending.active == 0) {
-                    IN_FLIGHT.remove(key, pending);
+                    IN_FLIGHT.remove(group, pending);
                 }
             }
         }
     }
 
-    private synchronized @Nullable byte[] readFromDisk(Key key) {
+    private synchronized @Nullable byte[] readFromDisk(String userId, String key) {
         if (closed) {
             return null;
         }
@@ -118,12 +180,21 @@ final class PonyJsonCache implements AutoCloseable {
         // A complete library can exceed CursorWindow capacity. Keep all slices in one snapshot.
         db.beginTransactionNonExclusive();
         try {
+            if (key.startsWith(BY_ALBUM)) {
+                try (Cursor cursor = db.rawQuery("SELECT artistId FROM albumArtists WHERE albumId = ?",
+                        new String[]{key.substring(BY_ALBUM.length())})) {
+                    if (!cursor.moveToFirst()) {
+                        return null;
+                    }
+                    key = ARTIST_SONGS + cursor.getString(0);
+                }
+            }
             byte[] body = null;
             int offset = 0;
             do {
                 try (Cursor cursor = db.rawQuery(
                         "SELECT length(body), substr(body, ?, " + CHUNK_BYTES + ") FROM responses WHERE userId = ? AND requestKey = ?",
-                        new String[]{Integer.toString(offset + 1), key.userId(), key.requestKey()})) {
+                        new String[]{Integer.toString(offset + 1), userId, key})) {
                     if (!cursor.moveToFirst()) {
                         return null;
                     }
@@ -163,6 +234,8 @@ final class PonyJsonCache implements AutoCloseable {
                             PRIMARY KEY (userId, requestKey)
                         )
                         """);
+                db.execSQL("CREATE TABLE IF NOT EXISTS albumArtists (albumId TEXT PRIMARY KEY, artistId TEXT NOT NULL)");
+                db.execSQL("CREATE INDEX IF NOT EXISTS albumsByArtist ON albumArtists (artistId)");
                 database = db;
             } catch (SQLiteException exception) {
                 db.close();
@@ -172,13 +245,39 @@ final class PonyJsonCache implements AutoCloseable {
         return database;
     }
 
-    private synchronized void writeToDisk(Key key, byte[] body) {
-        if (!closed) {
-            open().execSQL("""
-                    INSERT OR REPLACE INTO responses (userId, requestKey, body, contentType, updatedAt)
-                    VALUES (?, ?, ?, 'application/json', ?)
-                    """, new Object[]{key.userId(), key.requestKey(), body, System.currentTimeMillis()});
+    private synchronized void writeToDisk(String userId, String key, @Nullable byte[] body, @Nullable List<String> albumIds) {
+        if (closed) {
+            return;
         }
+        SQLiteDatabase db = open();
+        if (body == null) {
+            db.delete("responses", "userId = ? AND requestKey = ?", new String[]{userId, key});
+            return;
+        }
+        if (albumIds == null) {
+            saveResponse(db, userId, key, body);
+            return;
+        }
+        String artistId = key.substring(ARTIST_SONGS.length());
+        db.beginTransaction();
+        try {
+            saveResponse(db, userId, key, body);
+            db.delete("albumArtists", "artistId = ?", new String[]{artistId});
+            for (String albumId : albumIds) {
+                db.execSQL("INSERT OR REPLACE INTO albumArtists (albumId, artistId) VALUES (?, ?)",
+                        new Object[]{albumId, artistId});
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private static void saveResponse(SQLiteDatabase db, String userId, String key, byte[] body) {
+        db.execSQL("""
+                INSERT OR REPLACE INTO responses (userId, requestKey, body, contentType, updatedAt)
+                VALUES (?, ?, ?, 'application/json', ?)
+                """, new Object[]{userId, key, body, System.currentTimeMillis()});
     }
 
     @Override

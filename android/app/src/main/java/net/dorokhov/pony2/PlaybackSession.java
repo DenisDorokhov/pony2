@@ -1,5 +1,6 @@
 package net.dorokhov.pony2;
 
+import android.content.Context;
 import android.os.Handler;
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
@@ -26,8 +27,11 @@ import okhttp3.ResponseBody;
 import okio.BufferedSink;
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -42,7 +46,9 @@ import java.util.function.BiConsumer;
 final class PlaybackSession {
 
     private static final long MAX_ARTWORK_BYTES = 2L * 1024 * 1024;
+    private static final int MAX_HISTORY_ENTRIES = 300;
     private static final MediaType JSON = MediaType.get("application/json");
+    private final Context context;
     private final Handler handler;
     private final OkHttpClient client;
     private final OkHttpClient historyClient;
@@ -51,11 +57,12 @@ final class PlaybackSession {
     final String userId;
     volatile @Nullable String accessToken;
 
-    PlaybackSession(Handler handler, HttpUrl origin, String userId, String accessToken) {
+    PlaybackSession(Context context, Handler handler, PonySessionStore.Credentials credentials) {
+        this.context = context.getApplicationContext();
         this.handler = handler;
-        this.origin = origin;
-        this.userId = userId;
-        this.accessToken = accessToken;
+        origin = credentials.origin();
+        userId = credentials.userId();
+        accessToken = credentials.accessToken();
         client = new OkHttpClient.Builder()
                 .cookieJar(CookieJar.NO_COOKIES)
                 .addNetworkInterceptor(chain -> {
@@ -206,10 +213,59 @@ final class PlaybackSession {
             }
 
             @Override
-            public void onResponse(Call call, Response response) {
-                response.close();
+            public void onResponse(Call call, Response response) throws IOException {
+                try (Response historyResponse = response) {
+                    ResponseBody body = historyResponse.body();
+                    if (historyResponse.code() != 200 || body == null) {
+                        return;
+                    }
+                    String entry = body.string();
+                    if (accessToken == null) {
+                        return;
+                    }
+                    try (PonyJsonCache cache = new PonyJsonCache(context, origin);
+                         PonyJsonCache.Request history = cache.request(userId, "/api/history")) {
+                        history.update(cached -> addHistoryEntry(cached, entry));
+                    }
+                }
             }
         });
+    }
+
+    /**
+     * Keep the server's newest 300 plays without fetching the full history after every song.
+     * A concurrent GET may already include this play, and POST responses can arrive out of order.
+     */
+    private static @Nullable byte[] addHistoryEntry(byte[] cached, String entry) {
+        try {
+            JSONObject history = new JSONObject(new String(cached, StandardCharsets.UTF_8));
+            JSONObject added = new JSONObject(entry);
+            String id = added.getString("id");
+            String creationDate = added.getString("creationDate");
+            JSONArray songs = history.getJSONArray("songs");
+            List<JSONObject> updated = new ArrayList<>();
+            int position = 0;
+            for (int i = 0; i < songs.length(); i++) {
+                JSONObject previous = songs.getJSONObject(i);
+                if (id.equals(previous.getString("id"))) {
+                    return null;
+                }
+                if (previous.getString("creationDate").compareTo(creationDate) > 0) {
+                    position++;
+                }
+                updated.add(previous);
+            }
+            updated.add(position, added);
+            if (updated.size() > MAX_HISTORY_ENTRIES) {
+                updated.remove(MAX_HISTORY_ENTRIES);
+            }
+            history.put("songs", new JSONArray(updated));
+            JSONObject statistics = history.getJSONObject("statistics");
+            statistics.put("totalCount", statistics.getLong("totalCount") + 1);
+            return history.toString().getBytes(StandardCharsets.UTF_8);
+        } catch (JSONException exception) {
+            return null;
+        }
     }
 
     void close() {

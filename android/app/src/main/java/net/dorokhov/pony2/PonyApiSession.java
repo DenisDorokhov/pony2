@@ -44,9 +44,13 @@ final class PonyApiSession extends EventListener {
     }
 
     Response request(String method, String path, @Nullable String range) throws IOException {
+        return request(method, path, range, null);
+    }
+
+    Response request(String method, String path, @Nullable String range, @Nullable String encodedQuery) throws IOException {
         Request.Builder request = new Request.Builder()
                 .method(method, null)
-                .url(origin.newBuilder().encodedPath(path).build())
+                .url(origin.newBuilder().encodedPath(path).encodedQuery(encodedQuery).build())
                 .header("Authorization", "Bearer " + token);
         if (range != null) {
             request.header("Range", range);

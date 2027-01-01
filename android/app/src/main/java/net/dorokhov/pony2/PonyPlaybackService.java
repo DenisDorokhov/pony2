@@ -141,7 +141,7 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
             return;
         }
         clearSession();
-        session = new PlaybackSession(handler, credentials.origin(), credentials.userId(), credentials.accessToken());
+        session = new PlaybackSession(this, handler, credentials);
     }
 
     void clearSession() {

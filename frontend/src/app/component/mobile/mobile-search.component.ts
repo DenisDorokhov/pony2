@@ -2,7 +2,9 @@ import {Component, DestroyRef, ElementRef, inject, Input, NgZone, OnInit, ViewCh
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {catchError, distinctUntilChanged, EMPTY, finalize, fromEvent, map, Subject, Subscription, switchMap, takeUntil, timer} from 'rxjs';
+import {
+  catchError, concat, distinctUntilChanged, EMPTY, filter, finalize, fromEvent, map, Subject, Subscription, switchMap, takeUntil, timer
+} from 'rxjs';
 import {LoadingState} from '../../domain/common.model';
 import {Album, Artist, ArtistSongs, SearchResult, Song} from '../../domain/library.model';
 import {UnknownAlbumPipe} from '../common/unknown-album.pipe';
@@ -13,6 +15,7 @@ import {MobileViewOverlayService} from '../../service/mobile/mobile-view-overlay
 import {NotificationService} from '../../service/notification.service';
 import {PlaybackMode, PlaybackService} from '../../service/playback.service';
 import {PlaylistService} from '../../service/playlist.service';
+import {isAndroid} from '../../utils/platform.utils';
 import {ArtistSubtitlePipe} from '../common/artist-subtitle.pipe';
 import {ErrorIndicatorComponent} from '../common/error-indicator.component';
 import {ImageLoaderComponent} from '../common/image-loader.component';
@@ -99,6 +102,7 @@ export class MobileSearchComponent implements OnInit {
 
   ngOnInit(): void {
     this.ngZone.runOutsideAngular(() => this.observeResultSwipes());
+    const refresh = isAndroid() ? this.libraryService.observeRefreshRequest().pipe(filter(() => this.active)) : EMPTY;
     this.queryChanges.pipe(
       map(query => query.trim()),
       distinctUntilChanged(),
@@ -110,12 +114,13 @@ export class MobileSearchComponent implements OnInit {
           return EMPTY;
         }
         this.loadingState = LoadingState.LOADING;
-        return timer(200).pipe(
-          switchMap(() => this.libraryService.search(query)),
-          catchError(() => {
-            this.loadingState = LoadingState.ERROR;
-            return EMPTY;
-          }),
+        return concat(timer(200), refresh).pipe(
+          switchMap(() => this.libraryService.search(query).pipe(
+            catchError(() => {
+              this.loadingState = LoadingState.ERROR;
+              return EMPTY;
+            }),
+          )),
         );
       }),
       takeUntilDestroyed(this.destroyRef),

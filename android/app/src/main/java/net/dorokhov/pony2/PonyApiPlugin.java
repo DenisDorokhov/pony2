@@ -27,10 +27,14 @@ import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
@@ -156,6 +160,58 @@ public class PonyApiPlugin extends Plugin {
                 credentials.accessToken(), new PonyJsonCache(getContext(), credentials.origin()));
         session = owner;
         return owner;
+    }
+
+    /**
+     * A playlist edit returns the same data as the detail GET. Update the cached list as well
+     * in case the connection drops before the WebView can refresh it.
+     */
+    @PluginMethod
+    public void updatePlaylistCache(PluginCall call) {
+        PonyApiSession owner = session;
+        JSObject songs = call.getObject("playlistSongs");
+        JSONObject playlist = songs == null ? null : songs.optJSONObject("playlist");
+        if (owner == null || !owner.origin.equals(PonySessionStore.parseOrigin(call.getString("origin", ""))) ||
+                !owner.accepts(call.getString("authorization")) || playlist == null || playlist.optString("id").isEmpty()) {
+            call.resolve();
+            return;
+        }
+        boolean deleted = call.getBoolean("deleted", false);
+        try (PonyJsonCache.Request details = owner.cache.request(owner.userId, "/api/playlists/" + playlist.optString("id"));
+             PonyJsonCache.Request list = owner.cache.request(owner.userId, "/api/playlists")) {
+            if (deleted) {
+                details.delete();
+            } else {
+                byte[] data = songs.toString().getBytes(StandardCharsets.UTF_8);
+                details.save(data);
+                if ("LIKE".equals(playlist.optString("type"))) {
+                    try (PonyJsonCache.Request favorites = owner.cache.request(owner.userId, "/api/playlists/like")) {
+                        favorites.save(data);
+                    }
+                }
+            }
+            list.update(body -> updatePlaylists(body, playlist, deleted));
+        }
+        call.resolve();
+    }
+
+    private static @Nullable byte[] updatePlaylists(byte[] body, JSONObject playlist, boolean deleted) {
+        try {
+            JSONArray playlists = new JSONArray(new String(body, StandardCharsets.UTF_8));
+            int index = 0;
+            while (index < playlists.length() &&
+                    !playlists.getJSONObject(index).getString("id").equals(playlist.getString("id"))) {
+                index++;
+            }
+            if (deleted) {
+                playlists.remove(index);
+            } else {
+                playlists.put(index, playlist);
+            }
+            return playlists.toString().getBytes(StandardCharsets.UTF_8);
+        } catch (JSONException exception) {
+            return null;
+        }
     }
 
     private void closeSession() {
