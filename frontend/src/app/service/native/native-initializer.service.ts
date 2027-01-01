@@ -4,17 +4,18 @@ import {inject, Injectable} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {SystemBars, SystemBarsStyle} from '@capacitor/core';
 import {TranslateService} from '@ngx-translate/core';
-import {defer, EMPTY, lastValueFrom, Observable, of} from 'rxjs';
-import {catchError, defaultIfEmpty, ignoreElements, mergeMap, tap, timeout} from 'rxjs/operators';
-import {ErrorDto} from '../../domain/common.dto';
+import {EMPTY, Observable, throwError} from 'rxjs';
+import {catchError, filter, mergeMap, pairwise, switchMap, tap} from 'rxjs/operators';
 import {AuthenticationService} from '../authentication.service';
 import {InitializerService} from '../initializer.service';
 import {InstallationService} from '../installation.service';
+import {LibraryService} from '../library.service';
 import {ThemeService} from '../theme.service';
 import {TokenStorageService} from '../token-storage.service';
 import {NativeConnectivityService} from './native-connectivity.service';
 import {NativeSessionService} from './native-session.service';
 import {ponyActivity} from './plugin/pony-activity.plugin';
+import {ConnectivityStatus} from './plugin/pony-connectivity.plugin';
 import {NativeServerConnectionService} from './native-server-connection.service';
 
 @Injectable()
@@ -26,12 +27,20 @@ export class NativeInitializerService {
   private readonly nativeConnectivityService = inject(NativeConnectivityService);
   private readonly initializerService = inject(InitializerService);
   private readonly installationService = inject(InstallationService);
+  private readonly libraryService = inject(LibraryService);
   private readonly nativeSessionService = inject(NativeSessionService);
   private readonly nativeServerConnectionService = inject(NativeServerConnectionService);
   private readonly themeService = inject(ThemeService);
   private readonly tokenStorageService = inject(TokenStorageService);
 
   constructor() {
+    this.nativeConnectivityService.observeStatus().pipe(
+      pairwise(),
+      filter(([previous, current]) => previous === ConnectivityStatus.OFFLINE && current === ConnectivityStatus.ONLINE &&
+        this.authenticationService.isAuthenticated),
+      switchMap(() => this.authenticationService.authenticate().pipe(catchError(() => EMPTY))),
+      takeUntilDestroyed(),
+    ).subscribe();
     this.themeService.observeTheme().pipe(takeUntilDestroyed()).subscribe(theme => {
       ponyActivity.setTheme({theme, followSystem: !this.themeService.hasSavedTheme})
         .then(() => SystemBars.setStyle({style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light}))
@@ -39,7 +48,7 @@ export class NativeInitializerService {
     });
   }
 
-  initApp(): Promise<unknown> {
+  initApp(): Observable<unknown> {
     this.nativeConnectivityService.start(this.nativeServerConnectionService.origin);
     this.translateService.setDefaultLang('en');
     this.translateService.use('en');
@@ -49,52 +58,57 @@ export class NativeInitializerService {
       history.scrollRestoration = 'manual';
     }
 
-    return lastValueFrom(defer(() => {
-      this.tokenStorageService.staticToken = undefined;
-      return this.nativeServerConnectionService.origin ? this.restoreSession() : EMPTY;
-    }).pipe(
-      catchError(error => this.handleStartupError(error)),
-      defaultIfEmpty(undefined),
+    return this.restoreSession(this.nativeServerConnectionService.origin).pipe(
+      catchError(() => this.handleStartupError()),
       tap({
-        next: () => {
+        complete: () => {
           Object.assign(window, {ponyBootstrapSuccess: true});
         },
         error: () => {
           Object.assign(window, {ponyBootstrapError: true});
         },
       }),
-    ));
+    );
   }
 
-  private restoreSession(): Observable<unknown> {
-    return this.installationService.requestInstallationStatus().pipe(
-      catchError(() => of(undefined)),
+  private restoreSession(origin: string | undefined): Observable<unknown> {
+    if (!origin) {
+      return EMPTY;
+    }
+    return this.nativeSessionService.restore(origin).pipe(
+      mergeMap(() => this.installationService.requestInstallationStatus()),
       mergeMap(status => {
         if (typeof status?.installed !== 'boolean') {
           return this.showStartupError();
         }
-        if (!status.installed) {
+        if (!this.tokenStorageService.accessToken) {
           return EMPTY;
         }
-        return this.authenticationService.authenticate().pipe(
-          mergeMap(() => this.initializerService.initLibrary()),
-        );
+        if (!status.installed) {
+          this.tokenStorageService.accessToken = undefined;
+          return this.nativeSessionService.clear();
+        }
+        return this.authenticationService.authenticate().pipe(mergeMap(() => this.loadLibrary()));
       }),
     );
   }
 
-  private handleStartupError(error: unknown): Observable<never> {
-    if (error && typeof error === 'object' && 'code' in error && error.code === ErrorDto.Code.AUTHENTICATION_FAILED) {
-      return EMPTY;
+  private loadLibrary(): Observable<unknown> {
+    // Artists are currently the only library list available without the server.
+    if (this.nativeConnectivityService.status === ConnectivityStatus.OFFLINE) {
+      return this.libraryService.requestArtists();
     }
-    if (error instanceof HttpErrorResponse && error.status === 401) {
-      this.tokenStorageService.accessToken = undefined;
-      return this.nativeSessionService.clear().pipe(
-        timeout(5000),
-        catchError(() => of(undefined)),
-        tap(() => window.location.replace('/login')),
-        ignoreElements(),
-      );
+    return this.initializerService.initLibrary().pipe(
+      // The WebView can receive a cached profile before the native offline event.
+      catchError(error => error instanceof HttpErrorResponse && error.status === 0
+        ? this.libraryService.requestArtists()
+        : throwError(() => error)),
+    );
+  }
+
+  private handleStartupError(): Observable<never> {
+    if (this.installationService.installationStatus?.installed && !this.tokenStorageService.accessToken) {
+      return EMPTY;
     }
     return this.showStartupError();
   }

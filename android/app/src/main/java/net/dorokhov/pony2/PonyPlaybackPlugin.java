@@ -2,6 +2,7 @@ package net.dorokhov.pony2;
 
 import android.content.ComponentName;
 import android.content.Intent;
+import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.core.content.ContextCompat;
@@ -20,6 +21,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
@@ -34,8 +36,8 @@ public class PonyPlaybackPlugin extends Plugin {
     private final Consumer<JSObject> listener = state -> notifyListeners("playbackState", state);
     private @Nullable ListenableFuture<MediaController> connection;
     private @Nullable PonyPlaybackService attachedService;
-    private @Nullable Credentials configured;
-    private @Nullable Credentials credentials;
+    private @Nullable PonySessionStore.Credentials configured;
+    private @Nullable PonySessionStore.Credentials credentials;
     private boolean destroyed;
     private @Nullable PonyPlaybackService.QueueTransfer transfer;
 
@@ -56,25 +58,28 @@ public class PonyPlaybackPlugin extends Plugin {
         openPlayback(intent);
     }
 
-    @PluginMethod
-    public void configureSession(PluginCall call) {
+    CompletableFuture<Void> configureSession(PonySessionStore.Credentials next) {
         transfer = null;
+        CompletableFuture<Void> ready = new CompletableFuture<>();
         getActivity().runOnUiThread(() -> {
-            Credentials next = new Credentials(call.getString("origin", ""), call.getString("userId", ""),
-                    call.getString("accessToken", ""));
             if (credentials != null &&
-                    (!credentials.origin.equals(next.origin) || !credentials.userId.equals(next.userId))) {
+                    (!credentials.origin().equals(next.origin()) || !credentials.userId().equals(next.userId()))) {
                 detach();
             }
             credentials = next;
-            withService(call, service -> call.resolve());
+            withService(message -> {
+                // A failed player connection must not prevent sign-in. Attach can retry it.
+                Log.w("PonyPlayback", message);
+                ready.complete(null);
+            }, service -> ready.complete(null));
         });
+        return ready;
     }
 
-    private void withService(PluginCall call, Consumer<PonyPlaybackService> action) {
-        Credentials owner = credentials;
+    private void withService(Consumer<String> reject, Consumer<PonyPlaybackService> action) {
+        PonySessionStore.Credentials owner = credentials;
         if (destroyed || owner == null) {
-            call.reject("Sign in to use Android playback.");
+            reject.accept("Sign in to use Android playback.");
             return;
         }
         if (connection == null) {
@@ -92,7 +97,7 @@ public class PonyPlaybackPlugin extends Plugin {
         ListenableFuture<MediaController> pending = connection;
         pending.addListener(() -> {
             if (destroyed || pending != connection || credentials != owner) {
-                call.reject("The playback session has changed.");
+                reject.accept("The playback session has changed.");
                 return;
             }
             try {
@@ -100,22 +105,22 @@ public class PonyPlaybackPlugin extends Plugin {
                 PonyPlaybackService service = PonyPlaybackService.connected();
                 if (service == null) {
                     releaseConnection();
-                    call.reject("The playback service has stopped.");
+                    reject.accept("The playback service has stopped.");
                     return;
                 }
                 if (configured != owner) {
-                    service.configureSession(owner.origin, owner.userId, owner.accessToken);
+                    service.configureSession(owner);
                     configured = owner;
                 }
                 action.accept(service);
             } catch (ExecutionException exception) {
                 releaseConnection();
-                call.reject("Could not connect to Android playback.");
+                reject.accept("Could not connect to Android playback.");
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
-                call.reject("The Android playback connection was interrupted.");
+                reject.accept("The Android playback connection was interrupted.");
             } catch (IllegalArgumentException | IllegalStateException exception) {
-                call.reject("The Android playback service rejected the request.");
+                reject.accept("The Android playback service rejected the request.");
             }
         }, ContextCompat.getMainExecutor(getContext()));
     }
@@ -137,9 +142,9 @@ public class PonyPlaybackPlugin extends Plugin {
         }
     }
 
-    @PluginMethod
-    public void clearSession(PluginCall call) {
+    CompletableFuture<Void> clearSession() {
         transfer = null;
+        CompletableFuture<Void> cleared = new CompletableFuture<>();
         getActivity().runOnUiThread(() -> {
             credentials = null;
             PonyPlaybackService service = PonyPlaybackService.connected();
@@ -147,13 +152,14 @@ public class PonyPlaybackPlugin extends Plugin {
                 service.clearSession();
             }
             releaseConnection();
-            call.resolve();
+            cleared.complete(null);
         });
+        return cleared;
     }
 
     @PluginMethod
     public void attach(PluginCall call) {
-        getActivity().runOnUiThread(() -> withService(call, service -> attach(call, service, call::resolve)));
+        getActivity().runOnUiThread(() -> withService(call::reject, service -> attach(call, service, call::resolve)));
     }
 
     private void attach(PluginCall call, PonyPlaybackService service, Runnable ready) {
@@ -192,7 +198,7 @@ public class PonyPlaybackPlugin extends Plugin {
             call.reject("Invalid playback command.");
             return;
         }
-        getActivity().runOnUiThread(() -> withService(call, service -> {
+        getActivity().runOnUiThread(() -> withService(call::reject, service -> {
             if (service == attachedService) {
                 execute(call, service, commands, prepared);
             } else {
@@ -246,8 +252,5 @@ public class PonyPlaybackPlugin extends Plugin {
         destroyed = true;
         credentials = null;
         releaseConnection();
-    }
-
-    private record Credentials(String origin, String userId, String accessToken) {
     }
 }

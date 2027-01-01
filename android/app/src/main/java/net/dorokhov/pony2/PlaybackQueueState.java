@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * Saves the selected occurrence by index, so two copies of a song can be restored independently.
@@ -88,5 +89,22 @@ record PlaybackQueueState(List<String> queueSongIds, @Nullable List<String> orig
 
     static void afterPendingWrites(Handler handler, Runnable action) {
         FILES.execute(() -> handler.post(action));
+    }
+
+    static void deleteAll(Context context, Consumer<Boolean> complete) {
+        // Closing the player can enqueue a final save. Delete on the same worker after that save.
+        FILES.execute(() -> {
+            File[] files = context.getFilesDir().listFiles((directory, name) -> name.startsWith("playback-") &&
+                    (name.endsWith(".json") || name.endsWith(".json.bak") || name.endsWith(".json.new")));
+            if (files == null) {
+                complete.accept(false);
+                return;
+            }
+            boolean deleted = true;
+            for (File file : files) {
+                deleted &= file.delete();
+            }
+            complete.accept(deleted);
+        });
     }
 }

@@ -9,10 +9,16 @@ import androidx.annotation.Nullable;
 import okhttp3.HttpUrl;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Stores complete application/json response bodies for one normalized server origin. An empty user ID
@@ -98,7 +104,7 @@ final class PonyJsonCache implements AutoCloseable {
         public void close() {
             synchronized (IN_FLIGHT) {
                 if (--pending.active == 0) {
-                    IN_FLIGHT.remove(key);
+                    IN_FLIGHT.remove(key, pending);
                 }
             }
         }
@@ -181,6 +187,24 @@ final class PonyJsonCache implements AutoCloseable {
         if (database != null) {
             database.close();
             database = null;
+        }
+    }
+
+    static boolean deleteAll(Context context) {
+        synchronized (IN_FLIGHT) {
+            IN_FLIGHT.clear();
+        }
+        Path directory = context.getFilesDir().toPath().resolve("offline");
+        if (Files.notExists(directory)) {
+            return true;
+        }
+        try (Stream<Path> paths = Files.walk(directory)) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toArray(Path[]::new)) {
+                Files.deleteIfExists(path);
+            }
+            return true;
+        } catch (IOException | UncheckedIOException exception) {
+            return false;
         }
     }
 }

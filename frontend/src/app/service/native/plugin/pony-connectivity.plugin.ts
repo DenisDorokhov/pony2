@@ -13,7 +13,7 @@ export interface ConnectivitySnapshot {
 }
 
 export interface PonyConnectivityPlugin {
-  configure(options: {origin: string | null}): Promise<ConnectivitySnapshot>;
+  configure(options: {origin: string | null; verified?: boolean}): Promise<ConnectivitySnapshot>;
   addListener(event: 'statusChanged', listener: (snapshot: ConnectivitySnapshot) => void): Promise<PluginListenerHandle>;
 }
 

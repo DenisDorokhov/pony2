@@ -23,7 +23,6 @@ import com.getcapacitor.JSObject;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import okhttp3.Call;
-import okhttp3.HttpUrl;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -133,19 +132,13 @@ public class PonyPlaybackService extends MediaSessionService implements MediaSes
         return connected;
     }
 
-    void configureSession(String originValue, String userId, String accessToken) {
-        HttpUrl origin = HttpUrl.parse(originValue);
-        if (origin == null || !origin.encodedPath().equals("/") || origin.query() != null ||
-                origin.fragment() != null || !origin.username().isEmpty() || !origin.password().isEmpty() ||
-                userId.trim().isEmpty() || accessToken.trim().isEmpty()) {
-            throw new IllegalArgumentException("Invalid playback credentials");
-        }
-        if (session != null && session.origin.equals(origin) && session.userId.equals(userId)) {
-            session.accessToken = accessToken;
+    void configureSession(PonySessionStore.Credentials credentials) {
+        if (session != null && session.origin.equals(credentials.origin()) && session.userId.equals(credentials.userId())) {
+            session.accessToken = credentials.accessToken();
             return;
         }
         clearSession();
-        session = new PlaybackSession(handler, origin, userId, accessToken);
+        session = new PlaybackSession(handler, credentials.origin(), credentials.userId(), credentials.accessToken());
     }
 
     void clearSession() {

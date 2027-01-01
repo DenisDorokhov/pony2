@@ -63,6 +63,23 @@ public class PonyJsonCacheTest {
     }
 
     @Test
+    public void resetDiscardsPendingCopiesWithoutMixingThemWithTheNextSession() {
+        try (PonyJsonCache previous = new PonyJsonCache(context, ORIGIN);
+             PonyJsonCache.Request pending = previous.request("", ARTISTS)) {
+            save(previous, "", ARTISTS, FIRST);
+            previous.close();
+            assertTrue(PonyJsonCache.deleteAll(context));
+            try (PonyJsonCache current = new PonyJsonCache(context, ORIGIN);
+                 PonyJsonCache.Request active = current.request("", ARTISTS)) {
+                assertNull(active.read());
+                pending.save(FIRST);
+                assertNull(read(current, "", ARTISTS));
+                assertArrayEquals(SECOND, active.save(SECOND));
+            }
+        }
+    }
+
+    @Test
     public void keepsQueryValuesDistinct() {
         try (PonyJsonCache cache = new PonyJsonCache(context, ORIGIN)) {
             save(cache, "", "/api/library/search?query=a%26b", FIRST);

@@ -94,8 +94,13 @@ public class PonyConnectivityPluginTest {
     }
 
     private JSObject configure(@Nullable String origin) {
+        return configure(origin, false);
+    }
+
+    private JSObject configure(@Nullable String origin, boolean verified) {
         List<JSObject> snapshots = new ArrayList<>();
-        plugin.configure(new PluginCall(null, "PonyConnectivity", "1", "configure", new JSObject().put("origin", origin)) {
+        plugin.configure(new PluginCall(null, "PonyConnectivity", "1", "configure",
+                new JSObject().put("origin", origin).put("verified", verified)) {
             @Override
             public void resolve(JSObject data) {
                 snapshots.add(data);
@@ -108,6 +113,17 @@ public class PonyConnectivityPluginTest {
     private void complete(int index, boolean online) {
         results.get(index).accept(online);
         main.idle();
+    }
+
+    @Test
+    public void verifiedServerRetryCanFetchAMissingProfileImmediately() {
+        configure(SERVER);
+        complete(0, false);
+        assertTrue(plugin.beginRequest(ORIGIN).shouldUseCache());
+        assertEquals("ONLINE", configure(SERVER, true).getString("status"));
+        assertFalse(plugin.beginRequest(ORIGIN).shouldUseCache());
+        main.idleFor(Duration.ofMinutes(1));
+        assertEquals(1, calls.size());
     }
 
     @Test
@@ -140,7 +156,7 @@ public class PonyConnectivityPluginTest {
         assertTrue(plugin.beginRequest(ORIGIN).shouldUseCache());
 
         earlier.reportUnreachable();
-        plugin.authenticated(ORIGIN);
+        plugin.confirmReachable(ORIGIN);
         assertFalse(plugin.beginRequest(ORIGIN).shouldUseCache());
         main.idleFor(Duration.ofMinutes(1));
         assertEquals(List.of("OFFLINE", "ONLINE"), statuses());
@@ -153,7 +169,7 @@ public class PonyConnectivityPluginTest {
         complete(0, true);
         plugin.beginRequest(ORIGIN).reportUnreachable();
         assertTrue(plugin.beginRequest(ORIGIN).shouldUseCache());
-        plugin.authenticated(ORIGIN);
+        plugin.confirmReachable(ORIGIN);
         assertFalse(plugin.beginRequest(ORIGIN).shouldUseCache());
         main.idleFor(Duration.ofMinutes(1));
         assertEquals(List.of("ONLINE"), statuses());
@@ -165,11 +181,11 @@ public class PonyConnectivityPluginTest {
         configure(SERVER);
         complete(0, false);
         main.idleFor(Duration.ofSeconds(1));
-        plugin.authenticated(HttpUrl.get("https://other.example.org"));
+        plugin.confirmReachable(HttpUrl.get("https://other.example.org"));
         assertTrue(plugin.beginRequest(ORIGIN).shouldUseCache());
         assertFalse(calls.get(1).isCanceled());
 
-        plugin.authenticated(ORIGIN);
+        plugin.confirmReachable(ORIGIN);
         assertTrue(calls.get(1).isCanceled());
         complete(1, false);
         assertFalse(plugin.beginRequest(ORIGIN).shouldUseCache());
@@ -181,7 +197,7 @@ public class PonyConnectivityPluginTest {
         configure(SERVER);
         complete(0, false);
         plugin.handleOnPause();
-        plugin.authenticated(ORIGIN);
+        plugin.confirmReachable(ORIGIN);
         assertFalse(plugin.beginRequest(ORIGIN).shouldUseCache());
         main.idleFor(Duration.ofMinutes(1));
         assertEquals(1, calls.size());
@@ -237,7 +253,7 @@ public class PonyConnectivityPluginTest {
     public void dropsCallbacksAfterActivityRecreation() {
         configure(SERVER);
         plugin.handleOnDestroy();
-        plugin.authenticated(ORIGIN);
+        plugin.confirmReachable(ORIGIN);
         assertTrue(events.isEmpty());
         assertTrue(connectivity.getNetworkCallbacks().isEmpty());
         assertTrue(calls.get(0).isCanceled());

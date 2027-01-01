@@ -32,7 +32,9 @@ import {NativeInitializerService} from './service/native/native-initializer.serv
 import {NativePlaybackService} from './service/native/native-playback.service';
 import {NativeSessionService} from './service/native/native-session.service';
 import {NativeServerConnectionService} from './service/native/native-server-connection.service';
+import {NativeTokenStorageService} from './service/native/native-token-storage.service';
 import {BrowserPlaybackService, PlaybackService} from './service/playback.service';
+import {BrowserTokenStorageService, TokenStorageService} from './service/token-storage.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -73,6 +75,7 @@ export const appConfig: ApplicationConfig = {
       useClass: NgbDateNativeAdapter
     },
     {provide: PlaybackService, useClass: isAndroid() ? NativePlaybackService : BrowserPlaybackService},
+    {provide: TokenStorageService, useClass: isAndroid() ? NativeTokenStorageService : BrowserTokenStorageService},
     provideAppInitializer(() => {
       return isAndroid() ? inject(NativeInitializerService).initApp() : inject(InitializerService).initApp();
     }),

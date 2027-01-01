@@ -52,8 +52,6 @@ export type NativePlaybackCommand =
   | {action: 'playOrPause' | 'rewindToBeginningOrSwitchToPreviousSong' | 'switchToNextSong'};
 
 export const ponyPlayback = registerPlugin<{
-  configureSession(credentials: {origin: string; userId: string; accessToken: string}): Promise<void>;
-  clearSession(): Promise<void>;
   attach(): Promise<void>;
   command(options: {commands: NativePlaybackCommand[]}): Promise<void>;
   addListener(event: 'playbackState', listener: (state: NativePlaybackState) => void): Promise<PluginListenerHandle>;

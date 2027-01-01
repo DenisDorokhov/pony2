@@ -1,37 +1,34 @@
 package net.dorokhov.pony2;
 
-import android.database.sqlite.SQLiteDatabase;
-import android.net.Uri;
+import android.app.ActivityManager;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.os.Looper;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
+import android.webkit.CookieManager;
+import com.getcapacitor.CapConfig;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
-import okhttp3.Call;
 import okhttp3.HttpUrl;
-import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
-import okhttp3.Protocol;
-import okhttp3.Request;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
-import okio.Buffer;
-import org.json.JSONObject;
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowWebView;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.io.File;
-import java.io.IOException;
-import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Consumer;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 
 import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
@@ -42,300 +39,231 @@ public class PonyApiPluginTest {
 
     private static final HttpUrl ORIGIN = HttpUrl.get("https://pony.example.org/");
     private static final String APP_ORIGIN = "https://localhost";
-    private static final String ARTISTS = "/api/library/artists";
-    private static final String URL = ORIGIN.resolve(ARTISTS).toString();
-    private static final Map<String, String> HEADERS = Map.of("Origin", APP_ORIGIN, "authorization", "Bearer test-token");
-    private static final String ORIGINAL = "[{\"artist\":{\"id\":\"1\",\"name\":\"Artist\",\"genres\":[]}}]";
-    private static final String LARGE = ORIGINAL.replace("Artist", "Artist".repeat(200));
-    private int requests;
-    private int status = 200;
-    private String body = ORIGINAL;
-    private String contentType = "application/json";
-    private boolean truncated;
-    private String newerResponse;
-    private final PonyJsonCache cache = new PonyJsonCache(RuntimeEnvironment.getApplication(), ORIGIN);
-    private final OkHttpClient client = new OkHttpClient.Builder().addInterceptor(chain -> {
-        requests++;
-        assertEquals("GET", chain.request().method());
-        assertEquals(ORIGIN.resolve(ARTISTS), chain.request().url());
-        assertEquals("Bearer test-token", chain.request().header("Authorization"));
-        if (status == 0) {
-            throw new SocketTimeoutException();
-        }
-        Buffer payload = new Buffer().writeUtf8(body);
-        Response response = new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
-                .code(status).message("Test response")
-                .body(ResponseBody.create(payload, MediaType.get(contentType), payload.size() + (truncated ? 1 : 0))).build();
-        if (newerResponse != null) {
-            body = newerResponse;
-            newerResponse = null;
-            assertEquals(body, getArtists(200));
-        }
-        return response;
-    }).build();
-    private final PonyConnectivityPlugin connectivity = new PonyConnectivityPlugin(new PonyServerProbe(client) {
-        @Override
-        Call check(HttpUrl origin, Consumer<Boolean> result) {
-            return client.newCall(new Request.Builder().url(origin).build());
-        }
-    }) {
-        @Override
-        protected void notifyListeners(String event, JSObject data) {
-        }
-    };
-    private final PonyApiSession session = new PonyApiSession(client, ORIGIN, "user", "test-token", cache);
 
-    @Before
-    public void start() {
-        connectivity.configure(new PluginCall(null, "PonyConnectivity", "1", "configure",
-                new JSObject().put("origin", ORIGIN.toString())) {
+    @Test
+    public void opensAndRestoresPlaybackWithoutPassingTheUserIdBackToWebView() {
+        try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)) {
+            MainActivity activity = startActivity(controller);
+            PonyApiPlugin plugin = (PonyApiPlugin) activity.getBridge().getPlugin("PonyApi").getInstance();
+            List<PonySessionStore.Credentials> configured = new ArrayList<>();
+            ReflectionHelpers.setField(plugin, "playback", new PonyPlaybackPlugin() {
+                @Override
+                CompletableFuture<Void> configureSession(PonySessionStore.Credentials credentials) {
+                    configured.add(credentials);
+                    return CompletableFuture.completedFuture(null);
+                }
+
+                @Override
+                CompletableFuture<Void> clearSession() {
+                    configured.clear();
+                    return CompletableFuture.completedFuture(null);
+                }
+            });
+            PonySessionStore.Credentials credentials = new PonySessionStore.Credentials(ORIGIN, "user", "test-token");
+            SessionCall login = new SessionCall("configureSession", new JSObject()
+                    .put("origin", ORIGIN.toString()).put("accessToken", credentials.accessToken())
+                    .put("user", new JSObject().put("id", credentials.userId()))
+                    .put("installationStatus", new JSObject().put("installed", true)));
+            plugin.configureSession(login);
+            assertEquals(0, login.resolved().length());
+            assertEquals(List.of(credentials), configured);
+
+            SessionCall restore = new SessionCall("restoreSession", new JSObject().put("origin", ORIGIN.toString()));
+            plugin.restoreSession(restore);
+            assertEquals(List.of(credentials, credentials), configured);
+            assertEquals(1, restore.resolved().length());
+            assertEquals(credentials.accessToken(), restore.resolved().getString("accessToken"));
+
+            SessionCall logout = new SessionCall("clearSession", new JSObject());
+            plugin.clearSession(logout);
+            assertEquals(0, logout.resolved().length());
+            assertTrue(configured.isEmpty());
+            assertNull(new PonySessionStore(activity).load());
+        }
+    }
+
+    private MainActivity startActivity(ActivityController<MainActivity> controller) {
+        // Robolectric has no WebView provider for Capacitor's service worker controller.
+        PackageInfo webView = new PackageInfo();
+        webView.packageName = "com.android.webview";
+        webView.versionName = "140.0.0.0";
+        ShadowWebView.setCurrentWebViewPackage(webView);
+        ReflectionHelpers.setField(controller.get(), "config", new CapConfig.Builder(controller.get())
+                .setResolveServiceWorkerRequests(false).create());
+        return controller.setup().get();
+    }
+
+    private static final class SessionCall extends PluginCall {
+        private final CompletableFuture<JSObject> result = new CompletableFuture<>();
+
+        SessionCall(String method, JSObject data) {
+            super(null, "PonyApi", "1", method, data);
+        }
+
+        @Override
+        public void resolve(JSObject data) {
+            result.complete(data);
+        }
+
+        @Override
+        public void reject(String message) {
+            result.completeExceptionally(new AssertionError(message));
+        }
+
+        JSObject resolved() {
+            assertTrue(result.isDone());
+            return result.join();
+        }
+    }
+
+    @Test
+    public void restoringAnotherServerDiscardsCredentialsAndClosesBothSessions() {
+        PonySessionStore store = new PonySessionStore(RuntimeEnvironment.getApplication());
+        assertTrue(store.save(new PonySessionStore.Credentials(ORIGIN, "user", "test-token")));
+        PonyApiPlugin plugin = new PonyApiPlugin();
+        PonyApiSession session = attachSession(plugin);
+        ReflectionHelpers.setField(plugin, "sessionStore", store);
+        CompletableFuture<Void> cleared = new CompletableFuture<>();
+        ReflectionHelpers.setField(plugin, "playback", new PonyPlaybackPlugin() {
             @Override
-            public void resolve(JSObject data) {
+            CompletableFuture<Void> clearSession() {
+                return cleared;
             }
         });
-        shadowOf(Looper.getMainLooper()).idle();
-        connectivity.handleOnResume();
+        SessionCall restore = new SessionCall("restoreSession", new JSObject().put("origin", "https://other.example.org"));
+        plugin.restoreSession(restore);
+        assertTrue(session.isClosed());
+        assertNull(store.load());
+        assertFalse(restore.result.isDone());
+        cleared.complete(null);
+        assertEquals(0, restore.resolved().length());
     }
 
-    @After
-    public void stop() {
-        connectivity.handleOnPause();
-        cache.close();
+    private PonyApiSession attachSession(PonyApiPlugin plugin) {
+        PonyApiSession session = new PonyApiSession(new OkHttpClient(), ORIGIN, "user", "test-token",
+                new PonyJsonCache(RuntimeEnvironment.getApplication(), ORIGIN));
+        ReflectionHelpers.setField(plugin, "session", session);
+        return session;
     }
 
     @Test
-    public void handlesPreflightWithoutCredentialsOrNetworkEvenWhenOffline() {
-        connectivity.beginRequest(ORIGIN).reportUnreachable();
-        shadowOf(Looper.getMainLooper()).idle();
-        WebResourceResponse response = intercept("OPTIONS", URL, Map.of(
-                "origin", APP_ORIGIN, "access-control-request-method", "GET",
-                "Access-Control-Request-Headers", "authorization,content-type"));
-        assertNotNull(response);
-        assertEquals(204, response.getStatusCode());
-        assertEquals(APP_ORIGIN, response.getResponseHeaders().get("Access-Control-Allow-Origin"));
-        assertEquals("GET", response.getResponseHeaders().get("Access-Control-Allow-Methods"));
-        assertEquals("Authorization, Content-Type", response.getResponseHeaders().get("Access-Control-Allow-Headers"));
-        assertTrue(connectivity.beginRequest(ORIGIN).shouldUseCache());
-        assertEquals(0, requests);
+    public void failedSessionDeletionResetsLocalDataAfterPendingWrites() throws Exception {
+        checkReset(new FailingDeleteContext(), new SessionCall("clearSession", new JSObject()), PonyApiPlugin::clearSession);
     }
 
-    private WebResourceResponse intercept(String method, String url, Map<String, String> headers) {
-        return PonyApiPlugin.interceptApi(new WebResourceRequest() {
+    @Test
+    public void deletionExceptionDuringRestoreResetsLocalData() throws Exception {
+        Context context = new FailingDeleteContext() {
             @Override
-            public Uri getUrl() {
-                return Uri.parse(url);
+            boolean failDeletion() {
+                throw new SecurityException("Cannot delete the session file.");
             }
+        };
+        SessionCall restore = new SessionCall("restoreSession", new JSObject().put("origin", "https://other.example.org"));
+        checkReset(context, restore, PonyApiPlugin::restoreSession);
+    }
 
+    @Test
+    public void failedRollbackOfUnpersistedCredentialsResetsLocalData() throws Exception {
+        Context context = new FailingDeleteContext() {
             @Override
-            public boolean isForMainFrame() {
-                return false;
+            public SharedPreferences getSharedPreferences(String name, int mode) {
+                // A deep proxy keeps the editor chain intact and returns false from commit().
+                return ReflectionHelpers.createDeepProxy(SharedPreferences.class);
             }
-
-            @Override
-            public boolean isRedirect() {
-                return false;
-            }
-
-            @Override
-            public boolean hasGesture() {
-                return false;
-            }
-
-            @Override
-            public String getMethod() {
-                return method;
-            }
-
-            @Override
-            public Map<String, String> getRequestHeaders() {
-                return headers;
-            }
-        }, session, connectivity, APP_ORIGIN);
+        };
+        SessionCall login = new SessionCall("configureSession", new JSObject()
+                .put("origin", ORIGIN.toString()).put("accessToken", "new-token")
+                .put("user", new JSObject().put("id", "user"))
+                .put("installationStatus", new JSObject().put("installed", true)));
+        checkReset(context, login, PonyApiPlugin::configureSession);
     }
 
     @Test
-    public void leavesOtherOriginsPathsAndMethodsToWebView() {
-        for (String url : new String[]{APP_ORIGIN + ARTISTS, "http://pony.example.org" + ARTISTS,
-                "https://other.example.org" + ARTISTS, "https://pony.example.org:8443" + ARTISTS,
-                "https://user@pony.example.org" + ARTISTS, URL + "?extra=1", URL + "/", ORIGIN + "api/library/genres"}) {
-            assertNull(intercept("GET", url, HEADERS));
-            assertNull(intercept("OPTIONS", url, Map.of("Origin", APP_ORIGIN, "Access-Control-Request-Method", "GET")));
-        }
-        assertNull(intercept("POST", URL, HEADERS));
-        assertNull(intercept("OPTIONS", URL, Map.of("Origin", APP_ORIGIN, "Access-Control-Request-Method", "POST")));
-        assertNull(intercept("OPTIONS", URL, Map.of("Origin", "https://other.example.org", "Access-Control-Request-Method", "GET")));
-        assertNull(intercept("GET", URL, Map.of("Origin", "https://other.example.org", "Authorization", "Bearer test-token")));
-        assertNull(intercept("GET", URL, Map.of("Authorization", "Bearer test-token")));
-        assertEquals(0, requests);
-    }
-
-    @Test
-    public void checksTheTokenEvenWhenTheListIsCachedAndPreflightIsSkipped() throws Exception {
-        assertEquals(200, intercept("GET", "https://PONY.example.org:443" + ARTISTS, HEADERS).getStatusCode());
-        connectivity.beginRequest(ORIGIN).reportUnreachable();
-        shadowOf(Looper.getMainLooper()).idle();
-        assertEquals(401, intercept("GET", URL, Map.of("Origin", APP_ORIGIN)).getStatusCode());
-        WebResourceResponse response = intercept("GET", URL, Map.of("Origin", APP_ORIGIN, "Authorization", "Bearer old"));
-        assertEquals(401, response.getStatusCode());
-        assertEquals(APP_ORIGIN, response.getResponseHeaders().get("Access-Control-Allow-Origin"));
-        assertEquals(ORIGINAL, getArtists(200));
-        assertEquals(1, requests);
-    }
-
-    @Test
-    public void alwaysLoadsOnlineAndUsesTheLastCompleteResponseAfterNetworkFailure() throws Exception {
-        assertEquals(ORIGINAL, getArtists(200));
-        body = "[]";
-        assertEquals("[]", getArtists(200));
-        status = 0;
-        assertEquals("[]", getArtists(200));
-        assertTrue(connectivity.beginRequest(ORIGIN).shouldUseCache());
-        assertEquals("[]", getArtists(200));
-        assertEquals(3, requests);
-    }
-
-    private String getArtists(int expectedStatus) throws IOException {
-        WebResourceResponse response = intercept("GET", URL, HEADERS);
-        shadowOf(Looper.getMainLooper()).idle();
-        assertNotNull(response);
-        assertEquals(expectedStatus, response.getStatusCode());
-        assertEquals(APP_ORIGIN, response.getResponseHeaders().get("Access-Control-Allow-Origin"));
-        assertEquals("no-store", response.getResponseHeaders().get("Cache-Control"));
-        assertEquals("application/json", response.getMimeType());
-        return new String(response.getData().readAllBytes(), StandardCharsets.UTF_8);
-    }
-
-    @Test
-    public void servesTheNextRequestFromDiskBeforeTheMainThreadProcessesTheTimeout() throws Exception {
-        assertEquals(ORIGINAL, getArtists(200));
-        status = 0;
-        CompletableFuture.runAsync(() -> {
-            assertEquals(200, intercept("GET", URL, HEADERS).getStatusCode());
-            assertEquals(200, intercept("GET", URL, HEADERS).getStatusCode());
-        }).join();
-        assertEquals(2, requests);
-        shadowOf(Looper.getMainLooper()).idle();
-        assertTrue(connectivity.beginRequest(ORIGIN).shouldUseCache());
-    }
-
-    @Test
-    public void firstRequestAfterSuccessfulLoginSkipsTheEmptyOfflineCache() throws Exception {
-        connectivity.beginRequest(ORIGIN).reportUnreachable();
-        shadowOf(Looper.getMainLooper()).idle();
-        assertTrue(connectivity.beginRequest(ORIGIN).shouldUseCache());
-        connectivity.authenticated(ORIGIN);
-        assertEquals(ORIGINAL, getArtists(200));
-        assertEquals(1, requests);
-    }
-
-    @Test
-    public void aLateResponseReturnsTheNewerListToWebViewAndKeepsItOnDisk() throws Exception {
-        newerResponse = "[]";
-        assertEquals("[]", getArtists(200));
-        assertEquals(2, requests);
-        status = 0;
-        assertEquals("[]", getArtists(200));
-    }
-
-    @Test
-    public void returnsFreshDataEvenIfSQLiteRefusesTheUpdate() throws Exception {
-        assertEquals(ORIGINAL, getArtists(200));
-        rejectLargeUpdates();
-        body = LARGE;
-        assertEquals(LARGE, getArtists(200));
-        assertFalse(connectivity.beginRequest(ORIGIN).shouldUseCache());
-        status = 0;
-        assertEquals(ORIGINAL, getArtists(200));
-    }
-
-    private void rejectLargeUpdates() {
-        File directory = new File(RuntimeEnvironment.getApplication().getFilesDir(), "offline");
-        File[] servers = directory.listFiles();
-        assertNotNull(servers);
-        assertEquals(1, servers.length);
-        try (SQLiteDatabase database = SQLiteDatabase.openOrCreateDatabase(new File(servers[0], "cache.db"), null)) {
-            database.execSQL("""
-                    CREATE TRIGGER rejectUpdate BEFORE INSERT ON responses
-                    WHEN length(NEW.body) > 1024 BEGIN SELECT RAISE(ABORT, 'full'); END
-                    """);
+    public void repeatedDeletionFailureRequestsSystemDataRemoval() throws Exception {
+        try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)) {
+            MainActivity activity = startActivity(controller);
+            PonyApiPlugin plugin = (PonyApiPlugin) activity.getBridge().getPlugin("PonyApi").getInstance();
+            Context context = new FailingDeleteContext() {
+                @Override
+                public boolean deleteSharedPreferences(String name) {
+                    return false;
+                }
+            };
+            ReflectionHelpers.setField(plugin, "sessionStore", new PonySessionStore(context));
+            SessionCall clear = new SessionCall("clearSession", new JSObject());
+            plugin.clearSession(clear);
+            awaitReset(clear);
+            assertTrue(shadowOf(activity.getSystemService(ActivityManager.class)).isApplicationUserDataCleared());
         }
     }
 
-    @Test
-    public void aLateResponseCannotReplaceTheNewerResultEvenIfItsWriteFailed() throws Exception {
-        assertEquals(ORIGINAL, getArtists(200));
-        rejectLargeUpdates();
-        body = "[]";
-        newerResponse = LARGE;
-        assertEquals(LARGE, getArtists(200));
-        assertEquals(3, requests);
-        status = 0;
-        assertEquals(ORIGINAL, getArtists(200));
-    }
+    private static class FailingDeleteContext extends ContextWrapper {
+        private boolean first = true;
 
-    @Test
-    public void reportsAMissWithoutRequestingAnOfflineServer() throws Exception {
-        connectivity.beginRequest(ORIGIN).reportUnreachable();
-        shadowOf(Looper.getMainLooper()).idle();
-        assertEquals("OFFLINE_CACHE_MISS", new JSONObject(getArtists(503)).getString("code"));
-        assertEquals(0, requests);
-    }
-
-    @Test
-    public void passesHttpErrorsThroughWithoutLosingTheCache() throws Exception {
-        assertEquals(ORIGINAL, getArtists(200));
-        body = "{\"code\":\"error\"}";
-        for (int code : new int[]{401, 403, 500}) {
-            status = code;
-            assertEquals(body, getArtists(code));
-            assertFalse(connectivity.beginRequest(ORIGIN).shouldUseCache());
+        FailingDeleteContext() {
+            super(RuntimeEnvironment.getApplication());
         }
-        status = 0;
-        assertEquals(ORIGINAL, getArtists(200));
+
+        @Override
+        public Context getApplicationContext() {
+            return this;
+        }
+
+        @Override
+        public boolean deleteSharedPreferences(String name) {
+            if (first) {
+                first = false;
+                return failDeletion();
+            }
+            return super.deleteSharedPreferences(name);
+        }
+
+        boolean failDeletion() {
+            return false;
+        }
     }
 
-    @Test
-    public void passesThroughAndCachesJsonBodiesWithoutParsingThem() throws Exception {
-        contentType = "application/json; charset=utf-8";
-        body = " {\"name\":\"A\\qB\"} \n";
-        assertEquals(body, getArtists(200));
-        status = 0;
-        assertEquals(body, getArtists(200));
+    private void checkReset(Context context, SessionCall call, BiConsumer<PonyApiPlugin, PluginCall> invoke) throws Exception {
+        try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class)) {
+            MainActivity activity = startActivity(controller);
+            PonyApiPlugin plugin = (PonyApiPlugin) activity.getBridge().getPlugin("PonyApi").getInstance();
+            PonyApiSession session = attachSession(plugin);
+            PonySessionStore store = new PonySessionStore(activity);
+            assertTrue(store.save(new PonySessionStore.Credentials(ORIGIN, "user", "test-token")));
+            File credentials = new File(activity.getApplicationInfo().dataDir, "shared_prefs/pony-session.xml");
+            assertTrue(credentials.isFile());
+            try (PonyJsonCache.Request artists = session.cache.request("", "/api/library/artists")) {
+                artists.save("[]".getBytes(StandardCharsets.UTF_8));
+            }
+            assertTrue(new File(activity.getFilesDir(), "offline").isDirectory());
+            CookieManager.getInstance().setCookie(APP_ORIGIN, "test=1");
+            String queue = PlaybackQueueState.resolveQueueStateFileName(ORIGIN.toString(), "user");
+            new PlaybackQueueState(List.of("song"), null, 0, 0, "NORMAL").storeState(activity, queue);
+            ReflectionHelpers.setField(plugin, "sessionStore", new PonySessionStore(context));
+            invoke.accept(plugin, call);
+            awaitReset(call);
+            assertFalse(shadowOf(activity.getSystemService(ActivityManager.class)).isApplicationUserDataCleared());
+            assertTrue(shadowOf(activity.getBridge().getWebView()).wasClearHistoryCalled());
+            assertTrue(shadowOf(activity.getBridge().getWebView()).didClearCacheIncludeDiskFiles());
+            assertFalse(CookieManager.getInstance().hasCookies());
+            assertTrue(session.isClosed());
+            assertFalse(credentials.exists());
+            assertNull(new PonySessionStore(activity).load());
+            assertFalse(new File(activity.getFilesDir(), "offline").exists());
+            assertFalse(new File(activity.getFilesDir(), queue).exists());
+            PonySessionStore.Credentials next = new PonySessionStore.Credentials(ORIGIN, "user", "next-token");
+            assertTrue(store.save(next));
+            assertEquals(next, new PonySessionStore(activity).load());
+        }
     }
 
-    @Test
-    public void returnsAnEmptyResponseBodyUnchangedFromDisk() throws Exception {
-        assertEquals(ORIGINAL, getArtists(200));
-        body = "";
-        assertEquals("", getArtists(200));
-        status = 0;
-        assertEquals("", getArtists(200));
-    }
-
-    @Test
-    public void rejectsPartialContentAndUnexpectedMediaTypesWithoutReplacingTheList() throws Exception {
-        assertEquals(ORIGINAL, getArtists(200));
-        body = "[]";
-        status = 206;
-        assertEquals(502, intercept("GET", URL, HEADERS).getStatusCode());
-        status = 200;
-        contentType = "text/html";
-        WebResourceResponse response = intercept("GET", URL, HEADERS);
-        assertEquals(502, response.getStatusCode());
-        assertEquals(APP_ORIGIN, response.getResponseHeaders().get("Access-Control-Allow-Origin"));
-        assertFalse(connectivity.beginRequest(ORIGIN).shouldUseCache());
-        status = 0;
-        assertEquals(ORIGINAL, getArtists(200));
-    }
-
-    @Test
-    public void keepsTheLastCompleteResponseWhenTheBodyIsShorterThanDeclared() throws Exception {
-        assertEquals(ORIGINAL, getArtists(200));
-        body = "[]";
-        truncated = true;
-        assertEquals(ORIGINAL, getArtists(200));
-        assertTrue(connectivity.beginRequest(ORIGIN).shouldUseCache());
-        assertEquals(ORIGINAL, getArtists(200));
-        assertEquals(2, requests);
+    private void awaitReset(SessionCall call) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (!call.result.isDone() && System.nanoTime() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle();
+            Thread.sleep(1);
+        }
+        assertTrue(call.result.get(1, TimeUnit.SECONDS).getBoolean("reset", false));
     }
 }

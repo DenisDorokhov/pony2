@@ -11,6 +11,7 @@ import okhttp3.Response;
 import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.Executor;
 
 /**
  * Binds WebView API requests and exports to one signed-in Pony server. Closing the session also
@@ -20,7 +21,7 @@ final class PonyApiSession extends EventListener {
 
     final HttpUrl origin;
     final PonyJsonCache cache;
-    private final String userId;
+    final String userId;
     private final String token;
     private final OkHttpClient client;
     private final Set<Call> calls = new HashSet<>();
@@ -32,10 +33,6 @@ final class PonyApiSession extends EventListener {
         this.token = token;
         this.cache = cache;
         this.client = client.newBuilder().eventListener(this).build();
-    }
-
-    boolean matches(HttpUrl origin, String userId, String token) {
-        return this.origin.equals(origin) && this.userId.equals(userId) && this.token.equals(token);
     }
 
     boolean accepts(@Nullable String authorization) {
@@ -76,11 +73,11 @@ final class PonyApiSession extends EventListener {
         calls.remove(call);
     }
 
-    synchronized void close() {
+    synchronized void close(Executor cacheExecutor) {
         closed = true;
         for (Call call : calls) {
             call.cancel();
         }
-        client.dispatcher().executorService().execute(cache::close);
+        cacheExecutor.execute(cache::close);
     }
 }

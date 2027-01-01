@@ -16,7 +16,7 @@ export class Credentials {
 })
 export class AuthenticationService {
 
-  private readonly tokenStorage = inject(TokenStorageService);
+  private readonly tokenStorageService = inject(TokenStorageService);
   private readonly httpClient = inject(HttpClient);
 
   private _currentUser: UserDto | undefined;
@@ -50,17 +50,16 @@ export class AuthenticationService {
   logout(): Observable<UserDto> {
     return this.httpClient.delete<UserDto>('/api/authentication')
       .pipe(
-        tap(() => this.doLogout()),
-        catchError(error => {
-          this.doLogout();
-          return throwError(() => error);
+        tap({
+          next: () => this.clearSession(),
+          error: () => this.clearSession(),
         })
       );
   }
 
-  private doLogout() {
-    this.tokenStorage.accessToken = undefined;
-    this.tokenStorage.staticToken = undefined;
+  clearSession(): void {
+    this.tokenStorageService.accessToken = undefined;
+    this.tokenStorageService.staticToken = undefined;
     const oldUser = this._currentUser;
     this._currentUser = undefined;
     this.authenticationSubject.next(undefined);
@@ -79,8 +78,8 @@ export class AuthenticationService {
       return this.httpClient.post<AuthenticationDto>('/api/authentication', params)
         .pipe(
           map(authentication => {
-            this.tokenStorage.accessToken = authentication.accessToken;
-            this.tokenStorage.staticToken = authentication.staticToken;
+            this.tokenStorageService.accessToken = authentication.accessToken;
+            this.tokenStorageService.staticToken = authentication.staticToken;
             this._currentUser = authentication.user;
             return this._currentUser;
           }),
@@ -91,7 +90,7 @@ export class AuthenticationService {
 
   private authenticateAccessToken(): Observable<UserDto> {
     return defer(() => {
-      if (!this.tokenStorage.accessToken) {
+      if (!this.tokenStorageService.accessToken) {
         return throwError(() => ErrorDto.authenticationFailed());
       }
       return this.httpClient.get<UserDto>('/api/user')

@@ -1,10 +1,15 @@
-import {inject, Injectable} from '@angular/core';
+import {inject, Injectable, InjectionToken} from '@angular/core';
 import {CookieService} from 'ngx-cookie';
 
-@Injectable({
-  providedIn: 'root'
-})
-export class TokenStorageService {
+export interface TokenStorageService {
+  accessToken: string | undefined;
+  staticToken: string | undefined;
+}
+
+export const TokenStorageService = new InjectionToken<TokenStorageService>('TokenStorageService');
+
+@Injectable()
+export class BrowserTokenStorageService implements TokenStorageService {
 
   private readonly cookieService = inject(CookieService);
 
@@ -17,9 +22,9 @@ export class TokenStorageService {
   private _staticToken: string | undefined;
 
   constructor() {
-    this._accessToken = localStorage.getItem(TokenStorageService.ACCESS_TOKEN_LOCAL_STORAGE_KEY) ?? undefined;
-    this._staticToken = localStorage.getItem(TokenStorageService.STATIC_TOKEN_LOCAL_STORAGE_KEY) ?? undefined;
-    this.cookieService.put(TokenStorageService.STATIC_TOKEN_COOKIE_KEY, this._staticToken);
+    this._accessToken = localStorage.getItem(BrowserTokenStorageService.ACCESS_TOKEN_LOCAL_STORAGE_KEY) ?? undefined;
+    this._staticToken = localStorage.getItem(BrowserTokenStorageService.STATIC_TOKEN_LOCAL_STORAGE_KEY) ?? undefined;
+    this.cookieService.put(BrowserTokenStorageService.STATIC_TOKEN_COOKIE_KEY, this._staticToken);
   }
 
   get accessToken(): string | undefined {
@@ -28,9 +33,9 @@ export class TokenStorageService {
 
   set accessToken(accessToken: string | undefined) {
     if (accessToken) {
-      localStorage.setItem(TokenStorageService.ACCESS_TOKEN_LOCAL_STORAGE_KEY, accessToken);
+      localStorage.setItem(BrowserTokenStorageService.ACCESS_TOKEN_LOCAL_STORAGE_KEY, accessToken);
     } else {
-      localStorage.removeItem(TokenStorageService.ACCESS_TOKEN_LOCAL_STORAGE_KEY);
+      localStorage.removeItem(BrowserTokenStorageService.ACCESS_TOKEN_LOCAL_STORAGE_KEY);
     }
     this._accessToken = accessToken;
   }
@@ -41,11 +46,11 @@ export class TokenStorageService {
 
   set staticToken(staticToken: string | undefined) {
     if (staticToken) {
-      localStorage.setItem(TokenStorageService.STATIC_TOKEN_LOCAL_STORAGE_KEY, staticToken);
-      this.cookieService.put(TokenStorageService.STATIC_TOKEN_COOKIE_KEY, staticToken);
+      localStorage.setItem(BrowserTokenStorageService.STATIC_TOKEN_LOCAL_STORAGE_KEY, staticToken);
+      this.cookieService.put(BrowserTokenStorageService.STATIC_TOKEN_COOKIE_KEY, staticToken);
     } else {
-      localStorage.removeItem(TokenStorageService.STATIC_TOKEN_LOCAL_STORAGE_KEY);
-      this.cookieService.remove(TokenStorageService.STATIC_TOKEN_COOKIE_KEY);
+      localStorage.removeItem(BrowserTokenStorageService.STATIC_TOKEN_LOCAL_STORAGE_KEY);
+      this.cookieService.remove(BrowserTokenStorageService.STATIC_TOKEN_COOKIE_KEY);
     }
     this._staticToken = staticToken;
   }

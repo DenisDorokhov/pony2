@@ -1,17 +1,21 @@
 package net.dorokhov.pony2;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.CookieManager;
 import android.webkit.URLUtil;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
+import android.webkit.WebStorage;
 import android.webkit.WebView;
 import androidx.activity.result.ActivityResult;
 import androidx.annotation.Nullable;
 import com.getcapacitor.BridgeWebViewClient;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -24,43 +28,51 @@ import okhttp3.OkHttpClient;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
+import static net.dorokhov.pony2.PonyJsonRequestInterceptor.error;
+import static net.dorokhov.pony2.PonyJsonRequestInterceptor.header;
+
 /**
- * Intercepts the selected server's artist list, serves app-local images and writes
- * exports to a document chosen by the user.
+ * Coordinates API and playback sessions, delegates JSON requests from the WebView,
+ * serves app-local images and writes exports to user-selected files.
  */
 @CapacitorPlugin(name = "PonyApi")
 public class PonyApiPlugin extends Plugin {
 
-    private static final String ARTISTS = "/api/library/artists";
+    private static final int PLAYBACK_TIMEOUT_SECONDS = 5;
+
     private static final Pattern IMAGE = Pattern.compile("/api/file/(?:externalImage|artwork/(?:small|large))/[a-zA-Z0-9_-]+");
     private static final Pattern EXPORT = Pattern.compile("/api/file/export/(?:song|album)/[a-zA-Z0-9_-]+");
     private final OkHttpClient client = new OkHttpClient.Builder().cookieJar(CookieJar.NO_COOKIES)
             .followRedirects(false).build();
     private PonyConnectivityPlugin connectivity;
+    private PonyPlaybackPlugin playback;
+    private PonySessionStore sessionStore;
     private volatile @Nullable PonyApiSession session;
     private @Nullable PluginCall pendingSave;
     private @Nullable PonyApiSession pendingOwner;
 
     @Override
     public void load() {
+        sessionStore = new PonySessionStore(getContext());
         connectivity = (PonyConnectivityPlugin) getBridge().getPlugin("PonyConnectivity").getInstance();
+        playback = (PonyPlaybackPlugin) getBridge().getPlugin("PonyPlayback").getInstance();
         String appOrigin = getBridge().getScheme() + "://" + getBridge().getHost();
         getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 PonyApiSession owner = session;
-                WebResourceResponse response = interceptApi(request, owner, connectivity, appOrigin);
+                WebResourceResponse response = PonyJsonRequestInterceptor.intercept(request, owner, connectivity, appOrigin);
                 if (response != null) {
-                    return session == owner ? response : cors(error(401), appOrigin);
+                    return session == owner ? response : PonyJsonRequestInterceptor.unauthorized(appOrigin);
                 }
                 Uri url = request.getUrl();
                 String path = url.getEncodedPath();
@@ -76,105 +88,6 @@ public class PonyApiPlugin extends Plugin {
                 return super.shouldInterceptRequest(view, request);
             }
         });
-    }
-
-    /**
-     * Only handle the WebView's requests to the signed-in server. Preflight has no token
-     * and must work even when the network and the browser's preflight cache are unavailable.
-     */
-    static @Nullable WebResourceResponse interceptApi(WebResourceRequest request, @Nullable PonyApiSession owner,
-                                                     PonyConnectivityPlugin connectivity, String appOrigin) {
-        if (owner == null || request.isForMainFrame() || !ARTISTS.equals(request.getUrl().getEncodedPath()) ||
-                !owner.origin.newBuilder().encodedPath(ARTISTS).build().equals(HttpUrl.parse(request.getUrl().toString())) ||
-                !appOrigin.equals(header(request, "Origin"))) {
-            return null;
-        }
-        if ("OPTIONS".equals(request.getMethod()) && "GET".equals(header(request, "Access-Control-Request-Method"))) {
-            Map<String, String> headers = new HashMap<>();
-            headers.put("Access-Control-Allow-Methods", "GET");
-            headers.put("Access-Control-Allow-Headers", "Authorization, Content-Type");
-            headers.put("Cache-Control", "no-store");
-            return cors(new WebResourceResponse("text/plain", "utf-8", 204, "No Content", headers,
-                    new ByteArrayInputStream(new byte[0])), appOrigin);
-        }
-        if (!"GET".equals(request.getMethod())) {
-            return null;
-        }
-        if (!owner.accepts(header(request, "Authorization"))) {
-            return cors(error(401), appOrigin);
-        }
-        try (PonyJsonCache.Request cached = owner.cache.request("", ARTISTS)) {
-            return cors(artists(owner, connectivity.beginRequest(owner.origin), cached), appOrigin);
-        }
-    }
-
-    private static @Nullable String header(WebResourceRequest request, String name) {
-        for (Map.Entry<String, String> header : request.getRequestHeaders().entrySet()) {
-            if (name.equalsIgnoreCase(header.getKey())) {
-                return header.getValue();
-            }
-        }
-        return null;
-    }
-
-    private static WebResourceResponse cors(WebResourceResponse response, String appOrigin) {
-        response.getResponseHeaders().put("Access-Control-Allow-Origin", appOrigin);
-        return response;
-    }
-
-    private static WebResourceResponse artists(PonyApiSession owner, PonyConnectivityPlugin.RequestContext requestContext,
-                                               PonyJsonCache.Request cached) {
-        if (requestContext.shouldUseCache()) {
-            return cachedArtists(cached);
-        }
-        try (Response response = owner.request("GET", ARTISTS, null)) {
-            if (owner.isClosed()) {
-                return error(401);
-            }
-            ResponseBody body = response.body();
-            if (response.code() >= 400) {
-                requestContext.reportReachable();
-                try {
-                    return json(response.code(), body == null ? new byte[0] : body.bytes());
-                } catch (IOException exception) {
-                    return error(response.code());
-                }
-            }
-            MediaType type = body == null ? null : body.contentType();
-            if (response.code() != 200 || type == null || !"application".equals(type.type()) || !"json".equals(type.subtype())) {
-                return error(502);
-            }
-            byte[] data = body.bytes();
-            if (owner.isClosed()) {
-                return error(401);
-            }
-            requestContext.reportReachable();
-            return json(200, cached.save(data));
-        } catch (IOException exception) {
-            if (owner.isClosed()) {
-                return error(401);
-            }
-            requestContext.reportUnreachable();
-            return cachedArtists(cached);
-        }
-    }
-
-    private static WebResourceResponse cachedArtists(PonyJsonCache.Request cached) {
-        byte[] data = cached.read();
-        if (data != null) {
-            return json(200, data);
-        }
-        return json(503, """
-                {"code":"OFFLINE_CACHE_MISS","message":"Artist list is unavailable offline.","arguments":[],"fieldViolations":[]}
-                """.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static WebResourceResponse json(int status, byte[] data) {
-        Map<String, String> headers = new HashMap<>();
-        headers.put("Cache-Control", "no-store");
-        headers.put("X-Content-Type-Options", "nosniff");
-        return new WebResourceResponse("application/json", "utf-8", status, status == 200 ? "OK" : "Unavailable",
-                headers, new ByteArrayInputStream(data));
     }
 
     private WebResourceResponse image(String path, @Nullable String range) {
@@ -207,47 +120,127 @@ public class PonyApiPlugin extends Plugin {
         }
     }
 
-    private static WebResourceResponse error(int status) {
-        Map<String, String> headers = new HashMap<>();
-        headers.put("Cache-Control", "no-store");
-        return new WebResourceResponse("text/plain", "utf-8", status, "Unavailable", headers, null);
-    }
-
+    /**
+     * Only a successful network sign-in seeds the cache. A freshly installed server may
+     * never receive a separate profile or installation status request before going offline.
+     */
     @PluginMethod
     public void configureSession(PluginCall call) {
-        HttpUrl origin = HttpUrl.parse(call.getString("origin", ""));
-        String userId = call.getString("userId", "");
+        HttpUrl origin = PonySessionStore.parseOrigin(call.getString("origin", ""));
+        JSObject user = call.getObject("user");
+        JSObject status = call.getObject("installationStatus");
         String token = call.getString("accessToken", "");
-        if (origin == null || !origin.encodedPath().equals("/") || origin.query() != null ||
-                origin.fragment() != null || !origin.username().isEmpty() || !origin.password().isEmpty() ||
-                userId.trim().isEmpty() || token.trim().isEmpty()) {
+        if (origin == null || user == null || user.getString("id", "").trim().isEmpty() ||
+                status == null || !status.optBoolean("installed") || token.trim().isEmpty()) {
             call.reject("Invalid API session credentials.");
             return;
         }
+        PonySessionStore.Credentials credentials = new PonySessionStore.Credentials(origin, user.getString("id"), token);
+        if (!sessionStore.save(credentials)) {
+            clearSession(call, () -> call.reject("Could not save the API session."));
+            return;
+        }
+        PonyApiSession owner = replaceSession(credentials);
+        PonyJsonRequestInterceptor.seedCache(owner, user, status);
         getActivity().runOnUiThread(() -> {
-            if (session == null || !session.matches(origin, userId, token)) {
-                clearSession();
-                session = new PonyApiSession(client, origin, userId, token, new PonyJsonCache(getContext(), origin));
+            if (session == owner) {
+                connectivity.confirmReachable(origin);
             }
-            connectivity.authenticated(origin);
-            call.resolve();
         });
+        configurePlayback(call, owner, credentials, new JSObject());
+    }
+
+    private PonyApiSession replaceSession(PonySessionStore.Credentials credentials) {
+        closeSession();
+        PonyApiSession owner = new PonyApiSession(client, credentials.origin(), credentials.userId(),
+                credentials.accessToken(), new PonyJsonCache(getContext(), credentials.origin()));
+        session = owner;
+        return owner;
+    }
+
+    private void closeSession() {
+        closeSession(client.dispatcher().executorService());
+    }
+
+    private void closeSession(Executor cacheExecutor) {
+        PonyApiSession old = session;
+        session = null;
+        if (old != null) {
+            old.close(cacheExecutor);
+        }
+    }
+
+    private void configurePlayback(PluginCall call, PonyApiSession owner, PonySessionStore.Credentials credentials,
+                                   JSObject result) {
+        playback.configureSession(credentials).completeOnTimeout(null, PLAYBACK_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .thenRunAsync(() -> {
+                    if (session != owner) {
+                        call.reject("The API session has changed.");
+                        return;
+                    }
+                    call.resolve(result);
+                }, getActivity()::runOnUiThread);
+    }
+
+    /**
+     * Reopening the WebView does not prove that the server is reachable. Keep the current
+     * connectivity decision and never return credentials for another server.
+     */
+    @PluginMethod
+    public void restoreSession(PluginCall call) {
+        HttpUrl origin = PonySessionStore.parseOrigin(call.getString("origin", ""));
+        PonySessionStore.Credentials credentials = sessionStore.load();
+        if (credentials == null || !credentials.origin().equals(origin)) {
+            clearSession(call);
+            return;
+        }
+        PonyApiSession owner = replaceSession(credentials);
+        configurePlayback(call, owner, credentials, new JSObject().put("accessToken", credentials.accessToken()));
     }
 
     @PluginMethod
     public void clearSession(PluginCall call) {
-        getActivity().runOnUiThread(() -> {
-            clearSession();
-            call.resolve();
+        clearSession(call, () -> call.resolve(new JSObject()));
+    }
+
+    private void clearSession(PluginCall call, Runnable cleared) {
+        if (!sessionStore.delete()) {
+            resetAfterFailedDeletion(call);
+            return;
+        }
+        closeSession();
+        playback.clearSession().orTimeout(PLAYBACK_TIMEOUT_SECONDS, TimeUnit.SECONDS).whenComplete((ignored, error) -> {
+            if (error != null) {
+                call.reject("Could not close the playback session.");
+            } else {
+                cleared.run();
+            }
         });
     }
 
-    private void clearSession() {
-        PonyApiSession old = session;
-        session = null;
-        if (old != null) {
-            old.close();
-        }
+    /**
+     * A failed deletion could restore stale credentials on the next launch. Wait for the
+     * database and the player's final queue write before returning to server selection.
+     */
+    private void resetAfterFailedDeletion(PluginCall call) {
+        closeSession(Runnable::run);
+        boolean cacheDeleted = PonyJsonCache.deleteAll(getContext());
+        // Retry on the plugin thread after freeing disk space, before another sign-in can start.
+        boolean credentialsDeleted = sessionStore.delete();
+        playback.clearSession().thenRun(() -> PlaybackQueueState.deleteAll(getContext(), queuesDeleted -> {
+            if (!credentialsDeleted || !cacheDeleted || !queuesDeleted) {
+                // System data removal stops the process. Use it only when file deletion failed.
+                getContext().getSystemService(ActivityManager.class).clearApplicationUserData();
+            }
+            getActivity().runOnUiThread(() -> resetWebView(call));
+        }));
+    }
+
+    private void resetWebView(PluginCall call) {
+        getBridge().getWebView().clearHistory();
+        getBridge().getWebView().clearCache(true);
+        WebStorage.getInstance().deleteAllData();
+        CookieManager.getInstance().removeAllCookies(removed -> call.resolve(new JSObject().put("reset", true)));
     }
 
     @PluginMethod
@@ -368,6 +361,6 @@ public class PonyApiPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
-        clearSession();
+        closeSession();
     }
 }

@@ -1,6 +1,6 @@
 import {DestroyRef, inject, Injectable} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {BehaviorSubject, distinctUntilChanged, Observable} from 'rxjs';
+import {BehaviorSubject, defer, distinctUntilChanged, map, Observable} from 'rxjs';
 import {ConnectivityStatus, observeConnectivity, ponyConnectivity} from './plugin/pony-connectivity.plugin';
 
 @Injectable()
@@ -22,5 +22,9 @@ export class NativeConnectivityService {
       next: status => this.statusSubject.next(status),
       error: error => console.warn('Could not monitor the Pony server connection.', error),
     });
+  }
+
+  confirmReachable(origin: string): Observable<void> {
+    return defer(() => ponyConnectivity.configure({origin, verified: true})).pipe(map(() => undefined));
   }
 }

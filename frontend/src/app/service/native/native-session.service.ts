@@ -1,34 +1,50 @@
-import {Injectable} from '@angular/core';
-import {defer, forkJoin, Observable, of} from 'rxjs';
-import {catchError, map, timeout} from 'rxjs/operators';
-import {ponyApi} from './plugin/pony-api.plugin';
-import {ponyPlayback} from './plugin/pony-playback.plugin';
+import {inject, Injectable} from '@angular/core';
+import {defer, NEVER, Observable, of} from 'rxjs';
+import {mergeMap, share, tap} from 'rxjs/operators';
+import {AuthenticationDto} from '../../domain/user.dto';
+import {InstallationStatusDto} from '../../domain/installation.dto';
+import {TokenStorageService} from '../token-storage.service';
+import {ponyApi, SessionResult} from './plugin/pony-api.plugin';
 
 @Injectable()
 export class NativeSessionService {
 
-  configure(origin: string | undefined, userId: string, accessToken: string | undefined): Observable<void> {
-    if (!origin || !accessToken) {
-      return of(undefined);
-    }
+  private readonly tokenStorageService = inject(TokenStorageService);
 
-    const credentials = {origin, userId, accessToken};
-    return forkJoin({
-      api: defer(() => ponyApi.configureSession(credentials)),
-      playback: defer(() => ponyPlayback.configureSession(credentials)).pipe(
-        timeout(5000),
-        catchError(error => {
-          console.warn('Could not configure Android playback.', error);
-          return of(undefined);
-        }),
-      ),
-    }).pipe(map(() => undefined));
+  configure(origin: string, authentication: AuthenticationDto, installationStatus: InstallationStatusDto): Observable<void> {
+    return this.handleResult(defer(() => ponyApi.configureSession({
+      origin, user: authentication.user, accessToken: authentication.accessToken, installationStatus,
+    })));
+  }
+
+  restore(origin: string): Observable<void> {
+    return this.handleResult(defer(() => ponyApi.restoreSession({origin})).pipe(
+      tap(session => {
+        this.tokenStorageService.accessToken = session.accessToken;
+      }),
+    ));
   }
 
   clear(): Observable<void> {
-    return forkJoin({
-      api: defer(() => ponyApi.clearSession()),
-      playback: defer(() => ponyPlayback.clearSession()),
-    }).pipe(map(() => undefined));
+    return this.handleResult(defer(() => ponyApi.clearSession()));
+  }
+
+  private handleResult(request: Observable<SessionResult>): Observable<void> {
+    return request.pipe(
+      mergeMap(({reset}) => {
+        if (!reset) {
+          return of(undefined);
+        }
+        this.tokenStorageService.accessToken = undefined;
+        this.tokenStorageService.staticToken = undefined;
+        localStorage.clear();
+        sessionStorage.clear();
+        window.location.replace('/server');
+        // The current document must not finish startup or navigate while it is being replaced.
+        return NEVER;
+      }),
+      // Native deletion continues even if the initiating HTTP request is cancelled.
+      share({resetOnRefCountZero: false}),
+    );
   }
 }

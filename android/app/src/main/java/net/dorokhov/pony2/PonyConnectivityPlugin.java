@@ -91,7 +91,11 @@ public class PonyConnectivityPlugin extends Plugin {
             origin = server;
             updateStatus(ConnectivityStatus.UNKNOWN);
         }
-        refresh();
+        if (server != null && call.getBoolean("verified", false)) {
+            confirmReachable(server);
+        } else {
+            refresh();
+        }
         call.resolve(snapshot());
     }
 
@@ -109,11 +113,11 @@ public class PonyConnectivityPlugin extends Plugin {
     }
 
     /**
-     * A successful network sign-in or profile check proves the server is reachable.
-     * Apply it before resolving the session so the first library request can go online.
+     * A successful network sign-in or explicit server check supersedes an offline probe.
+     * Apply it before the WebView starts loading the session or library.
      */
     @MainThread
-    synchronized void authenticated(HttpUrl server) {
+    synchronized void confirmReachable(HttpUrl server) {
         if (destroyed || !server.equals(origin)) {
             return;
         }

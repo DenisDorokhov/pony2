@@ -5,6 +5,7 @@ import {map, mergeMap} from 'rxjs/operators';
 import {InstallationStatusDto} from '../../domain/installation.dto';
 import {InstallationService} from '../installation.service';
 import {TokenStorageService} from '../token-storage.service';
+import {NativeConnectivityService} from './native-connectivity.service';
 import {NativeSessionService} from './native-session.service';
 
 @Injectable()
@@ -16,6 +17,7 @@ export class NativeServerConnectionService {
   private readonly httpClient = new HttpClient(inject(HttpBackend));
   private readonly installationService = inject(InstallationService);
   private readonly tokenStorageService = inject(TokenStorageService);
+  private readonly nativeConnectivityService = inject(NativeConnectivityService);
   private readonly nativeSessionService = inject(NativeSessionService);
 
   get origin(): string | undefined {
@@ -27,7 +29,10 @@ export class NativeServerConnectionService {
     return this.verifyCandidate(origin).pipe(
       mergeMap(installed => {
         if (previousOrigin === origin) {
-          return of(this.installationService.installationStatus?.installed !== installed);
+          // A retry after a cache miss must reach the server before the next scheduled probe.
+          return this.nativeConnectivityService.confirmReachable(origin).pipe(
+            map(() => this.installationService.installationStatus?.installed !== installed),
+          );
         }
         const clearSession = previousOrigin ? this.nativeSessionService.clear() : of(undefined);
         return clearSession.pipe(map(() => {
