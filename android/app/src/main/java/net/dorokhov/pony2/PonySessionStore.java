@@ -19,6 +19,7 @@ final class PonySessionStore {
 
     private static final Pattern ORIGIN = Pattern.compile("https?://[^/\\\\?#@\\s]+/?", Pattern.CASE_INSENSITIVE);
     private static final String PREFERENCES = "pony-session";
+    private static final Object SESSION_LOCK = new Object();
     private final Context context;
 
     PonySessionStore(Context context) {
@@ -30,11 +31,13 @@ final class PonySessionStore {
     }
 
     boolean save(Credentials credentials) {
-        return preferences().edit().clear()
-                .putString("origin", credentials.origin().toString())
-                .putString("userId", credentials.userId())
-                .putString("accessToken", credentials.accessToken())
-                .commit();
+        synchronized (SESSION_LOCK) {
+            return preferences().edit().clear()
+                    .putString("origin", credentials.origin().toString())
+                    .putString("userId", credentials.userId())
+                    .putString("accessToken", credentials.accessToken())
+                    .commit();
+        }
     }
 
     @Nullable Credentials load() {
@@ -54,11 +57,25 @@ final class PonySessionStore {
     }
 
     boolean delete() {
-        try {
-            return context.deleteSharedPreferences(PREFERENCES);
-        } catch (RuntimeException exception) {
-            Log.e("PonySessionStore", "Could not delete the session file.", exception);
-            return false;
+        synchronized (SESSION_LOCK) {
+            try {
+                return context.deleteSharedPreferences(PREFERENCES);
+            } catch (RuntimeException exception) {
+                Log.e("PonySessionStore", "Could not delete the session file.", exception);
+                return false;
+            }
+        }
+    }
+
+    /**
+     * Serialize the final local cleanup with sign-out and server changes across
+     * store instances. Network requests must finish before taking this lock.
+     */
+    void runIfCurrent(Credentials credentials, Runnable action) {
+        synchronized (SESSION_LOCK) {
+            if (credentials.equals(load())) {
+                action.run();
+            }
         }
     }
 }

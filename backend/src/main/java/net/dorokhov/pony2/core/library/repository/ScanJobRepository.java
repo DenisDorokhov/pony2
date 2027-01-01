@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface ScanJobRepository extends JpaRepository<ScanJob, String> {
 
+    boolean existsByStatusIn(Collection<ScanJob.Status> statuses);
+
     List<ScanJob> findByStatusIn(Collection<ScanJob.Status> statuses);
     
     Optional<ScanJob> findFirstByStatusOrderByUpdateDate(ScanJob.Status status);

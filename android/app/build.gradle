@@ -39,12 +39,14 @@ dependencies {
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation 'androidx.work:work-runtime:2.12.0'
     implementation 'androidx.media3:media3-exoplayer:1.11.1'
     implementation 'androidx.media3:media3-session:1.11.1'
     implementation 'androidx.media3:media3-datasource-okhttp:1.11.1'
     implementation 'com.capacitorjs:core:8.6.3'
 
     testImplementation "junit:junit:$junitVersion"
+    testImplementation 'androidx.work:work-testing:2.12.0'
     testImplementation 'org.robolectric:robolectric:4.17'
 }
 

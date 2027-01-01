@@ -19,6 +19,10 @@ import java.io.IOException;
 import java.io.SequenceInputStream;
 import java.nio.file.Files;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * The server directory identifies the library. The canonical image path contains
@@ -29,6 +33,7 @@ final class PonyImageCache implements AutoCloseable {
     private static final String TAG = "PonyImageCache";
     // Both clients use the same files. Hold the lock only while accessing the index and opening files.
     private static final Object INDEX_LOCK = new Object();
+    private static final Set<File> DOWNLOADS = new HashSet<>();
     final HttpUrl origin;
     private final PonyCacheDatabase database;
 
@@ -111,8 +116,11 @@ final class PonyImageCache implements AutoCloseable {
                 return published == null ? fresh.open() : published.open();
             }
         } finally {
-            if (published == null || !published.file().equals(pending)) {
-                discard(pending);
+            synchronized (INDEX_LOCK) {
+                DOWNLOADS.remove(pending);
+                if (published == null || !published.file().equals(pending)) {
+                    discard(pending);
+                }
             }
         }
     }
@@ -120,7 +128,9 @@ final class PonyImageCache implements AutoCloseable {
     private File createFile() throws IOException {
         synchronized (INDEX_LOCK) {
             database.open();
-            return File.createTempFile("image-", ".bin", database.directory());
+            File file = File.createTempFile("image-", ".bin", database.directory());
+            DOWNLOADS.add(file);
+            return file;
         }
     }
 
@@ -208,6 +218,85 @@ final class PonyImageCache implements AutoCloseable {
     private static void discard(File file) {
         if (!file.delete()) {
             Log.w(TAG, "Could not remove an unused image file.");
+        }
+    }
+
+    /**
+     * Each download has a unique file name, even when the path and Last-Modified
+     * stay the same. Keep those names to identify the versions seen before the GET.
+     */
+    record Snapshot(Map<String, String> images, Set<String> orphans) {
+        boolean isEmpty() {
+            return images.isEmpty() && orphans.isEmpty();
+        }
+
+        Snapshot missingFrom(PonyImageIds ids) {
+            Map<String, String> missing = new HashMap<>();
+            images.forEach((path, name) -> {
+                if (ids.isMissing(path)) {
+                    missing.put(path, name);
+                }
+            });
+            return new Snapshot(missing, orphans);
+        }
+    }
+
+    Snapshot snapshot() {
+        synchronized (INDEX_LOCK) {
+            SQLiteDatabase db = database.open();
+            Set<String> orphans = new HashSet<>();
+            File[] files = database.directory().listFiles((dir, name) -> name.startsWith("image-") && name.endsWith(".bin"));
+            if (files != null) {
+                for (File file : files) {
+                    if (!DOWNLOADS.contains(file)) {
+                        orphans.add(file.getName());
+                    }
+                }
+            }
+            Map<String, String> images = new HashMap<>();
+            try (Cursor cursor = db.rawQuery("SELECT requestKey, fileName FROM images", null)) {
+                while (cursor.moveToNext()) {
+                    images.put(cursor.getString(0), cursor.getString(1));
+                    orphans.remove(cursor.getString(1));
+                }
+            }
+            return new Snapshot(images, orphans);
+        }
+    }
+
+    /**
+     * Commit the index changes before unlinking any files. A failed index read
+     * rolls back the entire cleanup. Existing readers keep their open streams.
+     */
+    void remove(Snapshot candidates) {
+        if (candidates.isEmpty()) {
+            return;
+        }
+        Set<String> unused = new HashSet<>(candidates.orphans());
+        synchronized (INDEX_LOCK) {
+            SQLiteDatabase db = database.open();
+            db.beginTransaction();
+            try {
+                candidates.images().forEach((path, name) -> {
+                    if (db.delete("images", "requestKey = ? AND fileName = ?", new String[]{path, name}) == 1) {
+                        unused.add(name);
+                    }
+                });
+                try (Cursor cursor = db.rawQuery("SELECT fileName FROM images", null)) {
+                    while (cursor.moveToNext()) {
+                        unused.remove(cursor.getString(0));
+                    }
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+        }
+        for (String name : unused) {
+            File file = new File(database.directory(), name);
+            if (file.isFile()) {
+                discard(file);
+            }
         }
     }
 

@@ -5,6 +5,8 @@ import net.dorokhov.pony2.web.dto.*;
 import net.dorokhov.pony2.web.service.LibraryFacade;
 import net.dorokhov.pony2.web.service.ScanFacade;
 import net.dorokhov.pony2.web.service.exception.ObjectNotFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,6 +33,13 @@ public class LibraryController implements ErrorHandlingController {
     @GetMapping("/api/library/artists")
     public List<ArtistDetailsDto> getArtists() {
         return libraryFacade.getArtists();
+    }
+
+    @GetMapping("/api/library/imageIds")
+    public ResponseEntity<ImageIdsDto> getImageIds() {
+        return libraryFacade.getImageIds()
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build());
     }
 
     @GetMapping("/api/library/artistSongs/{artistId}")

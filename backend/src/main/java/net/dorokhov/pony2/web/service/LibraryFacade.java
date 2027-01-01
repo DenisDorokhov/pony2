@@ -4,13 +4,18 @@ import net.dorokhov.pony2.api.library.domain.*;
 import net.dorokhov.pony2.api.library.service.ArtworkThumbnailMaintenanceService;
 import net.dorokhov.pony2.api.library.service.LibrarySearchService;
 import net.dorokhov.pony2.api.library.service.LibraryService;
+import net.dorokhov.pony2.core.library.repository.ArtworkRepository;
+import net.dorokhov.pony2.core.library.repository.ExternalImageRepository;
+import net.dorokhov.pony2.core.library.repository.ScanJobRepository;
 import net.dorokhov.pony2.web.dto.*;
 import net.dorokhov.pony2.web.service.exception.ObjectNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static java.util.stream.Collectors.toList;
 
@@ -22,15 +27,36 @@ public class LibraryFacade {
     private final LibraryService libraryService;
     private final LibrarySearchService librarySearchService;
     private final ArtworkThumbnailMaintenanceService artworkThumbnailMaintenanceService;
+    private final ArtworkRepository artworkRepository;
+    private final ExternalImageRepository externalImageRepository;
+    private final ScanJobRepository scanJobRepository;
 
     public LibraryFacade(
             LibraryService libraryService,
             LibrarySearchService librarySearchService,
-            ArtworkThumbnailMaintenanceService artworkThumbnailMaintenanceService
+            ArtworkThumbnailMaintenanceService artworkThumbnailMaintenanceService,
+            ArtworkRepository artworkRepository,
+            ExternalImageRepository externalImageRepository,
+            ScanJobRepository scanJobRepository
     ) {
         this.libraryService = libraryService;
         this.librarySearchService = librarySearchService;
         this.artworkThumbnailMaintenanceService = artworkThumbnailMaintenanceService;
+        this.artworkRepository = artworkRepository;
+        this.externalImageRepository = externalImageRepository;
+        this.scanJobRepository = scanJobRepository;
+    }
+
+    /**
+     * Scans and edits commit changes in batches. Read their status and both lists
+     * from the same snapshot so a job starting between queries cannot expose a partial library.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.SERIALIZABLE)
+    public Optional<ImageIdsDto> getImageIds() {
+        if (scanJobRepository.existsByStatusIn(List.of(ScanJob.Status.STARTING, ScanJob.Status.STARTED))) {
+            return Optional.empty();
+        }
+        return Optional.of(new ImageIdsDto(artworkRepository.findReferencedIds(), externalImageRepository.findReferencedIds()));
     }
 
     @Transactional(readOnly = true)

@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PonyPlaybackPlugin.class);
         registerPlugin(PonyApiPlugin.class);
         super.onCreate(savedInstanceState);
+        ImageCacheCleanupWorker.schedule(this);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         Bridge bridge = getBridge();

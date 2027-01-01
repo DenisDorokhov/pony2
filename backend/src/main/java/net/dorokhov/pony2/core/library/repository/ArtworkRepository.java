@@ -7,8 +7,17 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public interface ArtworkRepository extends JpaRepository<Artwork, String> {
+
+    @Query("""
+            SELECT s.artwork.id FROM Song s WHERE s.artwork IS NOT NULL
+            UNION SELECT a.artwork.id FROM Album a WHERE a.artwork IS NOT NULL
+            UNION SELECT r.artwork.id FROM Artist r WHERE r.artwork IS NOT NULL
+            UNION SELECT g.artwork.id FROM Genre g WHERE g.artwork IS NOT NULL
+            """)
+    List<String> findReferencedIds();
 
     long countByDateGreaterThan(LocalDateTime date);
 
